@@ -172,6 +172,6 @@ Completar el inventario comparativo de archivos y diffs de #192 y #194, incluyen
 
 Después integrar por capas en esta rama de trabajo y ejecutar CI. No tocar Supabase remoto.
 
-## 9. Historial de este documento
+## 9. Especificación de consolidación\n\nLa especificación inicial de alcance, dependencias, criterios de aceptación y riesgos está en [SDD-FOUNDATION-CONSOLIDATION.md](SDD-FOUNDATION-CONSOLIDATION.md). Es un borrador v0.1: sus preguntas abiertas deben resolverse inspeccionando los contratos reales antes de integrar código.\n\n## 10. Historial de este documento
 
 - **28-11-2026:** creado en rama aislada `work/fia-co-foundation-2026-11-28` desde `main` SHA `cff58ae24fdd5faa1449fac29bdc0f6e32a646b8`. Primer inventario y comparación de PR #192/#194; consulta Supabase confirmó `INACTIVE`. No se modificaron `main`, producción ni Supabase.
