@@ -55,3 +55,68 @@ La documentación antigua se conserva deliberadamente como contexto histórico; 
 9. Detenerse ante un bloqueo real o una autorización necesaria.
 
 **Última actualización de este índice:** 28-11-2026.
+
+
+## 6. Contexto histórico conservado — corte 14-11-2026
+
+### Repositorio y PR anteriores
+- La rama de integración de aquel corte era `integration/fia-co-verified-snapshot-2026-11-14`.
+- La PR #185 estaba abierta como borrador; no estaba fusionada.
+- La PR #171 se cerró sin fusionar después de incorporar selectivamente mejoras de seguridad a #185. Su rama se conservó en la última comprobación; no borrarla sin autorización.
+- La PR #184 requería comparación con #185. No cerrarla hasta inspeccionar contenido exclusivo y presentar resultado.
+- La rama `main` se observó entonces en SHA `63ec6df05fb5a24fa12a83de5989b617bae3a22d`; ese SHA es histórico y no debe usarse como HEAD vigente.
+
+### CI y vistas previas anteriores
+- Workflow histórico: [43602202278](https://github.com/brunojrsousanunes-gif/FIA-CO/actions/runs/43602202278), completado con éxito en PostgreSQL 16 y 17.6 para el commit `7a923d713a1f2d8cf6f4ae54fd5deae8910573d3`.
+- Otros runs históricos: [43601816440](https://github.com/brunojrsousanunes-gif/FIA-CO/actions/runs/43601816440) y [43601293253](https://github.com/brunojrsousanunes-gif/FIA-CO/actions/runs/43601293253).
+- Aquellas pruebas no deben presentarse como CI del SHA actual.
+- La integración Cloudflare generó una vista previa de rama para #185: [integration-fia-co-verified.fia-co.pages.dev](https://integration-fia-co-verified.fia-co.pages.dev). Era una vista previa, no una fusión a `main` ni una publicación deliberada de producción. No se pudo certificar el coste exacto desde facturación.
+- El workflow de GitHub Pages consultado en el corte actual solo se activa por push a `main` o ejecución manual; no por push ordinario a la rama de trabajo.
+
+### Cambios de seguridad integrados selectivamente en la línea #185
+- El estado heredado de demo en `frontend/js/unified-app.js` pasó a `sessionStorage`, con clave de sesión, en vez de persistencia `localStorage`.
+- Se añadieron pruebas para almacenamiento y contrato de seguridad.
+- `config/security-prepilot.json` distingue política de prepiloto y runtime no verificado.
+- Se documentó que el log en memoria es demo/test, no auditoría productiva persistente.
+- `tests/security-skill-alignment.test.mjs` se incluyó en `scripts/run-mvp-tests.sh`.
+- Revisión histórica: [security-review-2026-11-14.md](../security-review-2026-11-14.md).
+
+### Límites duraderos ya documentados
+- No fusionar ninguna rama de integración a `main` sin autorización expresa.
+- No aplicar migraciones ni cambiar datos de Supabase remoto sin autorización específica.
+- No borrar contratos de compraventa, documentos legales, modelos comerciales, estrategias o funciones con valor futuro.
+- No borrar ramas o cerrar PRs que puedan contener mejoras exclusivas sin comparar antes.
+- No confundir demo, simulación, pruebas CI y funcionamiento real.
+- No afirmar que el piloto con tres empresas reales está validado: esa prueba seguía pendiente en el corte histórico.
+- La separación financiera documentada en #185 era por organización titular de la operación; no describirla como tres contabilidades independientes.
+
+### Mapa de áreas utilizado en el corte anterior
+- Producto y requisitos: documentos especializados de `docs/`.
+- Interfaz: `frontend/`.
+- Lógica de negocio: `core/`.
+- Configuración: `config/`.
+- Persistencia y seguridad de datos: `supabase/`.
+- Verificación: `tests/` y `.github/workflows/`.
+- Reglas de trabajo: `skills/`.
+- El [mapa maestro](PROJECT-MAP.md) contiene rutas y enlaces detallados. No deducir que una función está activa solo porque exista una pantalla, archivo de configuración o documento.
+
+### Próximos trabajos que figuraban en el corte de 14-11-2026
+Estos puntos se conservan únicamente como historial y deben reconciliarse con el estado actual:
+1. Comparar #184 frente a #185 y preservar contenido exclusivo útil.
+2. Verificar el flujo con tres identidades y organizaciones independientes en entorno de prueba.
+3. Revisar PR #127 y su protección de búsquedas/memoria sensibles.
+4. Catalogar documentos legales y activos comerciales sin eliminarlos.
+5. Reconciliar la matriz histórica de consolidación con el estado real de #185.
+6. Revisar Supabase remoto en modo lectura antes de proponer cualquier migración.
+
+### Método de continuación histórico
+1. Consultar el HEAD real de la rama y el estado de la PR correspondiente.
+2. Leer mapa y reglas de la Skill.
+3. Inspeccionar código, configuración, pruebas y referencias de la tarea.
+4. Identificar dependencias, duplicidades, riesgos, costes y alcance autorizado.
+5. Hacer el cambio mínimo y reversible.
+6. Ejecutar pruebas en el commit resultante y revisar los checks exactos.
+7. Actualizar traspaso y registro solo con resultados comprobados.
+8. Informar qué se cambió y qué no.
+
+Este bloque conserva el contexto previo para evitar pérdida de información. Sus estados, prioridades y referencias temporales no prevalecen sobre el documento de estado actual.
