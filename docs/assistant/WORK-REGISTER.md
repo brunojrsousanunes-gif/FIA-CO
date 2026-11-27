@@ -82,3 +82,14 @@ Las tareas se mantienen para no perder contexto. Sus estados históricos no sust
 ## Historial
 
 - **28-11-2026:** se establece W-019 como prioridad activa de consolidación. Se recuperan y conservan W-010 a W-018 a partir de la documentación de PR #194; no se consideran completadas ni se descartan.
+
+### Evidencia de continuación W-019 — 28-11-2026
+
+- Rama de trabajo comprobada: HEAD da5c46c217f59663949be7acef944c6114b237c5; 15 commits por delante y 0 por detrás de main. Los cambios actuales son documentales.
+- PR #192 y #194 siguen abiertas y sin fusionar. Sus CI individuales pasan en sus HEAD exactos (44336484863 y 44338301228); no existe CI de integración en la rama W-019.
+- Diff comparado: 39 archivos en #192, 19 en #194; el script scripts/run-mvp-tests.sh es el único archivo común. Deben conservarse las seis pruebas nuevas, tres de cada PR.
+- El workflow usa psql -f sin transacción automática por archivo. La migración 150700 necesita BEGIN/COMMIT explícitos antes de integrarse; 150100 es una sola sentencia DDL.
+- Los módulos de alta progresiva y requisitos documentales son políticas puras, no conectadas a Auth, formularios, invitaciones o persistencia.
+- Supabase remoto continúa INACTIVE; no se ha escrito ni reactivado.
+
+Siguiente paso: completar revisión estática de los diffs funcionales y sus contratos; integrar en esta rama preservando todas las pruebas y documentación; corregir la atomicidad de 150700; ejecutar CI sobre el SHA integrado y auditoría independiente. Mantener sin cambios main, producción y Supabase remoto.
