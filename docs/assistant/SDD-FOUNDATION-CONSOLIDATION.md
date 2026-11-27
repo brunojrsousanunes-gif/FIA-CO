@@ -49,17 +49,18 @@ Establecer una base coherente, verificable y mantenible para integrar las piezas
 - Código base: `core/identity/access-control.mjs`.
 - Propuesta alta progresiva: `core/identity/progressive-intake.mjs`, `core/identity/document-requirements.mjs` en #194.
 - Persistencia: `organization_members`, `organizations`, relaciones de participantes y políticas RLS.
-- Riesgo: vocabulario de roles de aplicación (`OWNER/ADMIN/OPERATOR/VIEWER`) distinto del modelo SQL (`member/manager/admin/ceo`).
-- Decisión pendiente: matriz canónica de roles/capacidades y ubicación de la autoridad. No crear tablas nuevas antes de mapear tablas, funciones, políticas y consumidores existentes.
+- Contrato de autorización: no existe un único enum de cargos que deba traducirse directamente. Identidad = usuario Auth; pertenencia = organization_members activa; participación = operation_participants con rol seller/buyer/carrier y aceptación; representación de riesgo alto = verificaciones/eventos L3; nivel Trust y aprobación humana son controles separados.
+- La autoridad backend reside en RLS y RPC SQL con comprobaciones servidoras. Los nombres OWNER/ADMIN/OPERATOR/VIEWER de core/identity/access-control.mjs y member/manager/admin/ceo de member_role no son equivalentes ni conceden por sí solos permisos universales. El cargo organiza; el permiso efectivo depende de persona, organización, recurso, acción, finalidad y vigencia. No crear tablas nuevas en esta consolidación.
 
 ### B. Operaciones y estados
 - Código #192: `core/operations/operation-engine.mjs`, Centro de Operaciones frontend y RPC SQL.
 - Estados JS observados: `DRAFT`, `AWAITING_ACCEPTANCE`, `CONDITIONED`, `IN_PROGRESS`, `DELIVERED`, `ACCEPTED`, `READY_FOR_RELEASE`, `RELEASE_REQUESTED`, `DISPUTED`, `CLOSED`, `CANCELLED`.
 - Estados SQL observados en funciones: `draft`, `invited`, `accepted`, `in_transit`, `delivered`, `completed`, `disputed`, `cancelled`.
-- Decisión pendiente: contrato canónico y mapeo de transición por actor/rol, incluyendo estados sin equivalente directo. No asumir equivalencia nominal.
+- Contrato por entorno: el motor JS y OPERATION-ENGINE.md describen la máquina local de demostración; su documentación declara que no es autoridad transaccional. El backend Supabase usa su propio contrato de estados, impuesto por RPC y base de datos. No convertir uno en el otro por equivalencia nominal.
+- Backend SQL observado: draft → invited → accepted → in_transit → delivered → completed, con disputed/cancelled y bloqueo financiero temporal. El motor local añade CONDITIONED, READY_FOR_RELEASE, RELEASE_REQUESTED y CLOSED. Estos pasos de liberación siguen siendo prototipo/no implementados en el backend; no afirmar integración PSP ni liberación real.
 
 ### C. Auditoría, idempotencia y concurrencia
-- Código SQL: `operation_audit_events`, funciones `append_operation_audit` y RPC de creación/aceptación/transición/reserva/ofertas.
+- Código SQL: operation_audit_events, append_operation_audit y RPC de creación/aceptación/transición/reserva/ofertas. append_operation_audit bloquea la fila de operations con FOR UPDATE antes de encadenar e insertar el evento; las RPC revisadas ejecutan acción y auditoría en la misma transacción.
 - Regla: operación y evento deben confirmarse en una misma transacción o patrón outbox transaccional.
 - Reintento idéntico: mismo resultado sin duplicar efectos.
 - Misma clave con actor, empresa, rol, payload o versión diferente: rechazo explícito.
@@ -109,7 +110,7 @@ Establecer una base coherente, verificable y mantenible para integrar las piezas
 ## 9. Riesgos y preguntas abiertas
 
 - ¿Cuál es la matriz canónica de cargos y permisos? La debe definir el producto, apoyándose en el inventario real; no inferirla de los nombres actuales.
-- ¿Cómo mapear los estados JS ampliados a los estados SQL más reducidos sin perder pasos de confirmación, liberación y disputa?
+- Mantener separados los estados del motor demo y del backend hasta que exista una implementación server-side del flujo de liberación; no inventar una traducción que convierta completed en CLOSED ni que simule estados PSP.
 - ¿Qué versión exacta de baseline/migraciones reproduce la base histórica y cómo reconciliarla sin tocar el proyecto INACTIVE?
 - ¿Qué rutas de frontend dependen de columnas que la migración 150700 deja de exponer?
 - Resuelto 28-11: el workflow aplica cada baseline/migración mediante psql -f sin --single-transaction; no existe transacción automática por archivo. Por ello, 150700 requiere BEGIN/COMMIT explícitos; 150100 es una sola sentencia DDL.
@@ -159,3 +160,36 @@ Establecer una base coherente, verificable y mantenible para integrar las piezas
 - No se consultó el historial de migraciones porque el proyecto está inactivo. No se reactivó, modificó ni escribió en remoto.
 
 Estado W-019: EN CURSO. La inspección documental y el inventario de PR están avanzados; la integración aislada, la corrección de 150700, el CI conjunto y la auditoría independiente siguen pendientes.
+
+## 12. Cierre de contratos y hallazgos de revisión estática — 28-11-2026
+
+### Identidad y permisos
+
+- La especificación de espacios empresariales define permisos configurables por persona, organización, área, recurso, acción, finalidad, vigencia, concedente y aprobación. Departamentos y cargos no conceden acceso implícito.
+- El esquema actual aporta identidad Auth, pertenencia activa, participación por operación y autoridad L3. El servidor aplica RLS/RPC. Las etiquetas OWNER/ADMIN/OPERATOR/VIEWER y member/manager/admin/ceo no deben fusionarse ni tratarse como una tabla de equivalencias.
+- La gestión granular por departamento/acción todavía no está implementada. Esta consolidación no crea un sistema paralelo ni nuevas tablas para aparentar que lo está.
+
+### Estados de operación
+
+- Se conserva la separación documentada: core/operations/operation-engine.mjs es motor local de demostración; las RPC y restricciones SQL son la autoridad del backend.
+- El backend SQL termina hoy en completed después de la confirmación de recepción; no tiene estados persistidos READY_FOR_RELEASE, RELEASE_REQUESTED o CLOSED. El motor local sí los representa, pero no ejecuta ni ordena movimientos de fondos.
+- El estado SQL blocked se utiliza como bloqueo financiero temporal y conserva status_before_block; no debe interpretarse como una fase normal del ciclo de vida.
+- No se añade una traducción automática entre los dos motores en esta fase. La UI backend sigue mostrando el estado que devuelve SQL. Cualquier futura convergencia exige implementación y pruebas server-side, además de integración PSP autorizada.
+
+### Auditoría e idempotencia
+
+- append_operation_audit bloquea la fila de la operación antes de leer el último hash e insertar el evento. Las RPC de creación, aceptación y transición revisadas escriben el cambio y su evento dentro de la misma transacción PostgreSQL; un fallo de auditoría revierte la operación.
+- La cadena SHA-256 es una comprobación encadenada de cambios, no una firma digital ni una garantía criptográfica frente a un administrador de base de datos capaz de reescribir los datos.
+- La migración 150200 valida actor, tipo, rol/payload y versión para los reintentos de las RPC revisadas. La auditoría independiente debe revisar también las rutas de cotización, inventario, incidencias y triggers.
+
+### Hallazgos de interfaz y recuperación
+
+- En frontend/js/operation-center.js, logoutBackend limpia la sesión local y lanza la revocación remota con fetch(...).catch(...) sin esperar ni comprobar la respuesta. La corrección de logout de operation-center-private.js no cubre esta segunda ruta. W-017 permanece abierto; corregir la confirmación remota y añadir prueba automatizada antes de considerar resuelto el cierre de sesión de ambos centros.
+- core/recovery/operation-backup.mjs calcula SHA-256 sin clave sobre el propio contenido del backup. Detecta corrupción accidental si el digest se conserva aparte, pero no autentica el origen ni impide que alguien modifique contenido y recalcule el digest. No presentarlo como backup autenticado, cifrado o restauración probada.
+- PR #194 añade document-requirements.mjs como selector puro de requisitos, con permiso/validación/persistencia explícitamente falsos. No añade un test dedicado para ese módulo en su diff; añadir cobertura antes de integrarlo.
+
+### Resultado de esta fase
+
+- Contratos de identidad/permisos y separación de estados quedan definidos sin inventar equivalencias ni crear tablas duplicadas.
+- Siguen pendientes la corrección de logout en la segunda ruta, el test de requisitos documentales, el BEGIN/COMMIT de 150700, la integración de las dos PR, el CI conjunto y la auditoría independiente.
+- W-019 permanece EN CURSO. Ningún cambio de producción, merge o escritura en Supabase remoto está autorizado por esta tarea.
