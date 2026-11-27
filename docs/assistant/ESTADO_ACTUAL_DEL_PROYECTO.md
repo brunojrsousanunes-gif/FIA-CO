@@ -1,0 +1,177 @@
+# FIA&CO — estado actual del proyecto
+
+**Fecha de corte:** 28-11-2026  
+**Repositorio:** `brunojrsousanunes-gif/FIA-CO`  
+**Rama principal observada:** `main`  
+**Commit base observado:** `cff58ae24fdd5faa1449fac29bdc0f6e32a646b8`  
+**Rama de trabajo aislada:** `work/fia-co-foundation-2026-11-28`  
+**Estado de este documento:** primera línea base operativa; debe actualizarse con cada cambio relevante y nunca sustituye la comprobación en vivo.
+
+> **Regla de entrada obligatoria:** antes de responder, recomendar o actuar sobre FIA&CO, consultar el estado actual de GitHub (rama, SHA, PR, archivos y CI) y, si la tarea afecta a Supabase, consultar el proyecto y su estado. Los datos de este documento son un punto de partida fechado, no una verdad permanente.
+
+## 1. Resumen ejecutivo
+
+FIA&CO no debe reiniciarse. Existe una base de código amplia, pruebas y documentación aprovechables. El problema actual es de consolidación: distintas líneas de trabajo, contratos y documentación no están todavía unificados ni validados conjuntamente.
+
+La prioridad es estabilizar las bases antes de añadir nuevas funcionalidades o habilitar uso con datos reales.
+
+**Objetivo funcional:** plataforma B2B para coordinar operaciones entre vendedor, transportista y comprador, con responsabilidades, confirmaciones, evidencias, incidencias, costes y trazabilidad. Flujo de referencia: acuerdo → preparación → seguimiento → entrega → incidencia/revisión si procede → cierre.
+
+**Frontera financiera:** FIA&CO coordina; no recibe, custodia ni mueve fondos. No describirla como prestamista, custodio, entidad financiera o garante. Cualquier pago real depende de proveedor autorizado, contrato, controles y revisión legal.
+
+## 2. Estado comprobado del repositorio
+
+### 2.1 Rama principal y espacio aislado
+
+- `main` se observó en `cff58ae24fdd5faa1449fac29bdc0f6e32a646b8`.
+- Se creó `work/fia-co-foundation-2026-11-28` desde ese SHA.
+- La comparación posterior confirmó que la rama aislada partía idéntica a `main`, sin commits ni cambios adicionales en el momento de crearla.
+- La rama aislada está autorizada para documentación, cambios de código y pruebas, con la condición de no fusionar, desplegar deliberadamente a producción ni modificar Supabase remoto.
+- El usuario autorizó commits en esta rama aunque puedan producir vistas previas automáticas. La autorización no incluye merge a `main`, cambios en producción ni operaciones remotas en Supabase.
+- La lectura del endpoint de protección de ramas devolvió 403 (`Resource not accessible by integration`). Por tanto, **la configuración de protección de `main` no queda verificada por esta comprobación**. No asumir que está protegida ni desprotegida; comprobar desde un medio autorizado antes de cambiarla.
+
+### 2.2 Solicitudes de cambio relevantes
+
+| PR | Estado observado | Contenido / criterio actual |
+|---|---|---|
+| #192 | Abierta | Conecta el Centro de Operaciones a un backend autenticado de tres partes. Añade operaciones, participantes, presupuestos, confirmaciones, incidencias, inventario, auditoría/idempotencia y migraciones. No crea cuentas, invitaciones ni datos persistentes de prueba según su descripción. |
+| #194 | Abierta, en borrador | Incorpora política de alta progresiva D1-D3, pruebas, fixtures sintéticos y documentación de arquitectura, auditoría y plan de migraciones. El módulo de alta es todavía una política pura: no está conectado por sí solo a formularios, Auth, invitaciones ni persistencia. |
+| #187 | Abierta | PR descrita como ajuste visual del expediente demo. Declara cambiar solo `frontend/css/home-production.css`, conservando portada, textos, imágenes, logotipo, mascota, navegación, lógica, permisos y Supabase. El diff debe verificarse antes de integrarla. |
+
+No fusionar ninguna de estas PR por el mero hecho de estar abierta o tener CI verde.
+
+### 2.3 Comparación inicial de #192 y #194
+
+- #192: 39 archivos modificados en la comparación consultada.
+- #194: 19 archivos modificados.
+- Un único archivo compartido: `scripts/run-mvp-tests.sh`.
+- Ambas ramas parten del mismo commit base de `main`.
+- Los dos cambios del archivo de pruebas no son intercambiables:
+  - #192 incorpora pruebas de aislamiento de operación privada, caché del service worker e idempotencia frontend.
+  - #194 incorpora pruebas de alta progresiva, contrato de fixtures y limpieza sintética de Supabase.
+- La integración debe conservar las adiciones pertinentes de ambas ramas y resolver el orden de ejecución; no escoger simplemente la versión de una PR.
+
+### 2.4 CI histórico consultado
+
+- #192: ejecución GitHub Actions `44336484863`, commit `0962ba6102ce341ef323d3c7a886d8ef82cbe000`, resultado `success`, 18-11-2026.
+- #194: ejecución GitHub Actions `44338301228`, commit `a68f2778f9844d1c20ccb008c993d8e07ab66318`, resultado `success`, 18-11-2026.
+- Las ejecuciones cubrieron PostgreSQL 16 y 17.6 según la configuración del workflow y las evidencias de las PR.
+- Son pruebas individuales de aquellos commits. **No demuestran que #192 y #194 funcionen juntas ni que el HEAD actual de la rama combinada esté validado.**
+- El workflow `.github/workflows/mvp-tests.yml` ejecuta sintaxis JS, contrato público Pages, batería de pruebas y cadena de migraciones sobre PostgreSQL efímero. El workflow de Pages se activa por push a `main` o ejecución manual; no por un push ordinario a la rama aislada.
+
+## 3. Supabase: estado y límites
+
+- Proyecto: `FIA-CO`, ref `etttredbkbcgqwciipls`, región `eu-west-1`.
+- Consulta realizada el 28-11-2026: estado `INACTIVE`.
+- La consulta del historial remoto de migraciones no pudo completarse (tiempo de espera); no hay confirmación actual del historial remoto.
+- No se reactivó, modificó ni migró el proyecto.
+- No ejecutar `db push`, `migration repair`, SQL remoto, reactivación, cambios Auth/Storage/RLS ni limpieza remota hasta reconciliar el historial y tener una recuperación comprobada, además de autorización específica.
+
+### 3.1 Documentación de PR #194 que debe aprovecharse
+
+Se inspeccionaron en la rama `feature/progressive-participant-onboarding`:
+
+- `docs/SUPABASE-MIGRATION-PLAN-2026-11-18.md`
+- `docs/testing/SUPABASE-SYNTHETIC-DATA-CLEANUP-STATUS-2026-11-18.md`
+- La PR enlaza además un informe de revisión técnica de Supabase; debe localizarse y releerse por su ruta exacta antes de usarlo como evidencia primaria.
+
+El plan propone diez actuaciones de endurecimiento relativas a pertenencias/permisos, autorizaciones L3, RPC e idempotencia, revocaciones/reservas, selección y borrado de ofertas logísticas, visibilidad de columnas, autorización de transportistas, inventario y recálculo financiero.
+
+La documentación de limpieza indica que el 18-11-2026 se eliminaron 6 organizaciones sintéticas y 3 operaciones sintéticas; registró 0 organizaciones y 0 operaciones sintéticas restantes y 1 cuenta Auth conservada. Es un resultado histórico documentado, no una prueba del estado actual remoto ni de backup/restauración.
+
+## 4. Hallazgos técnicos que gobiernan el orden de trabajo
+
+### 4.1 Contratos de identidad y permisos
+
+Hay vocabularios de roles diferentes en distintas partes del sistema (por ejemplo, `OWNER/ADMIN/OPERATOR/VIEWER` frente a `ceo/admin/manager/member`). Hay que distinguir identidad, pertenencia, cargo, representación y permiso. La autorización final debe depender del servidor y de pertenencia activa; no del estado histórico de creador ni de datos declarados por el navegador.
+
+### 4.2 Estados de operaciones
+
+Se han observado contratos distintos:
+- JavaScript: `DRAFT`, `AWAITING_ACCEPTANCE`, `CONDITIONED`, `IN_PROGRESS`, `DELIVERED`, `ACCEPTED`, `READY_FOR_RELEASE`, `RELEASE_REQUESTED`, `DISPUTED`, `CLOSED`, `CANCELLED`.
+- SQL: `draft`, `invited`, `accepted`, `in_transit`, `delivered`, `completed`, `disputed`, `cancelled`.
+
+No asumir equivalencias por parecido de nombre. Definir un contrato único, transiciones permitidas, actor autorizado y pruebas de transiciones rechazadas.
+
+### 4.3 Auditoría e integridad
+
+La acción de negocio y su evento de auditoría deben quedar atómicamente vinculados o mediante un outbox transaccional. Un hash-chain local/en memoria no sustituye un registro persistente en base de datos. Probar qué ocurre si falla la escritura del evento.
+
+### 4.4 Migraciones
+
+Se inspeccionaron los diez scripts de endurecimiento en #192. Nueve incluyen bloques explícitos `BEGIN/COMMIT`; `20261115010000_make_l3_authorization_retry_idempotent.sql` no los contiene. Esto no demuestra por sí solo que sea incorrecta: debe verificarse el modo de ejecución del runner y decidir si necesita transacción explícita. La migración `20261115070000_minimize_company_verification_column_visibility.sql` también requiere revisar grants/RLS y pruebas de lectura por rol.
+
+No aplicar migraciones remotas. Antes: comprobar orden, dependencias, atomicidad, compatibilidad con baseline, repetibilidad y rollback/recuperación.
+
+### 4.5 Otros controles pendientes
+
+- Revocación de pertenencia y corte de acceso a datos históricos.
+- Idempotencia y concurrencia en operaciones, reservas, ofertas e inventario.
+- Verificación documental exclusivamente en servidor.
+- Storage privado, políticas, enlaces temporales, revocación y retención.
+- Outbox y deduplicación de avisos.
+- Separar recuperación comercial (`core/recover/`) de recuperación técnica/backup (`core/recovery/`).
+- Validar contexto de IA antes de retrieval; resistencia a prompt injection y autorización humana.
+- No conceder a la IA acceso ilimitado a Supabase, dispositivos, secretos o permisos.
+- No declarar backup o restauración real hasta ejecutar una prueba de recuperación.
+
+## 5. Método operativo obligatorio
+
+Para cada tarea:
+1. Comprobar el estado vivo del repo, rama, SHA, PR, archivos y CI.
+2. Leer decisiones, mapa, catálogo y reglas pertinentes.
+3. Identificar intención, alcance, dependencias, duplicidades, riesgos, costes y límites.
+4. Redactar especificación SDD: problema, objetivo, requisitos, reglas de negocio, módulos afectados, contratos, permisos, riesgos, criterios de aceptación, pruebas y reversión.
+5. Seleccionar skills/agentes adecuados y verificar origen, versión, licencia, permisos, seguridad y utilidad. No afirmar que se usó una skill no leída.
+6. Implementar en rama aislada.
+7. Ejecutar pruebas relevantes y auditoría independiente.
+8. Registrar commit, pruebas, resultados y riesgos residuales.
+9. Actualizar estado, registro y traspaso.
+10. Solicitar autorización expresa antes de merge, despliegue de producción, cambios remotos, acciones destructivas o gasto.
+
+### Niveles de autonomía
+
+- L0: analizar, investigar y consultar.
+- L1: preparar documentación, propuestas y pruebas.
+- L2: modificar código en entorno/ramas aisladas autorizadas.
+- L3: integrar en ramas y verificar CI, según autorización.
+- L4: merge a principal, despliegue, producción y acciones sensibles: autorización expresa.
+
+## 6. Plan de consolidación priorizado
+
+| Orden | Bloque | Criterio de salida |
+|---:|---|---|
+| 1 | Inventario y diferencias de #192/#194/#187 | Diffs completos clasificados; conservar cambios útiles; no cerrar ni fusionar PR automáticamente. |
+| 2 | Contratos comunes | Matriz canónica de identidad, pertenencia, roles, permisos, Trust y requisitos D1-D3. |
+| 3 | Contrato de operaciones | Estados y transiciones únicos, con reglas por actor y pruebas positivas/negativas. |
+| 4 | Base de datos | Diez migraciones revisadas, dependencias e historial reconciliados; transacciones, RLS/grants y recuperación comprobados en entorno efímero. |
+| 5 | Integración aislada | #192 + #194 integradas sin pérdida de pruebas ni funciones, con CI completo en PostgreSQL 16 y 17.6. |
+| 6 | Seguridad independiente | Revisión de permisos, multiempresa, revocación, idempotencia, concurrencia, auditoría, storage y avisos. |
+| 7 | Validación integral | Recorrido de tres organizaciones con identidades independientes, datos sintéticos, incidencias y revocaciones. |
+| 8 | Preparación de piloto | Solo tras gates técnicos, legales, privacidad, recuperación y operación humana. |
+
+## 7. Lo que no se debe hacer ahora
+
+- No fusionar #192, #194 o #187.
+- No cambiar `main` ni su configuración de protección sin revisión/autorización.
+- No desplegar producción.
+- No reactivar ni modificar Supabase remoto.
+- No ejecutar migraciones remotas ni borrar datos.
+- No introducir cuentas o documentos reales para probar.
+- No añadir funcionalidades nuevas que dependan de contratos aún no unificados.
+- No borrar documentación, ramas, PR, contratos comerciales ni funciones por estar aplazadas.
+- No confundir CI efímero, demo, simulación y funcionamiento productivo.
+
+## 8. Próxima acción concreta
+
+Completar el inventario comparativo de archivos y diffs de #192 y #194, incluyendo el archivo compartido `scripts/run-mvp-tests.sh`; identificar dependencias y revisar las diez migraciones una a una. Preparar especificaciones separadas para:
+1. identidad/pertenencia/permisos;
+2. estados y transiciones de operación;
+3. auditoría/idempotencia;
+4. cadena de migraciones y seguridad Supabase.
+
+Después integrar por capas en esta rama de trabajo y ejecutar CI. No tocar Supabase remoto.
+
+## 9. Historial de este documento
+
+- **28-11-2026:** creado en rama aislada `work/fia-co-foundation-2026-11-28` desde `main` SHA `cff58ae24fdd5faa1449fac29bdc0f6e32a646b8`. Primer inventario y comparación de PR #192/#194; consulta Supabase confirmó `INACTIVE`. No se modificaron `main`, producción ni Supabase.
