@@ -73,11 +73,11 @@ Se inspeccionaron en la rama `feature/progressive-participant-onboarding`:
 
 - `docs/SUPABASE-MIGRATION-PLAN-2026-11-18.md`
 - `docs/testing/SUPABASE-SYNTHETIC-DATA-CLEANUP-STATUS-2026-11-18.md`
-- La PR enlaza además un informe de revisión técnica de Supabase; debe localizarse y releerse por su ruta exacta antes de usarlo como evidencia primaria.
+- También se inspeccionó `docs/SECURITY-AUDIT-SUPABASE-2026-11-18.md`. Es una revisión estática y de solo lectura con dictamen `UNRESOLVED` para datos reales; no es pentest ni certificación. Sus datos remotos son históricos del 18-11 y deben contrastarse de nuevo cuando Supabase vuelva a estar disponible.
 
 El plan propone diez actuaciones de endurecimiento relativas a pertenencias/permisos, autorizaciones L3, RPC e idempotencia, revocaciones/reservas, selección y borrado de ofertas logísticas, visibilidad de columnas, autorización de transportistas, inventario y recálculo financiero.
 
-La documentación de limpieza indica que el 18-11-2026 se eliminaron 6 organizaciones sintéticas y 3 operaciones sintéticas; registró 0 organizaciones y 0 operaciones sintéticas restantes y 1 cuenta Auth conservada. Es un resultado histórico documentado, no una prueba del estado actual remoto ni de backup/restauración.
+La documentación de limpieza indica que el 18-11-2026 se eliminaron 6 organizaciones sintéticas y 3 operaciones sintéticas; registró 0 organizaciones y 0 operaciones sintéticas restantes y 1 cuenta Auth conservada. El registro W-016 de PR #194 amplía la evidencia de retirada autorizada de la cuenta secundaria Pepitogrillo; no asumir que el estado remoto permanece igual. Es un resultado histórico documentado, no una prueba del estado actual remoto ni de backup/restauración.
 
 ## 4. Hallazgos técnicos que gobiernan el orden de trabajo
 
@@ -99,7 +99,7 @@ La acción de negocio y su evento de auditoría deben quedar atómicamente vincu
 
 ### 4.4 Migraciones
 
-Se inspeccionaron los diez scripts de endurecimiento en #192. Nueve incluyen bloques explícitos `BEGIN/COMMIT`; `20261115010000_make_l3_authorization_retry_idempotent.sql` no los contiene. Esto no demuestra por sí solo que sea incorrecta: debe verificarse el modo de ejecución del runner y decidir si necesita transacción explícita. La migración `20261115070000_minimize_company_verification_column_visibility.sql` también requiere revisar grants/RLS y pruebas de lectura por rol.
+Se inspeccionaron los diez scripts de endurecimiento en #192. Ocho incluyen bloques explícitos `BEGIN/COMMIT`; dos no los contienen: `20261115010000_make_l3_authorization_retry_idempotent.sql` y `20261115070000_minimize_company_verification_column_visibility.sql`. Esto no demuestra por sí solo que sean incorrectas: hay que verificar el modo de ejecución del runner, la atomicidad efectiva y si conviene añadir transacciones explícitas. La 150700 también requiere revisar grants/RLS y pruebas de lectura por rol.
 
 No aplicar migraciones remotas. Antes: comprobar orden, dependencias, atomicidad, compatibilidad con baseline, repetibilidad y rollback/recuperación.
 
