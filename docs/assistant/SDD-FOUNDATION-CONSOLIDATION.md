@@ -112,7 +112,7 @@ Establecer una base coherente, verificable y mantenible para integrar las piezas
 - ¿Cómo mapear los estados JS ampliados a los estados SQL más reducidos sin perder pasos de confirmación, liberación y disputa?
 - ¿Qué versión exacta de baseline/migraciones reproduce la base histórica y cómo reconciliarla sin tocar el proyecto INACTIVE?
 - ¿Qué rutas de frontend dependen de columnas que la migración 150700 deja de exponer?
-- ¿El runner de CI ejecuta cada migración con transacción por archivo o la aplica directamente con psql? Confirmar el comportamiento real.
+- Resuelto 28-11: el workflow aplica cada baseline/migración mediante psql -f sin --single-transaction; no existe transacción automática por archivo. Por ello, 150700 requiere BEGIN/COMMIT explícitos; 150100 es una sola sentencia DDL.
 - ¿El hash-chain de auditoría SQL soporta concurrencia y fallos de inserción sin huecos o mutaciones parciales?
 - ¿Qué pruebas de CI pueden ejecutarse en una rama de trabajo sin abrir PR? El workflow actual de MVP se activa en PR hacia main, workflow_dispatch o pushes a ramas expresamente enumeradas; la rama de trabajo no está en la lista de push.
 
@@ -122,3 +122,40 @@ Establecer una base coherente, verificable y mantenible para integrar las piezas
 - Estado inicial y documentación de continuidad actualizados en esta rama.
 - No se ha modificado código funcional, workflows, `main`, producción ni Supabase remoto.
 - No se ha ejecutado CI integrado sobre esta rama.
+
+## 11. Revalidación técnica en vivo — 28-11-2026
+
+### GitHub y CI
+
+- main continúa en SHA cff58ae24fdd5faa1449fac29bdc0f6e32a646b8.
+- work/fia-co-foundation-2026-11-28 existe y está en da5c46c217f59663949be7acef944c6114b237c5: 15 commits por delante y 0 por detrás de main. La comparación enumera únicamente siete documentos modificados/añadidos; no hay cambios de código funcional en esos 15 commits.
+- PR #192: abierta, no borrador, HEAD 0962ba6102ce341ef323d3c7a886d8ef82cbe000, 39 archivos, sin fusionar. CI 44336484863: success en el commit exacto.
+- PR #194: abierta, borrador, HEAD a68f2778f9844d1c20ccb008c993d8e07ab66318, 19 archivos, sin fusionar. CI 44338301228: success en el commit exacto.
+- La rama de trabajo no tiene runs de Actions ni estados de commit asociados a su HEAD. Los dos CI anteriores son individuales; no validan la integración conjunta.
+
+### Integración de pruebas
+
+- scripts/run-mvp-tests.sh es el único archivo compartido entre los diffs de código de #192 y #194.
+- #192 añade private-operation-center-synthetic-isolation.test.mjs, service-worker-cache.test.mjs y frontend-idempotency.test.mjs.
+- #194 añade progressive-intake.test.mjs, synthetic-fixture-contract.test.mjs y synthetic-supabase-cleanup-script.test.mjs.
+- Las seis adiciones son distintas y deben coexistir; no se debe reemplazar la versión completa de una PR por la otra.
+
+### Hallazgo de atomicidad
+
+- .github/workflows/mvp-tests.yml aplica los archivos de baseline y migración mediante psql -f en un bucle, sin --single-transaction.
+- 20261115010000_make_l3_authorization_retry_idempotent.sql contiene una sola sentencia DDL, atómica por sí misma.
+- 20261115070000_minimize_company_verification_column_visibility.sql contiene cuatro sentencias REVOKE/GRANT sin transacción explícita. Si una sentencia posterior falla, las anteriores pueden quedar aplicadas en el entorno de ejecución. Corrección requerida antes de integrar: añadir BEGIN y COMMIT al archivo de migración y volver a ejecutar CI.
+- tests/three-company-postgres-integration.sql comprueba permisos de columna permitidos y denegados de la 150700; esa prueba no verifica por sí sola la atomicidad del archivo.
+
+### PR #194: alcance comprobado
+
+- progressive-intake.mjs y document-requirements.mjs son selectores de requisitos. Sus comentarios y resultados indican que no autentican, verifican documentos, conceden permisos ni persisten información.
+- El fixture se marca DOCUMENTED_NOT_SEEDED, prohíbe cuentas Auth y seed remoto y usa identificadores simbólicos.
+- El script de limpieza sintética es una rutina administrativa destructiva, con IDs/recuentos fijados y aserciones; solo se ha inspeccionado estáticamente. No ejecutar en remoto ni en esta fase.
+
+### Supabase
+
+- La consulta viva de get_project confirma FIA-CO etttredbkbcgqwciipls en INACTIVE, región eu-west-1, PostgreSQL 17.6.
+- No se consultó el historial de migraciones porque el proyecto está inactivo. No se reactivó, modificó ni escribió en remoto.
+
+Estado W-019: EN CURSO. La inspección documental y el inventario de PR están avanzados; la integración aislada, la corrección de 150700, el CI conjunto y la auditoría independiente siguen pendientes.
