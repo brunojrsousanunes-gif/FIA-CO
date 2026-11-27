@@ -1,99 +1,57 @@
 # FIA&CO — traspaso operativo entre asistentes
 
-**Corte:** 14-11-2026.  
+**Actualizado:** 28-11-2026.  
 **Repositorio:** `brunojrsousanunes-gif/FIA-CO`.  
-**Rama de integración:** `integration/fia-co-verified-snapshot-2026-11-14`.  
-**PR:** [#185](https://github.com/brunojrsousanunes-gif/FIA-CO/pull/185), abierta como borrador y con base `main`.  
-**Importante:** al abrir este documento, consulta GitHub para obtener el HEAD actual. No uses un SHA histórico como si fuera el HEAD vigente.
+**Rama de trabajo vigente:** `work/fia-co-foundation-2026-11-28`.  
+**Commit base observado de `main`:** `cff58ae24fdd5faa1449fac29bdc0f6e32a646b8`.
 
-## 1. Empieza aquí
+> ## Empieza siempre por el estado actual
+>
+> Lee primero [ESTADO_ACTUAL_DEL_PROYECTO.md](ESTADO_ACTUAL_DEL_PROYECTO.md). Es la referencia operativa principal para el estado, los riesgos, las prioridades y el siguiente paso.
+>
+> Antes de cualquier respuesta o actuación sobre FIA&CO, vuelve a comprobar GitHub: HEAD de `main` y de la rama de trabajo, PR abiertas, diffs, workflows/CI y estado de Supabase cuando corresponda. Este documento y cualquier SHA aquí citado son referencias fechadas, no sustituyen la comprobación en vivo.
 
-1. [Mapa maestro](PROJECT-MAP.md): localización de documentación, módulos, base de datos, pruebas y relaciones.
-2. [Catálogo documental](DOCUMENTATION-CATALOG.md): jerarquía de fuentes y cómo resolver discrepancias.
-3. [README](../../README.md): entrada general del repositorio.
-4. [Skill principal](../../skills/fia-co-project/SKILL.md) y [reglas operativas](../../skills/fia-co-project/references/operating-rules.md).
-5. [Skill de seguridad](../../skills/fia-co-security-review/SKILL.md) si el cambio afecta seguridad, permisos, privacidad, secretos o integraciones.
-6. [Registro de trabajo](WORK-REGISTER.md): tareas, dependencias y condiciones de cierre.
+## 1. Orden de lectura
 
-El [registro de decisiones](DECISION-LOG.md) es solo una referencia interna opcional del asistente para recordar límites duraderos. El usuario no tiene que mantenerlo ni consultarlo.
+1. [Estado actual del proyecto](ESTADO_ACTUAL_DEL_PROYECTO.md) — fuente principal del estado operativo.
+2. [Mapa maestro](PROJECT-MAP.md) — localización de módulos y relaciones.
+3. [Catálogo documental](DOCUMENTATION-CATALOG.md) — fuentes y jerarquía documental.
+4. [Registro de trabajo](WORK-REGISTER.md) — tareas, dependencias y evidencias.
+5. [Registro de decisiones](DECISION-LOG.md) — límites duraderos.
+6. [README](../../README.md) — entrada general.
+7. [Skill principal](../../skills/fia-co-project/SKILL.md) y [reglas operativas](../../skills/fia-co-project/references/operating-rules.md).
+8. [Skill de seguridad](../../skills/fia-co-security-review/SKILL.md) si afecta seguridad, permisos, privacidad, secretos o integraciones.
 
-## 2. Objetivo del producto
+## 2. Objetivo del producto y límites
 
-FIA&CO es una plataforma B2B para coordinar y dejar evidencia de operaciones entre empresas: vendedor, transportista y comprador. Flujo de referencia: acuerdo → preparación → seguimiento → entrega → incidencia (si existe) → revisión → cierre.
+FIA&CO es una plataforma B2B para coordinar operaciones entre vendedor, transportista y comprador: acuerdo → preparación → seguimiento → entrega → incidencia/revisión si procede → cierre.
 
-El producto gestiona estados, confirmaciones, evidencias, responsabilidades, costes y trazabilidad. No describir FIA&CO como prestamista, entidad financiera, custodio o garante de dinero. Pagos reales y proveedores regulados solo se consideran disponibles cuando exista integración, controles y revisión legal verificables.
+FIA&CO coordina operaciones, estados, evidencias, responsabilidades, costes y trazabilidad. No es prestamista, entidad financiera, custodio ni garante; no recibe, custodia ni mueve fondos. Pagos reales y proveedores regulados solo se consideran disponibles cuando existan integración, controles, contrato y revisión legal verificables.
 
-## 3. Estado técnico comprobado en el corte
+## 3. Estado anterior y advertencia histórica
 
-### Repositorio
-- La rama de integración corresponde a la PR #185.
-- #185 sigue abierta como borrador; no está fusionada.
-- `main` se comprobó en SHA `63ec6df05fb5a24fa12a83de5989b617bae3a22d`; verificarlo de nuevo antes de actuar.
-- La PR #171 se cerró sin fusionar después de incorporar selectivamente mejoras de seguridad a #185. Su rama se conservó en la última comprobación; no borrarla sin autorización.
-- La PR #184 todavía requiere comparación con #185. No cerrarla hasta inspeccionar contenido exclusivo y presentar resultado.
+El contenido que sigue en este archivo después de esta sección conserva contexto de continuidad anterior, pero varias de sus referencias a la PR #185, ramas, SHAs y prioridades corresponden al corte del 14-11-2026 y están **obsoletas como estado actual**. No las uses para decidir qué rama integrar ni qué tarea ejecutar. Para ello manda el documento de estado actual y la comprobación viva de GitHub.
 
-### CI de aplicación
-- Workflow más reciente verificado: [43602202278](https://github.com/brunojrsousanunes-gif/FIA-CO/actions/runs/43602202278), completado con éxito en el commit `7a923d713a1f2d8cf6f4ae54fd5deae8910573d3`.
-- Jobs PostgreSQL 16 y PostgreSQL 17.6: ambos success. Pasaron sintaxis JS, contrato público Pages, batería automatizada y cadena completa de migraciones/prueba de inventario en CI.
-- Workflow anterior [43601816440](https://github.com/brunojrsousanunes-gif/FIA-CO/actions/runs/43601816440) también completó con éxito en ambos motores.
-- Workflow anterior [43601293253](https://github.com/brunojrsousanunes-gif/FIA-CO/actions/runs/43601293253) también pasó en PostgreSQL 16 y 17.6 para la validación de seguridad de #185.
-- No presentar esas pruebas como CI del último SHA si no se ha ejecutado sobre él. Consultar los checks de la PR y el commit actual.
+La documentación antigua se conserva deliberadamente como contexto histórico; no se elimina por estar desactualizada.
 
-### Vista previa Cloudflare
-- La integración de Cloudflare generó automáticamente una vista previa de rama para #185 y devolvió check `Cloudflare Pages: success` en el commit `7a923d713a1f2d8cf6f4ae54fd5deae8910573d3`. La URL de vista previa de rama comunicada por el check fue [integration-fia-co-verified.fia-co.pages.dev](https://integration-fia-co-verified.fia-co.pages.dev).
-- Esto es una vista previa de rama, no una fusión a `main` ni una publicación deliberada de producción.
-- No se cambió el plan ni se contrató un servicio desde esta actuación. No hay acceso a facturación para certificar el coste exacto de la vista previa.
+## 4. Límites operativos
 
-### Cambios de seguridad ya integrados selectivamente
-- El estado heredado de demo en `frontend/js/unified-app.js` pasó a `sessionStorage`, con clave de sesión, en vez de persistencia `localStorage`.
-- Se añadieron pruebas para almacenamiento y contrato de seguridad.
-- `config/security-prepilot.json` distingue política de prepiloto y runtime no verificado.
-- Se documentó que el log en memoria es demo/test, no auditoría productiva persistente.
-- `tests/security-skill-alignment.test.mjs` se incluye en `scripts/run-mvp-tests.sh`.
-- Revisión: [security-review-2026-11-14.md](../security-review-2026-11-14.md).
+- No fusionar a `main`, desplegar producción, cambiar datos o configuración remota, reactivar Supabase ni aplicar migraciones remotas sin autorización expresa y específica.
+- No borrar ramas, PR, documentos legales, contratos, modelos comerciales ni funciones con posible valor futuro sin comparar y justificar.
+- No confundir demo, simulación, CI efímero y funcionamiento real.
+- No usar datos empresariales reales en pruebas hasta superar los gates de seguridad, privacidad y recuperación.
+- No afirmar que una capacidad está terminada solo porque exista un archivo, interfaz o test aislado.
 
-## 4. Límites confirmados
+## 5. Método de continuación
 
-- No fusionar #185 a `main` sin autorización expresa.
-- No aplicar migraciones ni cambiar datos de Supabase remoto sin autorización específica.
-- No borrar contratos de compraventa, documentos legales, modelos comerciales, estrategias o funciones con valor futuro.
-- No borrar ramas o cerrar PRs que puedan contener mejoras exclusivas sin comparar antes.
-- No confundir demo, simulación, pruebas CI y funcionamiento real.
-- No afirmar que el piloto con tres empresas reales está validado: esa prueba sigue pendiente.
-- La separación financiera documentada en #185 es por organización titular de la operación; no describirla como tres contabilidades independientes.
+1. Verificar el estado vivo.
+2. Interpretar la intención y el alcance autorizado.
+3. Revisar código, configuración, datos, documentación y dependencias reales.
+4. Especificar requisitos, reglas de negocio, contratos, riesgos, criterios de aceptación, pruebas y reversión.
+5. Trabajar en rama aislada.
+6. Ejecutar pruebas pertinentes y auditoría independiente.
+7. Registrar commit, pruebas, resultados y riesgos residuales.
+8. Actualizar estado, registro y traspaso.
+9. Detenerse ante un bloqueo real o una autorización necesaria.
 
-## 5. Relación entre áreas
-
-Para cualquier tarea, seguir el mapa:
-- Producto y requisitos: documentos especializados de `docs/`.
-- Interfaz: `frontend/`.
-- Lógica de negocio: `core/`.
-- Configuración: `config/`.
-- Persistencia y seguridad de datos: `supabase/`.
-- Verificación: `tests/` y `.github/workflows/`.
-- Reglas de trabajo: `skills/`.
-
-El [mapa maestro](PROJECT-MAP.md) contiene rutas y enlaces detallados. No deducir que una función está activa solo porque exista una pantalla, archivo de configuración o documento.
-
-## 6. Próximos trabajos conocidos
-
-Consultar siempre el [registro de trabajo](WORK-REGISTER.md), que es la cola operativa. En el corte actual destacan:
-1. Comparar #184 frente a #185 y preservar cualquier contenido útil exclusivo.
-2. Verificar el flujo con tres identidades y organizaciones independientes en entorno de prueba.
-3. Revisar PR #127 y su protección de búsquedas/memoria sensibles.
-4. Catalogar documentos legales y activos comerciales sin eliminarlos.
-5. Reconciliar la matriz histórica de consolidación con el estado real de #185.
-6. Revisar Supabase remoto en modo lectura antes de proponer cualquier migración.
-
-## 7. Método de continuación
-
-1. Consultar el HEAD real de la rama y el estado de #185.
-2. Leer mapa y reglas de la Skill.
-3. Inspeccionar código, configuración, pruebas y referencias de la tarea.
-4. Identificar dependencias, duplicidades, riesgos, costes y alcance autorizado.
-5. Hacer el cambio mínimo y reversible.
-6. Ejecutar pruebas en el commit resultante y revisar los checks exactos.
-7. Actualizar este traspaso y el registro de trabajo solo con resultados comprobados.
-8. Informar claramente qué se cambió y qué no.
-
-No se declara terminado un bloque solo porque exista un commit. Debe existir evidencia de la comprobación correspondiente.
+**Última actualización de este índice:** 28-11-2026.
