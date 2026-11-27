@@ -3,7 +3,7 @@
 **Actualizado:** 28-11-2026.  
 Este registro es la cola operativa compartida. Verificar cada estado contra GitHub, CI, código y entorno antes de actuar.
 
-> **Prioridad actual:** W-010 es la tarea activa y manda sobre la cola histórica W-001 a W-009. Las tareas antiguas se conservan para no perder contexto, pero no deben ejecutarse automáticamente: sus estados y dependencias se tienen que reconciliar con el estado actual del proyecto.
+> **Prioridad actual:** W-019 es la tarea activa de consolidación. W-001 a W-018 se conservan como tareas históricas o especializadas procedentes del registro anterior; sus estados deben revalidarse antes de ejecutarlas. No se descarta ninguna por el hecho de no ser prioritaria hoy.
 
 ## Estados permitidos
 
@@ -21,23 +21,32 @@ No marcar como VERIFICADO por haber editado un archivo o creado un commit.
 
 | ID | Prioridad | Trabajo | Estado | Condición para cerrar |
 |---|---|---|---|---|
-| W-010 | Crítica | Consolidar las bases del proyecto: estado, inventario de PR, contratos, migraciones y plan de integración aislada | EN CURSO | Estado actualizado; diffs clasificados; SDD aprobadas internamente; integración aislada; pruebas completas y auditoría independiente. No requiere merge ni cambios remotos. |
+| W-019 | Crítica | Consolidar las bases del proyecto: estado, inventario de PR, contratos, migraciones y plan de integración aislada | EN CURSO | Estado actualizado; diffs clasificados; SDD; integración aislada; pruebas completas y auditoría independiente. No requiere merge ni cambios remotos. |
 
-## Cola histórica pendiente de reconciliación
+## Cola histórica y tareas especializadas conservadas
 
-Los siguientes elementos proceden del registro anterior (corte 14-11-2026). Se mantienen para conservar contexto, pero no se deben tomar como prioridades actuales hasta revisar el documento [ESTADO_ACTUAL_DEL_PROYECTO.md](ESTADO_ACTUAL_DEL_PROYECTO.md).
+Las tareas se mantienen para no perder contexto. Sus estados históricos no sustituyen una comprobación actual.
 
-| ID | Prioridad histórica | Trabajo | Estado histórico | Nota |
+| ID | Prioridad | Trabajo | Estado histórico | Condición / nota |
 |---|---|---|---|---|
-| W-001 | Alta | Comparar PR #184 con #185 y detectar contenido exclusivo útil | PENDIENTE | Revalidar PR/ramas y utilidad actual. |
-| W-002 | Alta | Verificar CI de cambios de seguridad y aislamiento multiempresa integrados en #185 | VERIFICADO en corte anterior | Run 43602202278 sobre SHA histórico; no representa HEAD actual. |
-| W-003 | Alta | Verificar flujo con tres identidades y organizaciones separadas | PENDIENTE | Sigue siendo un gate para piloto. |
-| W-004 | Media | Revisar PR #127 y protección de búsquedas/memoria sensibles | PENDIENTE | Revalidar estado y contenido. |
-| W-005 | Media | Auditar documentos legales, contratos y activos comerciales | PENDIENTE | Conservar; no eliminar por defecto. |
-| W-006 | Media | Reconciliar matriz histórica de consolidación con #185 | PENDIENTE | Revalidar contra línea actual. |
-| W-007 | Alta antes de piloto | Revisar Supabase remoto en modo lectura y planificar migraciones | PENDIENTE | Proyecto observado INACTIVE el 28-11-2026; historial remoto no consultado. |
-| W-008 | Media | Verificar arquitectura de recuperación y separar demo de capacidades integradas | PENDIENTE | Mantener distinción recover / recovery. |
-| W-009 | Media | Comprobar navegación y enlaces documentales | VERIFICADO en corte anterior | Resultado histórico; revisar solo si cambian rutas/documentos. |
+| W-001 | Alta | Comparar PR #184 con #185 y detectar contenido exclusivo útil | PENDIENTE | Comparación de commits y archivos; clasificar antes de cerrar o retirar nada. Revalidar si sigue siendo relevante. |
+| W-002 | Alta | Verificar CI de cambios de seguridad y aislamiento multiempresa integrados en #185 | VERIFICADO en corte anterior | Run 43602202278 pasó en PostgreSQL 16 y 17.6 para SHA histórico; no representa HEAD actual. |
+| W-003 | Alta | Probar flujo con tres identidades y organizaciones separadas | PENDIENTE | Pruebas aisladas, datos sintéticos, permisos permitidos y denegaciones. |
+| W-004 | Media | Revisar PR #127 y protección de búsquedas/memoria sensibles | PENDIENTE | Inspeccionar diff, dependencias, pruebas y valor exclusivo; conservar lo útil. |
+| W-005 | Media | Auditar documentos legales, contratos y activos comerciales | PENDIENTE | Inventario con estado y referencias; ninguna eliminación por defecto. |
+| W-006 | Media | Reconciliar matriz histórica de consolidación con #185 | PENDIENTE | Actualización trazable; no asumir que #185 sigue siendo la línea vigente. |
+| W-007 | Alta antes de piloto real | Revisar Supabase remoto en modo lectura y planificar migraciones | EN REVISIÓN en corte 18-11 | Proyecto observado INACTIVE el 28-11; historial remoto no se pudo consultar. No reactivar ni escribir sin autorización específica. |
+| W-008 | Media | Verificar arquitectura de recuperación y distinguir módulos demo de capacidades integradas | PENDIENTE | Mapa de imports, llamadas reales, pruebas y límites documentados. |
+| W-009 | Media | Crear navegación maestra y comprobar enlaces de continuidad documental | VERIFICADO en corte anterior | El resultado histórico no valida los enlaces añadidos después. |
+| W-010 | Alta | Reconciliar espacios empresariales, departamentos, roles y permisos configurables con la estructura existente | EN REVISIÓN en PR #194 | Inventario de tablas, RLS, funciones, consumidores y pruebas; reutilizar organizaciones y pertenencias existentes; no crear duplicidades. |
+| W-011 | Alta | Diseñar el circuito humano obligatorio entre asistentes FIA&CO y la IA Maestra | PENDIENTE | Probar que no existe canal IA-a-IA; envío iniciado por personal FIA&CO autenticado, con selección mínima, autorización y auditoría. Dirección de arquitectura documentada en PR #194. |
+| W-012 | Alta | Diseñar y reconciliar acceso Premium de responsables desde dispositivos seguros | EN REVISIÓN en PR #194 | Auditar Auth, sesiones, permisos, derecho Premium, registro/revocación de dispositivos, cifrado y pasarela humana. Centro de Alta y Seguridad de Dispositivos aplazado hasta estructurar seguridad de IA Maestra; no implementarlo ahora. |
+| W-013 | Alta | Diseñar propuesta Premium basada en seguridad demostrable, automatización y ROI | EN REVISIÓN en PR #194 | Definir panel de confianza, catálogo/límites de automatización, línea base, fórmulas ROI y costes; validar sin promesas ni precios inventados. |
+| W-014 | Crítica antes de piloto con datos reales | Reconciliar migraciones de seguridad de PR #192 con Supabase remoto y cerrar brechas de autorización/privilegios | EN REVISIÓN en corte 18-11 | El informe histórico documentó bypass de creador, diferencias de roles, grants financieros y privilegios por defecto. Diez migraciones de hardening siguen pendientes de reconciliación. Proyecto remoto INACTIVE en consulta 28-11; historial actual no disponible. No ejecutar db push/repair ni SQL remoto. |
+| W-015 | Alta antes de futuras pruebas integradas | Mantener identidades y escenarios sintéticos versionados fuera de Supabase remoto | EN REVISIÓN en PR #194 | Fixture JSON y catálogo documental; validar contra contratos/código y pruebas PostgreSQL aisladas. No sembrar producción. |
+| W-016 | Alta | Retirada segura de registros sintéticos heredados en Supabase | VERIFICADO según evidencia histórica 18-11 | Se documentó la eliminación de 6 organizaciones y 3 operaciones sintéticas y la retirada autorizada de una cuenta secundaria, conservando otra cuenta. No se ha probado restauración de backup; no inferir estado remoto actual. |
+| W-017 | Media-baja | Corregir cierre de sesión y confirmar revocación remota desde Centro de Operaciones | EN REVISIÓN en PR #192 | Código actualizado; CI #780 pasó en PostgreSQL 16/17.6 para SHA histórico. Pendiente prueba runtime de refresh-token en entorno aislado; no desplegado. |
+| W-018 | Baja / defensa en profundidad | Activar RLS en el registro interno private.synthetic_cleanup_runs sin abrir acceso cliente | EN REVISIÓN en PR #194 | Script y test estático preparados. Estado remoto no modificado; revisar necesidad y autorización antes de ejecutar SQL. |
 
 ## Reglas de ejecución
 
@@ -72,4 +81,4 @@ Los siguientes elementos proceden del registro anterior (corte 14-11-2026). Se m
 
 ## Historial
 
-- **28-11-2026:** se establece W-010 como prioridad activa de consolidación. Se conserva W-001 a W-009 como cola histórica hasta reconciliación.
+- **28-11-2026:** se establece W-019 como prioridad activa de consolidación. Se recuperan y conservan W-010 a W-018 a partir de la documentación de PR #194; no se consideran completadas ni se descartan.
