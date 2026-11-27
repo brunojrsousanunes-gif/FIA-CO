@@ -21,7 +21,7 @@ No marcar como VERIFICADO por haber editado un archivo o creado un commit.
 
 | ID | Prioridad | Trabajo | Estado | Condición para cerrar |
 |---|---|---|---|---|
-| W-019 | Crítica | Consolidar las bases del proyecto: estado, inventario de PR, contratos, migraciones y plan de integración aislada | EN CURSO | Estado actualizado; diffs clasificados; SDD; integración aislada; pruebas completas y auditoría independiente. No requiere merge ni cambios remotos. |
+| W-019 | Crítica | Consolidar las bases del proyecto: estado, inventario de PR, contratos, migraciones y plan de integración aislada | EN CURSO | Estado actualizado; diffs clasificados; SDD en `SDD-FOUNDATION-CONSOLIDATION.md` refinada con evidencia; integración aislada; pruebas completas y auditoría independiente. No requiere merge ni cambios remotos. |
 
 ## Cola histórica y tareas especializadas conservadas
 
