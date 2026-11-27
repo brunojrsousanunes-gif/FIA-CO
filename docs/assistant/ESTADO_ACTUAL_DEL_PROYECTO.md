@@ -175,3 +175,15 @@ Después integrar por capas en esta rama de trabajo y ejecutar CI. No tocar Supa
 ## 9. Especificación de consolidación\n\nLa especificación inicial de alcance, dependencias, criterios de aceptación y riesgos está en [SDD-FOUNDATION-CONSOLIDATION.md](SDD-FOUNDATION-CONSOLIDATION.md). Es un borrador v0.1: sus preguntas abiertas deben resolverse inspeccionando los contratos reales antes de integrar código.\n\n## 10. Historial de este documento
 
 - **28-11-2026:** creado en rama aislada `work/fia-co-foundation-2026-11-28` desde `main` SHA `cff58ae24fdd5faa1449fac29bdc0f6e32a646b8`. Primer inventario y comparación de PR #192/#194; consulta Supabase confirmó `INACTIVE`. No se modificaron `main`, producción ni Supabase.
+
+## 11. Revalidación en vivo — 28-11-2026
+
+- Rama de trabajo: work/fia-co-foundation-2026-11-28, HEAD da5c46c217f59663949be7acef944c6114b237c5; 15 commits por delante y 0 por detrás de main. El diff frente a main contiene solo siete documentos; no se han integrado todavía cambios de código de #192/#194.
+- PR #192 abierta, no borrador, HEAD 0962ba6102ce341ef323d3c7a886d8ef82cbe000; CI 44336484863 éxito en ese SHA.
+- PR #194 abierta en borrador, HEAD a68f2778f9844d1c20ccb008c993d8e07ab66318; CI 44338301228 éxito en ese SHA.
+- No hay runs ni estados CI asociados al HEAD actual de la rama de trabajo. Los resultados individuales no demuestran integración conjunta.
+- Se confirmó que el workflow aplica migraciones con psql -f sin transacción automática por archivo. La migración 20261115070000_minimize_company_verification_column_visibility.sql tiene cuatro sentencias REVOKE/GRANT sin BEGIN/COMMIT; debe corregirse antes de integrarse. La 150100 es una sola sentencia DDL.
+- El script de pruebas compartido requiere conservar las seis adiciones únicas de ambas PR.
+- Supabase FIA-CO continúa INACTIVE; no se ha consultado su historial remoto ni se ha modificado.
+
+La tarea W-019 sigue EN CURSO. No se ha fusionado ninguna PR, modificado main, desplegado producción ni escrito en Supabase remoto.
