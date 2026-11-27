@@ -2,8 +2,8 @@
 
 - **Función:** índice de navegación para personas y asistentes IA.
 - **Alcance:** documentación, producto, código, base de datos, seguridad, pruebas y operación.
-- **Revisión de estructura:** 2026-11-14.
-- **Rama inspeccionada:** `integration/fia-co-verified-snapshot-2026-11-14`.
+- **Revisión de estructura:** 2026-11-28 (índice de navegación; verificar rutas en cada cambio).
+- **Rama de referencia para consolidación:** `work/fia-co-foundation-2026-11-28`; comprobar HEAD vivo.
 - **Nota:** el mapa describe rutas encontradas en el repositorio. No certifica que cada capacidad esté desplegada o lista para uso real.
 
 ## 1. Cómo orientarse en menos de dos minutos
@@ -11,7 +11,7 @@
 | Necesidad | Empieza aquí |
 |---|---|
 | Entender el proyecto y sus reglas | [README](../../README.md) → [Skills del proyecto](../../skills/fia-co-project/SKILL.md) |
-| Saber qué está hecho y qué falta | [Traspaso de trabajo](PROJECT-HANDOFF.md) |
+| Saber qué está hecho y qué falta | [Estado actual del proyecto](ESTADO_ACTUAL_DEL_PROYECTO.md) → [Traspaso](PROJECT-HANDOFF.md) |
 | Encontrar el documento correcto | Este mapa → [Catálogo documental](DOCUMENTATION-CATALOG.md) |
 | Retomar una tarea técnica | [Registro de trabajo interno](WORK-REGISTER.md) → código y pruebas relacionadas |
 | Resolver una cuestión de seguridad | [Skill de seguridad](../../skills/fia-co-security-review/SKILL.md) → [arquitectura y límites](../FIA-CO-ARCHITECTURE-BOUNDARIES.md) |
