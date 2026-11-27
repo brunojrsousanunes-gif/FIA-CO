@@ -19,7 +19,7 @@ No confundir: pantalla con capacidad operativa; JSON con función activa; CI con
 
 | Área | Fuente de entrada |
 |---|---|
-| Estado actual y continuidad entre IAs | [PROJECT-HANDOFF.md](PROJECT-HANDOFF.md) |
+| Estado actual y siguiente paso | [ESTADO_ACTUAL_DEL_PROYECTO.md](ESTADO_ACTUAL_DEL_PROYECTO.md) |\n| Traspaso y orden de lectura para otra IA | [PROJECT-HANDOFF.md](PROJECT-HANDOFF.md) |
 | Mapa de todas las áreas y rutas | [PROJECT-MAP.md](PROJECT-MAP.md) |
 | Reglas maestras de FIA&CO | [Skill de proyecto](../../skills/fia-co-project/SKILL.md) |
 | Reglas operativas | [operating-rules.md](../../skills/fia-co-project/references/operating-rules.md) |
