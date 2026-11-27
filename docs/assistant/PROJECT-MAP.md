@@ -11,7 +11,7 @@
 | Necesidad | Empieza aquí |
 |---|---|
 | Entender el proyecto y sus reglas | [README](../../README.md) → [Skills del proyecto](../../skills/fia-co-project/SKILL.md) |
-| Saber qué está hecho y qué falta | [Estado actual del proyecto](ESTADO_ACTUAL_DEL_PROYECTO.md) → [Traspaso](PROJECT-HANDOFF.md) |
+| Saber qué está hecho y qué falta | [Estado actual del proyecto](ESTADO_ACTUAL_DEL_PROYECTO.md) → [Traspaso](PROJECT-HANDOFF.md) |\n| Entender requisitos y criterios de integración | [SDD de consolidación](SDD-FOUNDATION-CONSOLIDATION.md) |
 | Encontrar el documento correcto | Este mapa → [Catálogo documental](DOCUMENTATION-CATALOG.md) |
 | Retomar una tarea técnica | [Registro de trabajo interno](WORK-REGISTER.md) → código y pruebas relacionadas |
 | Resolver una cuestión de seguridad | [Skill de seguridad](../../skills/fia-co-security-review/SKILL.md) → [arquitectura y límites](../FIA-CO-ARCHITECTURE-BOUNDARIES.md) |
