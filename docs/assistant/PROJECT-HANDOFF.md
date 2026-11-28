@@ -211,3 +211,13 @@ La aceptación de papeles queda vinculada a identidades humanas distintas: una c
 ### Continuación verificada — carreras multi-sesión — 28-11-2026
 
 La batería de concurrencia incluye ahora aceptación simultánea de dos papeles por la misma identidad: una única aceptación queda confirmada. También siguen pasando la carrera de reservas de inventario y la revocación de membresía durante una transición. CI #852 pasó en PostgreSQL 16 y 17.6. Siguen pendientes Storage real, política de inventario suspendido y Auth/GoTrue.
+
+
+### Continuación verificada — aislamiento de notificaciones por organización — 28-11-2026
+
+- Hallazgo: la política de lectura de notificaciones comprobaba membresía activa del destinatario, pero no el estado de la organización destinataria. En cuentas con varias membresías podía existir visibilidad de avisos de una empresa suspendida mediante el acceso al expediente obtenido por otra empresa activa.
+- Corrección en rama aislada: `notifications_recipient_select` ahora exige membresía activa y organización destinataria activa; los avisos generales con destinatario NULL siguen visibles para participantes con acceso válido.
+- Prueba SQL positiva/negativa añadida al ensayo de tres empresas.
+- CI #854 / run `46099542759`: **success** en PostgreSQL 16 y 17.6. Commit de código: `7b4418baa9086821af722bd9912f2d613b987e52`.
+- No se ha tocado main, producción ni Supabase remoto. PR #195 sigue abierta en borrador y sin merge.
+- Siguiente: continuar el aislamiento de otras superficies y revisar Storage; mantener sin cambios la regla de inventario suspendido hasta disponer de decisión funcional. Auth real y auditoría independiente siguen siendo gates.
