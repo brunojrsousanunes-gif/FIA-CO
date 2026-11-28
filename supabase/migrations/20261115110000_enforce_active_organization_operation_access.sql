@@ -68,6 +68,30 @@ as $function$
           and coalesce((p.verified_controls->>'regulatedProviderGateReady')::boolean,false)
         else false
       end
+      and (
+        required_level not in ('L3_SHARED','L4_ADVANCED')
+        or exists (
+          select 1
+          from private.organization_l3_authorization_events latest
+          where latest.organization_id = target_organization
+            and latest.action = 'authorized'
+            and latest.valid_until > statement_timestamp()
+            and exists (
+              select 1
+              from private.organization_l3_authority_verifications authority
+              where authority.id = latest.authority_verification_id
+                and authority.verification_status = 'verified'
+                and authority.verified_at <= statement_timestamp()
+                and authority.valid_until > statement_timestamp()
+            )
+            and not exists (
+              select 1
+              from private.organization_l3_authorization_events newer
+              where newer.organization_id = latest.organization_id
+                and (newer.created_at,newer.id) > (latest.created_at,latest.id)
+            )
+        )
+      )
   );
 $function$;
 
