@@ -246,3 +246,13 @@ La protección integrada contra contraseñas filtradas permanece desactivada por
 - Probar tres identidades y tres organizaciones, lecturas/escrituras permitidas y denegadas, revocación de pertenencia/sesión, reintentos, concurrencia, incidencias, auditoría y restauración.
 - Reconciliar el historial de migraciones remoto y verificar backup/restauración antes de cualquier migración remota.
 - Mantener PR #195 en borrador y sin merge hasta autorización expresa.
+
+
+### Revisión complementaria de superficies frontend y CI — 28-11-2026
+
+- **CI #797 verificada:** run `46088362929`, commit `eb8fefe03013b6dce887463f7566edcc44988cd4`, resultado `success` en los dos jobs PostgreSQL 16 y 17.6. Se completaron sintaxis JS, contrato Pages, batería automatizada y cadena completa de migraciones/pruebas SQL.
+- **MEDIO — separación visual insuficiente entre demo y backend real:** `frontend/operation-center.html` presenta el encabezado `DEMO SINTÉTICA`, pero la misma página incluye un panel autenticado que consulta operaciones reales y permite crear borradores persistentes en Supabase. El propio panel explica que no es una demo y que la acción persiste; no se ha observado una omisión de autenticación/RLS en la ruta revisada. El riesgo es de comprensión y uso accidental: la página mezcla dos modos con efectos distintos. Antes de piloto debe separarlos visual y operativamente, y advertir junto al formulario que crea datos persistentes. No se ha modificado la interfaz en esta revisión.
+- **MEDIO — dos adaptadores de Auth/REST:** `frontend/js/operation-center.js` implementa directamente login, refresh, consultas, escrituras y logout; `frontend/js/operation-center-private.js` utiliza `supabase-browser-client.js`. Son superficies distintas (conexión de operaciones reales frente a piloto sintético), pero mantienen lógica duplicada de sesión y peticiones. No se ha demostrado una vulnerabilidad por ello; sí existe riesgo de divergencia de controles y mantenimiento. Evaluar una capa compartida sin mezclar los permisos ni los modos de datos.
+- **COMPROBADO — frontera Pages:** el test `pages-public-private-boundary.test.mjs` exige que `operation-center-private.html` y sus recursos no entren en el artefacto público; el centro privado de pruebas no está en la allowlist pública. La página pública `operation-center.html` sí forma parte del artefacto.
+
+Estos dos hallazgos de interfaz/adaptadores se añaden a los gates de W-019. No cambian el dictamen **UNRESOLVED para datos reales** ni autorizan la activación del proyecto remoto.
