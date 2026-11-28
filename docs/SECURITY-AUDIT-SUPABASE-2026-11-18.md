@@ -270,3 +270,13 @@ Estos dos hallazgos de interfaz/adaptadores se añaden a los gates de W-019. No 
 - CI #802 falló en ambos jobs durante `Check JavaScript syntax`, por una expresión regular mal escapada introducida en `tests/pages-public-private-boundary.test.mjs` al añadir la aserción de cabecera. Los logs identifican `SyntaxError: Invalid regular expression flags` en la línea 13.
 - Se sustituyó esa expresión por una comprobación literal `String.includes`; no se cambió la aplicación ni se relajó el criterio del test. CI #803 pasó en PostgreSQL 16 y 17.6 sobre el código corregido.
 - CI #804 pasó en PostgreSQL 16 y 17.6 sobre el checkpoint documental posterior. La ejecución #802 fallida queda registrada como fallo real y corregido, no como éxito.
+
+
+### Unificación del cliente Supabase y validación — 28-11-2026
+
+- Ambos centros usan ahora `createSupabaseBrowserClient` desde `frontend/js/supabase-browser-client.js`. El centro público importa configuración pública y cliente común; el centro privado también usa el mismo cliente para login, registro, refresh, REST y logout. Se retiraron las implementaciones directas de `fetch` para Auth/REST de ambos módulos.
+- La renovación usa `refreshSession` del cliente común y no adjunta el access token anterior en `Authorization`; el refresh token se envía en el cuerpo de la petición. El logout común mantiene el token activo durante la construcción de la petición, aplica AbortController con 10 segundos y permite informar por separado el cierre local y la revocación remota.
+- `supabase-browser-client.js` y `supabase-public-config.js` se incorporaron a la allowlist pública. La prueba comprueba que la configuración contiene clave `sb_publishable_` y no `sb_secret_` ni `service_role`. La clave publishable ya estaba expuesta en el JS del centro público antes de esta consolidación; no se ha introducido una clave secreta.
+- CI #816, run `46090336032`, commit `c9a9c42b822c66474ec28ecde05b155431795738`: **success** en PostgreSQL 16 y 17.6; batería completa, contrato Pages y cadena completa de migraciones/pruebas SQL.
+- Incidencias intermedias transparentadas: #807 y #809–#813 fallaron por contratos de test que todavía exigían la clave hardcoded o el adaptador directo anterior; #808 falló por una regex inválida introducida en un test; #814 exigía logout por fetch directo; #815 exigía versiones antiguas de caché. Se localizaron las causas en los logs y se actualizaron los tests para comprobar el cliente común. #816 es la primera ejecución completa posterior a esas correcciones y pasó.
+- Límite: CI no ejecuta Supabase Auth/GoTrue real. La revocación de sesión real sigue sin verificarse mientras FIA-CO esté INACTIVE. Esta unificación no cambia RLS, RPC ni permisos.

@@ -137,3 +137,14 @@ W-019 sigue EN CURSO. Siguiente paso: especificar y corregir la separación de m
 - Corrección: se reemplazó por `String.includes` literal. CI #803 pasó en PostgreSQL 16 y 17.6 con el código corregido.
 - CI #804 pasó en ambos motores para el checkpoint documental `975a43ec0f75ac7974092c99fcf58f59478c6516`.
 - No se ocultó ni se dio por válido el run #802; su fallo y corrección quedan trazados.
+
+
+### W-019 — cliente Supabase compartido y CI #816 (28-11-2026)
+
+- Commit funcional comprobado: `c9a9c42b822c66474ec28ecde05b155431795738`.
+- Los centros público y privado comparten `supabase-browser-client.js` para Auth/REST; se eliminaron las llamadas directas a `fetch` de ambos módulos. Se mantiene la separación entre demo local, backend real y piloto sintético.
+- Refresh común no adjunta el access token caducado; logout común espera revocación con timeout de 10 s. Las pruebas verifican ambos contratos.
+- Configuración pública y cliente común añadidos a la allowlist Pages; prueba valida que solo se publica clave `sb_publishable_`, nunca `sb_secret_`/service_role.
+- CI #816, run `46090336032`: success en PostgreSQL 16 y 17.6, con batería automatizada y cadena completa de migraciones.
+- Fallos intermedios #807–#815 fueron causados por tests desactualizados frente a la centralización, un regex mal escapado y versiones antiguas de caché; causas confirmadas en logs y tests actualizados. No se ocultaron.
+- No se cambió RLS/RPC ni Supabase remoto. Auth runtime y auditoría independiente siguen pendientes.

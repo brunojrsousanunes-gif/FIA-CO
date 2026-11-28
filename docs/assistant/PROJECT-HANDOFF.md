@@ -160,3 +160,14 @@ Este bloque conserva el contexto previo para evitar pérdida de información. Su
 - #802 falló por una regex inválida en el nuevo test de interfaz; logs confirmaron `SyntaxError: Invalid regular expression flags` en ambos motores.
 - El test se corrigió mediante comparación literal. #803 pasó sobre código corregido y #804 sobre documentación posterior, PostgreSQL 16 y 17.6.
 - No tomar #802 como éxito ni omitir esta incidencia en futuras revisiones.
+
+
+## Traspaso — cliente común y CI #816 (28-11-2026)
+
+- HEAD de código verificado: `c9a9c42b822c66474ec28ecde05b155431795738`.
+- CI #816: success en PostgreSQL 16 y 17.6. https://github.com/brunojrsousanunes-gif/FIA-CO/actions/runs/46090336032
+- Ambos centros comparten `supabase-browser-client.js`; no mantienen llamadas directas de Auth/REST. El refresh no usa bearer caducado; logout común tiene timeout de 10 segundos.
+- La allowlist Pages incluye el cliente común y la configuración publishable; los tests impiden claves secret/service_role.
+- Los fallos #807–#815 fueron localizados y corregidos en tests heredados, regex y versiones de caché. No ocultar esos fallos al resumir.
+- Supabase sigue INACTIVE; Auth real no probado. No activar ni modificar remoto. PR #195 sigue borrador y sin merge.
+- Siguiente paso: revisión estática final del diff tras refactor, auditoría independiente y entorno aislado para Auth runtime. No usar datos empresariales reales.

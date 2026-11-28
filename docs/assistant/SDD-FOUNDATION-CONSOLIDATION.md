@@ -246,3 +246,27 @@ Estado W-019: EN CURSO. Integración aislada y CI conjunto verificados; falta re
 - #802 falló en sintaxis JavaScript en ambos motores por una regex mal escapada en el nuevo test Pages. La causa fue localizada en el log: `SyntaxError: Invalid regular expression flags`.
 - Se corrigió el test con aserciones de texto literal. #803 pasó sobre el código corregido en PostgreSQL 16 y 17.6; #804 pasó sobre el checkpoint documental posterior.
 - La prueba sigue verificando la presencia literal de la etiqueta, aviso de persistencia y bloqueo informativo; no se eliminó ni debilitó la aserción.
+
+
+## 17. Cliente Supabase compartido — 28-11-2026
+
+### Cambio aplicado
+
+- `operation-center.js` y `operation-center-private.js` comparten ahora `supabase-browser-client.js`; desaparecen sus llamadas directas de Auth/REST. Se conserva la separación funcional: el centro público consulta operaciones reales autorizadas y mantiene su demo local; el centro privado trabaja solo con entidades sintéticas.
+- El cliente común fija `cache: no-store`, `credentials: omit`, clave publishable y cabecera Authorization desde el token de sesión, sin permitir que cabeceras aportadas por el llamador reemplacen credenciales.
+- Se añade `refreshSession(refreshToken)` sin bearer de sesión caducado; la renovación rota los tokens y actualiza la sesión solo si sigue siendo la sesión vigente.
+- El logout común solicita revocación con AbortController de 10 segundos. Ambos centros limpian el estado local y muestran si la revocación remota se confirmó o no.
+- Se convierte el script público a módulo ES, se añaden los módulos comunes y la configuración publishable a la allowlist Pages y se actualizan versiones de caché.
+- Las pruebas cubren refresh sin Authorization anterior, logout, ausencia de fetch directo, uso común por ambos centros y ausencia de claves secretas en el módulo público.
+
+### Verificación
+
+- CI #816, run `46090336032`, HEAD `c9a9c42b822c66474ec28ecde05b155431795738`: success en PostgreSQL 16 y 17.6. Batería, Pages contract y migraciones completas superadas.
+- Los fallos intermedios #807–#815 fueron investigados en logs: tests heredados aún exigían claves hardcoded, fetch directo y versiones anteriores; además, un test nuevo contenía una regex inválida. Se actualizaron los contratos para reflejar el diseño común, sin eliminar los controles. #816 es la ejecución completa posterior a esas correcciones.
+
+### Riesgos residuales
+
+- No se ha probado Auth real, rotación/revocación GoTrue ni RLS remoto: Supabase sigue INACTIVE.
+- La clave publishable es pública por diseño; nunca debe sustituirse por service_role/secret. El test protege esta frontera.
+- El aviso de no usar datos empresariales reales antes del piloto es informativo, no un kill-switch server-side.
+- Sigue pendiente auditoría de seguridad independiente. No merge ni despliegue.

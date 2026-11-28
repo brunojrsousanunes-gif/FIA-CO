@@ -227,3 +227,13 @@ La tarea W-019 sigue EN CURSO. No se ha fusionado ninguna PR, modificado main, d
 - CI #802 falló en sintaxis JS por un escape incorrecto en una regex añadida al test Pages. Se localizó el error en ambos jobs y se corrigió sustituyendo la regex por `String.includes`.
 - CI #803 pasó con el código corregido y CI #804 pasó con el checkpoint documental posterior, ambos en PostgreSQL 16 y 17.6.
 - El fallo #802 permanece registrado; no se considera prueba superada.
+
+
+## 16. Cliente Supabase unificado — 28-11-2026
+
+- Los dos centros utilizan ahora `supabase-browser-client.js`; se retiraron las llamadas directas a Auth/REST de ambos módulos.
+- La renovación de sesión se realiza sin enviar el bearer anterior y el logout común tiene timeout de diez segundos. Los contratos se prueban.
+- El módulo de cliente y la configuración con clave publishable están en la allowlist Pages; los tests comprueban que no se publique una clave secreta.
+- CI #816, run `46090336032`, commit `c9a9c42b822c66474ec28ecde05b155431795738`: success en PostgreSQL 16 y 17.6; batería y cadena de migraciones completas.
+- Los runs intermedios #807–#815 fallaron por contratos de test heredados o regex/versiones desactualizadas; se investigaron los logs y se corrigieron. #816 pasó tras los cambios.
+- Supabase FIA-CO continúa INACTIVE. No hay prueba real de Auth/GoTrue ni reconciliación del historial remoto. W-019 sigue EN CURSO y el dictamen permanece UNRESOLVED para datos reales.
