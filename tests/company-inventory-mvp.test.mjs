@@ -97,6 +97,9 @@ assert.match(activeOrganizationAccess, /create or replace function private\.orga
 assert.match(activeOrganizationAccess, /create or replace function private\.is_org_finance_manager[\s\S]*?org\.status = 'active'/i);
 assert.match(activeOrganizationAccess, /create or replace function public\.accept_operation_invitation[\s\S]*?org\.status = 'active'/i);
 
+assert.match(activeOrganizationAccess, /create or replace function private\.validate_evidence_role[\s\S]*?join public\.organizations org[\s\S]*?org\.status = 'active'/i,
+  'role-specific evidence must be tied to an active participant organization');
+
 const inventoryLockHardening = fs.readFileSync(
   'supabase/migrations/20261115090000_precheck_inventory_authorization_before_item_locks.sql', 'utf8'
 );
