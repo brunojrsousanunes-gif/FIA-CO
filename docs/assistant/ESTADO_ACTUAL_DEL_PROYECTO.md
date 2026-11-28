@@ -253,3 +253,16 @@ La tarea W-019 sigue EN CURSO. No se ha fusionado ninguna PR, modificado main, d
 - Batería automatizada, Pages contract y cadena completa de migraciones/pruebas SQL completadas.
 - El generador de configuración pública tiene test ejecutable de rechazo de JWT service_role y aceptación de anon.
 - W-019 continúa EN CURSO por revisión independiente y validación runtime Auth; Supabase remoto sigue INACTIVE.
+## 17. Revisión adversarial: ciclo de vida de organizaciones — 28-11-2026
+
+- Hallazgo: las funciones centrales `private.can_access_operation`, `private.can_manage_operation`, `private.has_operation_role`, `private.is_org_finance_manager` y la RPC `public.accept_operation_invitation` no aplicaban de forma uniforme el estado de la organización. Una membresía personal activa podía mantener acceso aunque la organización estuviera suspendida o cerrada.
+- Corrección aislada en `supabase/migrations/20261115110000_enforce_active_organization_operation_access.sql`: las rutas de acceso, gestión, rol aceptado, finanzas y aceptación de invitación requieren organización activa.
+- Se preservaron las barreras previas de `has_operation_role`: rol aceptado, identidad `accepted_by` coincidente y confianza compartida L3. No se concedió EXECUTE directo a authenticated sobre este helper interno.
+- Prueba adversarial añadida a `tests/three-company-postgres-integration.sql`: organización compradora suspendida pierde lectura y no puede aceptar invitación; organización titular suspendida pierde gestión y acceso financiero. El fixture restaura el estado anterior de membresía al terminar.
+- Contrato estático de migraciones actualizado en `tests/company-inventory-mvp.test.mjs`, incluida la preservación de accepted_by y L3.
+- CI #829, run `46093843119`, HEAD `aabd80e33d121cca290087e931230758a2579db7`: **success** en PostgreSQL 16 y 17.6; batería JS, contrato Pages, cadena completa de migraciones, pruebas de inventario y ensayo de tres empresas.
+- Fallos intermedios #822–#828 investigados en logs y corregidos; no se consideran pruebas superadas. Causas: lista de migraciones no actualizada, escape incorrecto de regex, regresión temporal del gate accepted_by/L3 al endurecer helper, estado heredado del fixture y llamada directa de prueba a un helper cuyo EXECUTE está deliberadamente revocado.
+- Supabase remoto sigue INACTIVE y sin modificaciones. No se ha ejecutado Auth real ni desplegado. La revisión sigue siendo estática/CI; no es pentest ni auditoría independiente.
+- PR #195 permanece abierta, draft, sin merge. Rama 60 commits ahead y 0 behind de main en este corte; main intacta.
+
+**Siguiente paso:** continuar revisión adversarial del resto de rutas de autorización multiempresa, especialmente invitaciones revocadas, membresías múltiples, inventario, storage, notificaciones y concurrencia. No fusionar ni desplegar.
