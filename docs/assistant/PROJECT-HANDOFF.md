@@ -133,3 +133,14 @@ Este bloque conserva el contexto previo para evitar pérdida de información. Su
 ### PR #187 revisada
 
 - No integrar en W-019: cambia solo CSS, su rama está dirty y atrasada, y main contiene un ajuste visual posterior del mismo expediente. Mantenerla abierta para rebase/revisión visual independiente.
+
+
+## Traspaso actualizado — 28-11-2026 (CI #797)
+
+- Rama: `work/fia-co-foundation-2026-11-28`; último commit comprobado: `eb8fefe03013b6dce887463f7566edcc44988cd4`.
+- CI #797: success en PostgreSQL 16 y 17.6. Run: https://github.com/brunojrsousanunes-gif/FIA-CO/actions/runs/46088362929
+- Revisión estática frontend: Pages excluye el centro privado; el centro público mezcla simulación local y panel autenticado con escrituras persistentes. Riesgo MEDIO de confusión, sin bypass Auth/RLS observado. Corregir la distinción visual/operativa antes del piloto.
+- Dos adaptadores frontend Auth/REST duplican parte del comportamiento; evaluar centralización prudente sin unir modos sintético/real.
+- La auditoría interna ampliada está en `docs/SECURITY-AUDIT-SUPABASE-2026-11-18.md`; no equivale a auditoría independiente.
+- Supabase sigue INACTIVE. No reactivar ni modificar remoto, no aplicar migraciones, no crear cuentas ni usar datos reales.
+- Siguiente paso: corregir en rama aislada la ambigüedad de la página pública y evaluar el cliente común; repetir CI. Mantener PR #195 en borrador, sin merge. Revisión independiente y prueba runtime Auth siguen siendo gates.
