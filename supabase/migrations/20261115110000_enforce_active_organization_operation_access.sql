@@ -86,7 +86,9 @@ as $function$
      and om.status = 'active'
     where op.operation_id = target_operation
       and op.participant_role = target_role
-      and op.status in ('invited','accepted')
+      and op.status = 'accepted'
+      and op.accepted_by = (select auth.uid())
+      and private.organization_has_trust_level(op.organization_id, 'L3_SHARED')
   );
 $function$;
 
