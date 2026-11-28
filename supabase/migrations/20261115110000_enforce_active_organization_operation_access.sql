@@ -249,6 +249,32 @@ as $function$
   );
 $function$;
 
+-- A notification addressed to an organization is visible only while both
+-- the user's membership and the recipient organization's lifecycle are active.
+-- Operation access alone is insufficient for a user with memberships in several
+-- participating companies: it must not expose notices for a suspended tenant.
+drop policy if exists notifications_recipient_select on public.operation_notifications;
+create policy notifications_recipient_select
+on public.operation_notifications
+for select
+to authenticated
+using (
+  (select private.can_access_operation(operation_id))
+  and (
+    recipient_organization_id is null
+    or exists (
+      select 1
+      from public.organization_members om
+      join public.organizations org
+        on org.id = om.organization_id
+       and org.status = 'active'
+      where om.organization_id = operation_notifications.recipient_organization_id
+        and om.user_id = (select auth.uid())
+        and om.status = 'active'
+    )
+  )
+);
+
 -- Re-check both organization lifecycle and active membership before and after
 -- acquiring the operation/participant locks.
 create or replace function public.accept_operation_invitation(
