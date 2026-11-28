@@ -1,5 +1,5 @@
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './supabase-public-config.js';
-import { createSupabaseBrowserClient } from './supabase-browser-client.js?v=auth-logout-v1';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './supabase-public-config.js?v=public-config-v1';
+import { createSupabaseBrowserClient } from './supabase-browser-client.js?v=shared-auth-v2';
 
 const $=(selector,root=document)=>root.querySelector(selector);
 const $$=(selector,root=document)=>[...root.querySelectorAll(selector)];

@@ -52,6 +52,16 @@ try{
   assert.equal(capturedRequest.options.headers.get('apikey'),'sb_publishable_12345678901234567890',
     'unauthenticated requests must still carry the publishable key in apikey');
 
+
+  await client.refreshSession('test-refresh-token');
+  assert.equal(capturedRequest.url,'https://example.supabase.co/auth/v1/token?grant_type=refresh_token');
+  assert.equal(capturedRequest.options.method,'POST');
+  assert.equal(capturedRequest.options.headers.get('authorization'),null,
+    'refresh must use the refresh token body without attaching the expired access token');
+  assert.equal(capturedRequest.options.headers.get('apikey'),'sb_publishable_12345678901234567890');
+  assert.equal(capturedRequest.options.cache,'no-store');
+  assert.equal(capturedRequest.options.credentials,'omit');
+
   await client.signOut();
   assert.equal(capturedRequest.url,'https://example.supabase.co/auth/v1/logout','signOut must call the Supabase Auth logout endpoint');
   assert.equal(capturedRequest.options.method,'POST','signOut must use POST');
@@ -78,5 +88,20 @@ assert.doesNotMatch(privateClient,/function headers\(/);
 assert.match(html,/operation-center-private\.js\?v=pilot-security-v6/);
 assert.match(build,/SUPABASE_PUBLISHABLE_KEY/);
 assert.match(build,/secret\/service_role key must never be emitted/);
+
+
+const publicClient=fs.readFileSync('frontend/js/operation-center.js','utf8');
+const publicHtml=fs.readFileSync('frontend/operation-center.html','utf8');
+const publicAllowlist=fs.readFileSync('config/pages-public-allowlist.txt','utf8');
+assert.match(publicClient,/createSupabaseBrowserClient/);
+assert.match(publicClient,/supabase\\.refreshSession/);
+assert.match(publicClient,/supabase\\.signInWithPassword/);
+assert.match(publicClient,/supabase\\.signOut/);
+assert.doesNotMatch(publicClient,/fetch\\(/,'el centro público debe usar el adaptador común, no otro cliente REST/Auth directo');
+assert.match(publicHtml,/<script type="module" src="js\\/operation-center\\.js\\?v=shared-auth-v2"><\\/script>/);
+assert.ok(publicAllowlist.split(/\\r?\\n/).includes('js/supabase-browser-client.js'));
+assert.ok(publicAllowlist.split(/\\r?\\n/).includes('js/supabase-public-config.js'));
+assert.match(privateClient,/supabase-browser-client\\.js\\?v=shared-auth-v2/);
+assert.match(html,/operation-center-private\\.js\\?v=pilot-security-v7/);
 
 console.log('supabase browser configuration: ok');
