@@ -1,5 +1,76 @@
 begin;
 
+-- Trust is a shared-operation capability, so a verified profile cannot
+-- outlive the organization's active lifecycle state.
+create or replace function private.organization_has_trust_level(
+  target_organization uuid,
+  required_level text
+)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+  select exists (
+    select 1
+    from private.organization_security_profiles p
+    join public.organizations org
+      on org.id = p.organization_id
+     and org.status = 'active'
+    where p.organization_id = target_organization
+      and p.verification_status = 'verified'
+      and p.verified_at <= statement_timestamp()
+      and p.valid_until > statement_timestamp()
+      and case required_level
+        when 'L1_ISOLATED' then p.trust_level in ('L1_ISOLATED','L2_VERIFIED','L3_SHARED','L4_ADVANCED')
+          and coalesce((p.verified_controls->>'organizationIdentified')::boolean,false)
+          and coalesce((p.verified_controls->>'termsAccepted')::boolean,false)
+          and coalesce((p.verified_controls->>'tenantBoundaryReady')::boolean,false)
+          and coalesce((p.verified_controls->>'auditReady')::boolean,false)
+          and coalesce((p.verified_controls->>'incidentContactDefined')::boolean,false)
+        when 'L2_VERIFIED' then p.trust_level in ('L2_VERIFIED','L3_SHARED','L4_ADVANCED')
+          and coalesce((p.verified_controls->>'organizationIdentified')::boolean,false)
+          and coalesce((p.verified_controls->>'termsAccepted')::boolean,false)
+          and coalesce((p.verified_controls->>'tenantBoundaryReady')::boolean,false)
+          and coalesce((p.verified_controls->>'auditReady')::boolean,false)
+          and coalesce((p.verified_controls->>'incidentContactDefined')::boolean,false)
+          and coalesce((p.verified_controls->>'identityVerified')::boolean,false)
+          and coalesce((p.verified_controls->>'strongAuthenticationReady')::boolean,false)
+          and coalesce((p.verified_controls->>'secretsManaged')::boolean,false)
+          and coalesce((p.verified_controls->>'dataMinimizationReady')::boolean,false)
+          and coalesce((p.verified_controls->>'retentionPolicyReady')::boolean,false)
+          and coalesce((p.verified_controls->>'securityTestsPassed')::boolean,false)
+        when 'L3_SHARED' then p.trust_level in ('L3_SHARED','L4_ADVANCED')
+          and coalesce((p.verified_controls->>'organizationIdentified')::boolean,false)
+          and coalesce((p.verified_controls->>'termsAccepted')::boolean,false)
+          and coalesce((p.verified_controls->>'tenantBoundaryReady')::boolean,false)
+          and coalesce((p.verified_controls->>'auditReady')::boolean,false)
+          and coalesce((p.verified_controls->>'incidentContactDefined')::boolean,false)
+          and coalesce((p.verified_controls->>'identityVerified')::boolean,false)
+          and coalesce((p.verified_controls->>'strongAuthenticationReady')::boolean,false)
+          and coalesce((p.verified_controls->>'secretsManaged')::boolean,false)
+          and coalesce((p.verified_controls->>'dataMinimizationReady')::boolean,false)
+          and coalesce((p.verified_controls->>'retentionPolicyReady')::boolean,false)
+          and coalesce((p.verified_controls->>'securityTestsPassed')::boolean,false)
+          and coalesce((p.verified_controls->>'dataPermitsReady')::boolean,false)
+          and coalesce((p.verified_controls->>'grantExpiryReady')::boolean,false)
+          and coalesce((p.verified_controls->>'grantRevocationReady')::boolean,false)
+          and coalesce((p.verified_controls->>'partnerIdentityVerified')::boolean,false)
+          and coalesce((p.verified_controls->>'purposeLimitationReady')::boolean,false)
+          and coalesce((p.verified_controls->>'crossOrgIsolationTestsPassed')::boolean,false)
+        when 'L4_ADVANCED' then p.trust_level = 'L4_ADVANCED'
+          and coalesce((p.verified_controls->>'legalRoleValidated')::boolean,false)
+          and coalesce((p.verified_controls->>'processorTermsReady')::boolean,false)
+          and coalesce((p.verified_controls->>'subprocessorsDocumented')::boolean,false)
+          and coalesce((p.verified_controls->>'personalDataWorkflowReviewed')::boolean,false)
+          and coalesce((p.verified_controls->>'enhancedSecurityReviewPassed')::boolean,false)
+          and coalesce((p.verified_controls->>'regulatedProviderGateReady')::boolean,false)
+        else false
+      end
+  );
+$function$;
+
 -- A live membership is not sufficient when the organization itself is
 -- suspended or closed. Keep operation access, role checks and finance access
 -- behind the organization's active lifecycle state.
