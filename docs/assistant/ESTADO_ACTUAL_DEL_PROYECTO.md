@@ -36,7 +36,7 @@ La prioridad es estabilizar las bases antes de añadir nuevas funcionalidades o 
 |---|---|---|
 | #192 | Abierta | Conecta el Centro de Operaciones a un backend autenticado de tres partes. Añade operaciones, participantes, presupuestos, confirmaciones, incidencias, inventario, auditoría/idempotencia y migraciones. No crea cuentas, invitaciones ni datos persistentes de prueba según su descripción. |
 | #194 | Abierta, en borrador | Incorpora política de alta progresiva D1-D3, pruebas, fixtures sintéticos y documentación de arquitectura, auditoría y plan de migraciones. El módulo de alta es todavía una política pura: no está conectado por sí solo a formularios, Auth, invitaciones ni persistencia. |
-| #187 | Abierta | PR descrita como ajuste visual del expediente demo. Declara cambiar solo `frontend/css/home-production.css`, conservando portada, textos, imágenes, logotipo, mascota, navegación, lógica, permisos y Supabase. El diff debe verificarse antes de integrarla. |
+| #187 | Abierta, no fusionable automáticamente | Solo modifica `frontend/css/home-production.css` (+100/-0), pero su rama está 1 ahead/2 behind y GitHub informa mergeable=false/dirty. main ya contiene el commit visual posterior 3c20afc y estilos equivalentes con otra variante. Se excluye de W-019 para no sobrescribir la portada vigente; queda para revisión visual/rebase separado. |
 
 No fusionar ninguna de estas PR por el mero hecho de estar abierta o tener CI verde.
 
@@ -141,7 +141,7 @@ Para cada tarea:
 
 | Orden | Bloque | Criterio de salida |
 |---:|---|---|
-| 1 | Inventario y diferencias de #192/#194/#187 | Diffs completos clasificados; conservar cambios útiles; no cerrar ni fusionar PR automáticamente. |
+| 1 | Inventario y diferencias de #192/#194/#187 | COMPLETADO: #192/#194 integradas; #187 revisada y excluida por CSS obsoleto/dirty. |
 | 2 | Contratos comunes | Matriz canónica de identidad, pertenencia, roles, permisos, Trust y requisitos D1-D3. |
 | 3 | Contrato de operaciones | Estados y transiciones únicos, con reglas por actor y pruebas positivas/negativas. |
 | 4 | Base de datos | Diez migraciones revisadas, dependencias e historial reconciliados; transacciones, RLS/grants y recuperación comprobados en entorno efímero. |
@@ -164,13 +164,7 @@ Para cada tarea:
 
 ## 8. Próxima acción concreta
 
-Completar el inventario comparativo de archivos y diffs de #192 y #194, incluyendo el archivo compartido `scripts/run-mvp-tests.sh`; identificar dependencias y revisar las diez migraciones una a una. Preparar especificaciones separadas para:
-1. identidad/pertenencia/permisos;
-2. estados y transiciones de operación;
-3. auditoría/idempotencia;
-4. cadena de migraciones y seguridad Supabase.
-
-Después integrar por capas en esta rama de trabajo y ejecutar CI. No tocar Supabase remoto.
+Siguiente acción: revisión de seguridad independiente del diff integrado y validación de los controles residuales. Después, solo cuando exista un entorno aislado autorizado, probar revocación Auth runtime y reconciliar el historial remoto de migraciones. Mantener sin cambios main, producción y Supabase remoto.
 
 ## 9. Especificación de consolidación
 
@@ -195,8 +189,12 @@ La tarea W-019 sigue EN CURSO. No se ha fusionado ninguna PR, modificado main, d
 ## 12. Cierre de verificación W-019 — 28-11-2026
 
 - PR #192 abierta sin fusionar; PR #194 abierta en borrador sin fusionar; PR #195 abierta en borrador, sin fusionar y con mergeable=true.
-- CI #793 pasó en PostgreSQL 16 y 17.6. La ejecución anterior #792 falló por una aserción heredada obsoleta; se corrigió y la siguiente ejecución pasó.
+- CI #793, #794 y #795 pasaron en PostgreSQL 16 y 17.6. La ejecución anterior #792 falló por una aserción heredada obsoleta; se corrigió y las tres ejecuciones posteriores pasaron.
 - Se integraron los cambios funcionales de #192 y los 15 archivos no documentales de #194; se conservaron los documentos de continuidad actuales.
 - Se corrigieron logout remoto y atomicidad de 150700. Se añadieron y ejecutaron pruebas para cierre de sesión, requisitos documentales y transacción de migración.
 - Supabase FIA-CO permanece INACTIVE. No se reactivó, no se consultó su historial por estar inactivo, no se aplicó SQL ni se escribieron datos remotos.
 - W-019 sigue EN CURSO hasta revisión de seguridad independiente. No se fusiona, despliega ni modifica producción.
+
+### Resultado de PR #187
+
+- Se inspeccionó el único archivo cambiado y el historial de home-production.css. main ya contiene una implementación posterior del bloque visual del expediente; la rama #187 está dirty y atrasada. No se integró para proteger la portada actual.

@@ -129,3 +129,7 @@ Este bloque conserva el contexto previo para evitar pérdida de información. Su
 - PR #192 y #194 se mantienen abiertas; no se fusionaron.
 - Supabase FIA-CO sigue INACTIVE. No reactivar, reparar, aplicar migraciones ni escribir datos sin autorización específica.
 - Siguiente tarea: revisión de seguridad independiente del diff integrado; después, cuando exista un entorno aislado autorizado, probar revocación Auth runtime y reconciliar historial remoto.
+
+### PR #187 revisada
+
+- No integrar en W-019: cambia solo CSS, su rama está dirty y atrasada, y main contiene un ajuste visual posterior del mismo expediente. Mantenerla abierta para rebase/revisión visual independiente.

@@ -96,8 +96,13 @@ Siguiente paso: revisión de seguridad independiente del diff integrado; despué
 
 ### Evidencia final W-019 — 28-11-2026
 
-- Commit de código validado: 434320f1ec57e5f9adb98f05bc8e4b53d97db030; checkpoint documental posterior 7201f623f76bb04c4dcf2a674804477cff4579d4. CI #793 y #794 pasaron. La rama está 22 commits ahead, 0 behind main; 64 archivos en el diff.
-- PR #195 abierta en borrador, sin merge; #192 y #194 permanecen abiertas y sin merge.
+- Commit de código validado: 434320f1ec57e5f9adb98f05bc8e4b53d97db030; checkpoints documentales/auditoría 7201f623f76bb04c4dcf2a674804477cff4579d4 y a5789645c5ded7064b10549077b90162cbcbc2fb. CI #793, #794 y #795 pasaron. En el último checkpoint: 23 commits ahead, 0 behind main; 64 archivos en el diff.
+- PR #195 abierta en borrador, sin merge; #192 y #194 permanecen abiertas y sin merge. #187 sigue abierta pero se excluye por CSS obsoleto y rama dirty.
 - CI #793 y #794 pasaron en PostgreSQL 16 y 17.6: batería MVP y cadena completa de migraciones. Se verificaron también los tres tests adicionales y los seis tests heredados de las dos PR.
 - Correcciones: transacción explícita de 150700 y logout backend con revocación remota esperada y resultado informado.
 - Supabase remoto INACTIVE y sin modificaciones. W-019 continúa EN CURSO hasta revisión de seguridad independiente.
+
+### Revisión PR #187 — 28-11-2026
+
+- Único cambio: frontend/css/home-production.css (+100/-0). Su rama está 1 ahead/2 behind y mergeable=false/dirty.
+- main tiene un commit posterior que ya integra el expediente demo y un bloque de estilos diferente. No se copió la variante de #187 para evitar sobrescribir el diseño actual.

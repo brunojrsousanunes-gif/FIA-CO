@@ -129,7 +129,7 @@ Establecer una base coherente, verificable y mantenible para integrar las piezas
 ### GitHub y CI
 
 - main continúa en SHA cff58ae24fdd5faa1449fac29bdc0f6e32a646b8.
-- El commit de integración de código 434320f1ec57e5f9adb98f05bc8e4b53d97db030 pasó CI #793. El checkpoint documental 7201f623f76bb04c4dcf2a674804477cff4579d4 pasó CI #794. La rama está 22 commits por delante y 0 por detrás de main; comparación actual: 64 archivos modificados.
+- El commit de integración de código 434320f1ec57e5f9adb98f05bc8e4b53d97db030 pasó CI #793; el checkpoint documental 7201f623f76bb04c4dcf2a674804477cff4579d4 pasó CI #794; el checkpoint de auditoría a5789645c5ded7064b10549077b90162cbcbc2fb pasó CI #795. En ese último checkpoint la rama estaba 23 commits por delante y 0 por detrás de main; 64 archivos modificados.
 - PR #192: abierta, no borrador, HEAD 0962ba6102ce341ef323d3c7a886d8ef82cbe000, 39 archivos, sin fusionar. CI 44336484863: success en el commit exacto.
 - PR #194: abierta, borrador, HEAD a68f2778f9844d1c20ccb008c993d8e07ab66318, 19 archivos, sin fusionar. CI 44338301228: success en el commit exacto.
 - PR #195 se abrió como borrador de validación, sin fusionar. CI #793 pasó en el HEAD 434320f1ec57e5f9adb98f05bc8e4b53d97db030, con los dos jobs PostgreSQL 16 y 17.6 en success. El run #792 anterior falló por una aserción heredada que exigía logout fire-and-forget; se corrigió la prueba y el run posterior pasó.
@@ -203,3 +203,9 @@ Estado W-019: EN CURSO. Integración aislada y CI conjunto verificados; falta re
 - La migración 150700 ya aplica sus cuatro REVOKE/GRANT dentro de una transacción explícita.
 - Límites residuales: Supabase remoto continúa INACTIVE y su historial actual no se puede consultar; no se ha ejecutado Auth real, aplicado SQL remoto, creado cuentas ni sembrado datos. La revisión de seguridad independiente sigue pendiente.
 - La suma SHA-256 del módulo de backup no autentica el origen; no equivale a backup cifrado ni restauración verificada. La cadena SHA-256 de auditoría tampoco es una firma digital frente a un administrador privilegiado.
+## 14. Inventario de PR #187 — 28-11-2026
+
+- PR #187 sigue abierta, no borrador, sin fusionar. HEAD 8e1a9d3d9952a5b17fb442d38cbe73f5ee6a99e6; base histórica a1f75838f643f0fd08778e00df637f42ca919c7d; modifica únicamente frontend/css/home-production.css (+100/-0).
+- La rama de #187 está 1 commit por delante y 2 por detrás de main; GitHub devuelve mergeable=false y mergeable_state=dirty.
+- main contiene el commit posterior 3c20afc920bda8e5714604cab0918ed67b15e1ac (14-11-2026, Integrate three-company demo into FIA&CO) y un bloque de estilos actual para .demo-expedient, .demo-metrics y .demo-case. El CSS de #187 vuelve a declarar esos selectores con una variante visual distinta y solapa el diseño vigente.
+- Decisión de consolidación: no copiar ni fusionar #187 en W-019. Se conserva abierta para revisión visual/rebase separado; así se evita sobrescribir la versión actual de la portada y del expediente público. PR #195 integra #192/#194, no #187.
