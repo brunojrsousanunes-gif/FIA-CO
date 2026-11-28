@@ -93,6 +93,8 @@ assert.match(activeOrganizationAccess, /op\.status = 'accepted'[\s\S]*?op\.accep
   'the organization lifecycle guard must preserve accepted-account and shared-trust gates');
 assert.match(activeOrganizationAccess, /organization_l3_authorization_events latest[\s\S]*?latest\.action = 'authorized'[\s\S]*?organization_l3_authority_verifications authority[\s\S]*?organization_l3_authorization_events newer/i,
   'the active-organization guard must preserve the latest L3 authorization and revocation event gate');
+assert.match(activeOrganizationAccess, /other_role\.accepted_by = caller[\s\S]*?other_role\.participant_role <> target_role[\s\S]*?IDENTITY_ALREADY_BOUND_TO_ANOTHER_ROLE/i,
+  'one account must not accept multiple company roles in one operation');
 assert.match(activeOrganizationAccess, /create or replace function private\.organization_has_trust_level[\s\S]*?org\.status = 'active'/i);
 assert.match(activeOrganizationAccess, /create or replace function private\.is_org_finance_manager[\s\S]*?org\.status = 'active'/i);
 assert.match(activeOrganizationAccess, /create or replace function public\.accept_operation_invitation[\s\S]*?org\.status = 'active'/i);
