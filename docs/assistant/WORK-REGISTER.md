@@ -221,3 +221,12 @@ W-019 sigue EN CURSO. Siguiente paso: especificar y corregir la separación de m
 - CI #854, run `46099542759`, commit `7b4418baa9086821af722bd9912f2d613b987e52`: **success** en PostgreSQL 16 y 17.6; batería, contrato Pages y cadena completa de migraciones/pruebas SQL.
 - Alcance: corrección de la política en rama aislada. No se ha aplicado a Supabase remoto ni desplegado. PR #195 sigue draft y sin merge; main permanece intacta.
 - Pendientes: decisión funcional sobre inventario de empresas suspendidas, políticas Storage reales, Auth/GoTrue aislado y auditoría independiente.
+
+
+### W-019 — delimitación de Storage y evidencia física — 28-11-2026
+
+- Revisión de `frontend/js/operation-center-private.js`, `frontend/js/operation-center.js` y `frontend/operation-center-private.html`: no se encontró flujo de subida, descarga ni generación de URL firmada para archivos.
+- En las migraciones y documentación revisadas no se localizó definición de bucket ni políticas `storage.objects`. La tabla `operation_evidence` es un registro de metadatos; su columna `storage_path` no es legible por el rol cliente.
+- El trigger de evidencia valida las fotos por rol/organización activa; el tipo genérico `document` conserva la inserción compartida de metadatos bajo acceso al expediente. Esto no demuestra que exista un objeto almacenado ni que su ruta esté protegida por Storage.
+- Dictamen: Storage físico **NO IMPLEMENTADO / NO VERIFICABLE EN REMOTO**. No crear buckets ni políticas ni reactivar Supabase como parte de esta revisión.
+- Antes de habilitar cargas reales: definir bucket privado, políticas de lectura/escritura/borrado por organización y expediente, vinculación servidor del path a la evidencia y pruebas de acceso cruzado, URL firmada y revocación.
