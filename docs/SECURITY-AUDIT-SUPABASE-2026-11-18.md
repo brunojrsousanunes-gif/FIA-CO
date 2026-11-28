@@ -196,3 +196,17 @@ La protección integrada contra contraseñas filtradas permanece desactivada por
 - **Corrección preparada:** PR #194 modifica `scripts/maintenance/cleanup-synthetic-supabase.sql` para activar RLS sin crear políticas y añade una aserción estática. El usuario postgres ejecuta el mantenimiento y puede seguir insertando; los roles cliente permanecen sin acceso.
 - **Estado remoto:** NO MODIFICADO. La tabla existente continúa con RLS desactivado hasta autorización específica.
 - **SQL propuesto, no ejecutado:** `ALTER TABLE private.synthetic_cleanup_runs ENABLE ROW LEVEL SECURITY;` No crear políticas ni grants para clientes.
+
+## Addendum — consolidación W-019 y CI conjunto (28-11-2026)
+
+- PR #195 integra en rama aislada los cambios de #192 y #194. Permanece en borrador, abierta y sin fusionar.
+- CI #793 pasó en el commit de código 434320f1ec57e5f9adb98f05bc8e4b53d97db030; CI #794 pasó en el checkpoint documental 7201f623f76bb04c4dcf2a674804477cff4579d4. Ambos jobs PostgreSQL 16 y 17.6 finalizaron success.
+- La cadena completa de baselines y migraciones se aplicó en PostgreSQL efímero 16 y 17.6. Se ejecutaron las pruebas SQL de inventario, tres empresas, finanzas y concurrencia. No se aplicó ninguna migración a Supabase remoto.
+- La migración 150700 se envolvió en BEGIN/COMMIT porque el workflow usa psql -f sin transacción automática por archivo.
+- La segunda ruta de logout del Centro de Operaciones ahora espera la revocación remota, usa timeout y comunica el resultado. La prueba de contrato pasó; no equivale a una prueba runtime contra Auth.
+- El selector document-requirements.mjs dispone ahora de test dedicado; progressive-intake y fixture sintético también pasaron en CI.
+- Revisión estática de las diez migraciones de hardening: 16 funciones SECURITY DEFINER con SET search_path explícito y seguro; no se encontraron search_path = public, SQL dinámico EXECUTE FORMAT ni GRANT ALL.
+- Persisten F-01, F-07, F-08, F-09 y F-10 en el entorno remoto: sus correcciones están probadas en PostgreSQL efímero, pero Supabase FIA-CO sigue INACTIVE y no se ha podido comprobar el historial remoto ni aplicar las migraciones. F-11 continúa sin ejecutar en remoto.
+- F-02 (protección de contraseñas filtradas) permanece aplazado por decisión previa. F-03 (permisos configurables por departamentos/recursos) aún no está implementado. F-05 (HSTS/cabeceras efectivas) requiere comprobar un despliegue; no se ha desplegado.
+- El digest SHA-256 del módulo de backup no autentica el origen ni acredita restauración. La cadena SHA-256 de auditoría tampoco es firma digital frente a un administrador privilegiado.
+- Dictamen para datos reales: UNRESOLVED. No se ha realizado pentest ni revisión independiente; no se ha reactivado Supabase, cambiado Auth/RLS/grants ni escrito datos remotos.

@@ -86,18 +86,18 @@ Las tareas se mantienen para no perder contexto. Sus estados históricos no sust
 ### Evidencia de continuación W-019 — 28-11-2026
 
 - Rama de trabajo comprobada: HEAD da5c46c217f59663949be7acef944c6114b237c5; 15 commits por delante y 0 por detrás de main. Los cambios actuales son documentales.
-- PR #192 y #194 siguen abiertas y sin fusionar. Sus CI individuales pasan en sus HEAD exactos (44336484863 y 44338301228); no existe CI de integración en la rama W-019.
+- PR #192 y #194 siguen abiertas y sin fusionar. PR #195 permanece en borrador. CI conjunto #793 y #794 pasó en PostgreSQL 16 y 17.6.
 - Diff comparado: 39 archivos en #192, 19 en #194; el script scripts/run-mvp-tests.sh es el único archivo común. Deben conservarse las seis pruebas nuevas, tres de cada PR.
 - El workflow usa psql -f sin transacción automática por archivo. La migración 150700 necesita BEGIN/COMMIT explícitos antes de integrarse; 150100 es una sola sentencia DDL.
 - Los módulos de alta progresiva y requisitos documentales son políticas puras, no conectadas a Auth, formularios, invitaciones o persistencia.
 - Supabase remoto continúa INACTIVE; no se ha escrito ni reactivado.
 
-Siguiente paso: completar revisión estática de los diffs funcionales y sus contratos; integrar en esta rama preservando todas las pruebas y documentación; corregir la atomicidad de 150700; ejecutar CI sobre el SHA integrado y auditoría independiente. Mantener sin cambios main, producción y Supabase remoto.
+Siguiente paso: revisión de seguridad independiente del diff integrado; después, cuando exista un entorno aislado autorizado, probar revocación Auth runtime y reconciliar el historial remoto. Mantener sin cambios main, producción y Supabase remoto.
 
 ### Evidencia final W-019 — 28-11-2026
 
-- Rama: work/fia-co-foundation-2026-11-28, HEAD 434320f1ec57e5f9adb98f05bc8e4b53d97db030; 21 commits ahead, 0 behind main; 64 archivos en el diff.
+- Commit de código validado: 434320f1ec57e5f9adb98f05bc8e4b53d97db030; checkpoint documental posterior 7201f623f76bb04c4dcf2a674804477cff4579d4. CI #793 y #794 pasaron. La rama está 22 commits ahead, 0 behind main; 64 archivos en el diff.
 - PR #195 abierta en borrador, sin merge; #192 y #194 permanecen abiertas y sin merge.
-- CI #793 pasó en PostgreSQL 16 y 17.6: batería MVP y cadena completa de migraciones. Se verificaron también los tres tests adicionales y los seis tests heredados de las dos PR.
+- CI #793 y #794 pasaron en PostgreSQL 16 y 17.6: batería MVP y cadena completa de migraciones. Se verificaron también los tres tests adicionales y los seis tests heredados de las dos PR.
 - Correcciones: transacción explícita de 150700 y logout backend con revocación remota esperada y resultado informado.
 - Supabase remoto INACTIVE y sin modificaciones. W-019 continúa EN CURSO hasta revisión de seguridad independiente.

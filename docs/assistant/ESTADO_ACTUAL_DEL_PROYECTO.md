@@ -174,7 +174,7 @@ Después integrar por capas en esta rama de trabajo y ejecutar CI. No tocar Supa
 
 ## 9. Especificación de consolidación
 
-La especificación inicial de alcance, dependencias, criterios de aceptación y riesgos está en [SDD-FOUNDATION-CONSOLIDATION.md](SDD-FOUNDATION-CONSOLIDATION.md). Es un borrador v0.1: sus preguntas abiertas deben resolverse inspeccionando los contratos reales antes de integrar código.
+La especificación de alcance, contratos, dependencias, criterios de aceptación y riesgos está en [SDD-FOUNDATION-CONSOLIDATION.md](SDD-FOUNDATION-CONSOLIDATION.md), revisada con evidencia de código y CI. La integración está hecha en la rama W-019; no equivale a producción.
 
 ## 10. Historial de este documento
 
@@ -182,10 +182,10 @@ La especificación inicial de alcance, dependencias, criterios de aceptación y 
 
 ## 11. Revalidación en vivo — 28-11-2026
 
-- Rama de trabajo: work/fia-co-foundation-2026-11-28, HEAD 434320f1ec57e5f9adb98f05bc8e4b53d97db030; 21 commits por delante y 0 por detrás de main. El diff frente a main contiene 64 archivos.
+- Commit de integración de código validado por CI #793: 434320f1ec57e5f9adb98f05bc8e4b53d97db030. Checkpoint documental posterior validado por CI #794: 7201f623f76bb04c4dcf2a674804477cff4579d4. La rama está 22 commits por delante y 0 por detrás de main; 64 archivos en el diff.
 - PR #192 abierta, no borrador, HEAD 0962ba6102ce341ef323d3c7a886d8ef82cbe000; CI 44336484863 éxito en ese SHA.
 - PR #194 abierta en borrador, HEAD a68f2778f9844d1c20ccb008c993d8e07ab66318; CI 44338301228 éxito en ese SHA.
-- PR #195 abierta en borrador para validar la integración. CI #793 pasó en el HEAD 434320f1ec57e5f9adb98f05bc8e4b53d97db030; los dos jobs PostgreSQL 16 y 17.6 terminaron en success.
+- PR #195 abierta en borrador, sin merge. CI #793 y #794 pasaron en PostgreSQL 16 y 17.6; #793 valida el código integrado y #794 el checkpoint documental posterior.
 - Se confirmó que el workflow aplica migraciones con psql -f sin transacción automática por archivo. La migración 150700 se corrigió con BEGIN/COMMIT y la cadena completa pasó en PostgreSQL 16 y 17.6.
 - El script compartido conserva las seis pruebas distintas de #192 y #194 y añade tres contratos: logout, requisitos documentales y atomicidad de 150700.
 - Supabase FIA-CO continúa INACTIVE; no se ha consultado su historial remoto ni se ha modificado.

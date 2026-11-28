@@ -129,7 +129,7 @@ Establecer una base coherente, verificable y mantenible para integrar las piezas
 ### GitHub y CI
 
 - main continúa en SHA cff58ae24fdd5faa1449fac29bdc0f6e32a646b8.
-- work/fia-co-foundation-2026-11-28 está en 434320f1ec57e5f9adb98f05bc8e4b53d97db030: 21 commits por delante y 0 por detrás de main; comparación actual: 64 archivos modificados.
+- El commit de integración de código 434320f1ec57e5f9adb98f05bc8e4b53d97db030 pasó CI #793. El checkpoint documental 7201f623f76bb04c4dcf2a674804477cff4579d4 pasó CI #794. La rama está 22 commits por delante y 0 por detrás de main; comparación actual: 64 archivos modificados.
 - PR #192: abierta, no borrador, HEAD 0962ba6102ce341ef323d3c7a886d8ef82cbe000, 39 archivos, sin fusionar. CI 44336484863: success en el commit exacto.
 - PR #194: abierta, borrador, HEAD a68f2778f9844d1c20ccb008c993d8e07ab66318, 19 archivos, sin fusionar. CI 44338301228: success en el commit exacto.
 - PR #195 se abrió como borrador de validación, sin fusionar. CI #793 pasó en el HEAD 434320f1ec57e5f9adb98f05bc8e4b53d97db030, con los dos jobs PostgreSQL 16 y 17.6 en success. El run #792 anterior falló por una aserción heredada que exigía logout fire-and-forget; se corrigió la prueba y el run posterior pasó.

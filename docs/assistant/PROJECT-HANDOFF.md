@@ -123,9 +123,9 @@ Este bloque conserva el contexto previo para evitar pérdida de información. Su
 
 ## Traspaso vigente — 28-11-2026
 
-- Continuar en work/fia-co-foundation-2026-11-28; HEAD validado 434320f1ec57e5f9adb98f05bc8e4b53d97db030.
+- Continuar en work/fia-co-foundation-2026-11-28. Código integrado validado en 434320f1ec57e5f9adb98f05bc8e4b53d97db030; checkpoint documental 7201f623f76bb04c4dcf2a674804477cff4579d4.
 - PR de integración/CI: [#195](https://github.com/brunojrsousanunes-gif/FIA-CO/pull/195), sigue en borrador y no debe fusionarse.
-- CI #793 pasó en PostgreSQL 16 y 17.6. El primer fallo #792 fue una aserción heredada obsoleta y quedó corregida.
+- CI #793 y #794 pasaron en PostgreSQL 16 y 17.6. El primer fallo #792 fue una aserción heredada obsoleta y quedó corregida.
 - PR #192 y #194 se mantienen abiertas; no se fusionaron.
 - Supabase FIA-CO sigue INACTIVE. No reactivar, reparar, aplicar migraciones ni escribir datos sin autorización específica.
 - Siguiente tarea: revisión de seguridad independiente del diff integrado; después, cuando exista un entorno aislado autorizado, probar revocación Auth runtime y reconciliar historial remoto.
