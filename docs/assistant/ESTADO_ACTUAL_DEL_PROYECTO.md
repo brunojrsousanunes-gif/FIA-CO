@@ -198,3 +198,16 @@ La tarea W-019 sigue EN CURSO. No se ha fusionado ninguna PR, modificado main, d
 ### Resultado de PR #187
 
 - Se inspeccionó el único archivo cambiado y el historial de home-production.css. main ya contiene una implementación posterior del bloque visual del expediente; la rama #187 está dirty y atrasada. No se integró para proteger la portada actual.
+
+
+## 13. Continuación verificada — CI #797 y revisión de superficies (28-11-2026)
+
+- Rama W-019: `work/fia-co-foundation-2026-11-28`; último commit comprobado en este corte: `eb8fefe03013b6dce887463f7566edcc44988cd4`.
+- CI #797, run `46088362929`: **success** en PostgreSQL 16 y 17.6; sintaxis JS, Pages contract, batería MVP y cadena completa de migraciones/pruebas SQL completadas.
+- La página pública `operation-center.html` combina una simulación local y un panel autenticado que consulta operaciones reales y permite crear borradores persistentes. La cabecera general la etiqueta como demo sintética; el panel aclara que sus operaciones son reales. No se ha detectado un bypass de Auth/RLS en la inspección; se registra riesgo MEDIO de confusión de modos, a corregir antes de piloto.
+- El centro privado de pruebas permanece fuera del artefacto Pages público, según allowlist y test de frontera.
+- Se identifican dos adaptadores frontend Auth/REST: el centro público implementa peticiones directamente y el centro privado usa `supabase-browser-client.js`. Evaluar capa compartida, sin mezclar datos ni permisos.
+- La revisión estática adicional y sus límites se documentan en `docs/SECURITY-AUDIT-SUPABASE-2026-11-18.md`.
+- Supabase FIA-CO continúa INACTIVE. Auth runtime, historial remoto y controles efectivos del proyecto no son verificables.
+
+**Estado:** W-019 EN CURSO; CI e integración aislada verificadas; auditoría externa y validación runtime pendientes. Dictamen UNRESOLVED para datos reales. Sin merge, despliegue, cambios en main ni escrituras remotas.
