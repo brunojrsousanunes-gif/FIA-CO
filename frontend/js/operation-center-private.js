@@ -47,12 +47,7 @@ async function refreshSession(){
  if(!oldRefreshToken)throw new Error('SESSION_REFRESH_UNAVAILABLE');
  if(!refreshPromise){
   refreshPromise=(async()=>{
-   const response=await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`,{
-    method:'POST',headers:{apikey:SUPABASE_PUBLISHABLE_KEY,'Content-Type':'application/json'},
-    body:JSON.stringify({refresh_token:oldRefreshToken}),cache:'no-store',credentials:'omit'
-   });
-   const payload=await response.json().catch(()=>({}));
-   if(!response.ok){const error=new Error(payload.msg||payload.message||payload.error_description||'SESSION_REFRESH_FAILED');error.code='SESSION_REFRESH_FAILED';throw error;}
+   const payload=await supabase.refreshSession(oldRefreshToken);
    if(state.refreshToken!==oldRefreshToken)throw new Error('SESSION_CLOSED');
    saveSession(payload);
   })();
