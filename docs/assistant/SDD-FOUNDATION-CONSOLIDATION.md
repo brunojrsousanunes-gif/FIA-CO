@@ -347,3 +347,10 @@ Se incorporó una prueba de concurrencia multi-sesión: dos aceptaciones simult�
 **Límite:** no existe evidencia suficiente para afirmar que los archivos físicos se estén almacenando o protegiendo en Supabase Storage. El proyecto remoto está INACTIVE y su configuración efectiva no es verificable.
 
 **Criterios previos a integrar Storage:** bucket privado; políticas separadas de lectura, escritura y borrado con autorización de organización/operación/rol; path generado y validado por servidor; límites de tipo/tamaño y escaneo si corresponde; expiración y revocación de URLs firmadas; pruebas negativas de acceso entre empresas, operación suspendida, invitación revocada y sesión revocada. No crear buckets ni activar servicios en esta fase.
+
+
+### Límite SDD — generación frente a consumo de notificaciones — 28-11-2026
+
+La base de datos genera avisos operativos mediante triggers y los almacena en `operation_notifications`. La revisión de los módulos público y privado del Centro de Operaciones no encontró consultas ni interfaz de lectura de esa tabla. Tampoco se encontró policy RLS de UPDATE para `read_at`, aunque exista grant de columna; por ello el marcado de lectura no está verificado y debe permanecer denegado por defecto.
+
+**Estado:** generación backend comprobada; bandeja visual, preferencias, agrupación/prioridad y ciclo de lectura pendientes de especificación e integración. La corrección de aislamiento por organización destinataria activa está implementada en la rama y probada en CI #854. No confundir esa corrección con una capa de avisos completa.
