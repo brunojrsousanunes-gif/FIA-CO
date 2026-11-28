@@ -10,15 +10,14 @@ const allowlist=fs.readFileSync(path.join(root,'config/pages-public-allowlist.tx
   .split(/\r?\n/).map(line=>line.trim()).filter(line=>line&&!line.startsWith('#'));
 
 const publicOperationCenter=fs.readFileSync(path.join(root,'frontend/operation-center.html'),'utf8');
-assert.match(publicOperationCenter,/<strong>DEMO LOCAL · BACKEND REAL SEPARADO<\\/strong>/,
+assert.ok(publicOperationCenter.includes('<strong>DEMO LOCAL · BACKEND REAL SEPARADO</strong>'),
   'La cabecera debe distinguir la simulación local del backend real.');
-assert.match(publicOperationCenter,/crea un borrador persistente en Supabase; no es una simulación/,
+assert.ok(publicOperationCenter.includes('crea un borrador persistente en Supabase; no es una simulación'),
   'La conexión real debe advertir que las escrituras son persistentes.');
-assert.match(publicOperationCenter,/No introduzcas datos empresariales reales hasta la habilitación expresa del piloto/,
+assert.ok(publicOperationCenter.includes('No introduzcas datos empresariales reales hasta la habilitación expresa del piloto'),
   'La pantalla debe mantener visible el bloqueo de uso con datos reales antes del piloto.');
-assert.match(publicOperationCenter,/Crear borrador real en Supabase/,
+assert.ok(publicOperationCenter.includes('Crear borrador real en Supabase'),
   'La acción de escritura debe identificarse como persistente y real.');
-
 const privatePaths=[
   'operation-center-private.html',
   'js/operation-center-private.js',
