@@ -238,3 +238,12 @@ W-019 sigue EN CURSO. Siguiente paso: especificar y corregir la separación de m
 - COMPROBADO: los dos módulos del Centro de Operaciones revisados no consultan esa tabla ni presentan una bandeja de avisos.
 - COMPROBADO: hay permiso de columna para actualizar `read_at`, pero no se ha localizado una policy RLS de UPDATE para notificaciones; por tanto, no afirmar que el marcado de lectura esté operativo.
 - ESTADO: generación backend existente; consumo visual y ciclo de lectura pendientes. No ampliar permisos ni crear UI sin especificación funcional. La política de lectura por organización activa sí queda endurecida y probada en CI #854.
+
+
+### W-019 — pruebas de escritura de inventario entre empresas — 28-11-2026
+
+- Se añadieron pruebas negativas con un usuario `manager` de la empresa compradora que intenta operar sobre un artículo de la empresa vendedora.
+- Las RPC SECURITY DEFINER `record_inventory_movement` y `reserve_inventory_item` deben responder `INVENTORY_FORBIDDEN`; la prueba comprueba que la seguridad no depende solo de RLS de las tablas.
+- CI #867 ya pasó en PostgreSQL 16 y 17.6; CI #868, run `46100336630`, commit `bc3f7513788909db6d1daed4c3e1d9cf93bec380`: **success** en ambos motores. El log muestra `CROSS-ORGANIZATION INVENTORY RPC WRITES DENIED: PASS`.
+- Revisión de roles: la migración `20261114170000_bind_ceo_membership_to_l3_authority.sql` ya incluye `ceo` en `private.is_inventory_manager`; no existía el desajuste que parecía mostrar la migración inicial y no se cambió esa función.
+- La regla de inventario para empresas suspendidas sigue sin modificarse; requiere decisión funcional separada.
