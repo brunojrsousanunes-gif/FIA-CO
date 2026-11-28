@@ -231,3 +231,8 @@ No hay flujo de subida/descarga ni URL firmada en los módulos frontend revisado
 ### Límite pendiente — consumo de notificaciones
 
 Los triggers backend insertan avisos en `operation_notifications`, pero los módulos de Centro de Operaciones revisados no los consultan ni muestran. No se encontró policy RLS UPDATE para `read_at`; el grant de columna por sí solo no habilita la actualización bajo RLS. La lectura por destinatario activo está corregida y CI #854 la valida. Mantener la bandeja y el marcado como pendiente funcional; no abrir permisos ni construir UI sin especificación.
+
+
+### Continuación verificada — inventario entre empresas — 28-11-2026
+
+La prueba de inventario ahora comprueba que un manager de otra empresa no puede llamar a `record_inventory_movement` ni `reserve_inventory_item` contra un artículo ajeno; ambas RPC SECURITY DEFINER deben devolver `INVENTORY_FORBIDDEN`. CI #868 pasó en PostgreSQL 16 y 17.6 (run `46100336630`), con marcador explícito de denegación. La función de autorización ya incluye `ceo` desde la migración `20261114170000`; no se modificó. No resolver por inferencia la política de inventario de empresas suspendidas.
