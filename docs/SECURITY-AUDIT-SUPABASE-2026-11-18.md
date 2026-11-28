@@ -326,3 +326,8 @@ Estos dos hallazgos de interfaz/adaptadores se añaden a los gates de W-019. No 
 ### Vista de stock — prueba runtime de aislamiento — 28-11-2026
 
 La batería SQL ejecutada como `authenticated` exige que un manager de otra organización obtenga cero filas desde `public.inventory_stock`. La vista conserva `security_invoker=true`, por lo que el resultado debe respetar RLS de las tablas base. CI #873, run `46100500960`, commit `d76d16b3d9553d5134c92ed960f90eae33bb3bb0`: success en PostgreSQL 16 y 17.6. La prueba es efímera y no sustituye la verificación remota.
+
+
+### Cobertura de todas las RPC SECURITY DEFINER de inventario — 28-11-2026
+
+La prueba de aislamiento entre empresas se amplió a `release_inventory_reservation`, completando el conjunto junto a `record_inventory_movement` y `reserve_inventory_item`. Un manager de otra empresa debe recibir `INVENTORY_FORBIDDEN` al intentar liberar una reserva ajena. Se usa una reserva fixture estable y se restaura con el propietario. La vista `inventory_stock` también devuelve cero filas para la empresa ajena. CI #879, run `46100697588`, commit `0fceefcf6dee3f5dd6fe92450bf51abd95028f6e`: success en PostgreSQL 16 y 17.6. Sin cambios remotos; la semántica de inventario suspendido sigue pendiente.
