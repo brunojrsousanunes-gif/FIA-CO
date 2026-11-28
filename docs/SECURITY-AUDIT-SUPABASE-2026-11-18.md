@@ -321,3 +321,8 @@ Estos dos hallazgos de interfaz/adaptadores se añaden a los gates de W-019. No 
 - CI #868, run `46100336630`, commit `bc3f7513788909db6d1daed4c3e1d9cf93bec380`: success en PostgreSQL 16 y 17.6; el log confirma el marcador `CROSS-ORGANIZATION INVENTORY RPC WRITES DENIED: PASS`.
 - Se contrastó el rol CEO: la migración `20261114170000_bind_ceo_membership_to_l3_authority.sql` ya lo incluye en `private.is_inventory_manager`; no se encontró un fallo vigente y no se cambió esa función.
 - El comportamiento de inventario para empresas suspendidas permanece sin decidir y sin cambios. No confundir las pruebas efímeras con una verificación del proyecto Supabase remoto.
+
+
+### Vista de stock — prueba runtime de aislamiento — 28-11-2026
+
+La batería SQL ejecutada como `authenticated` exige que un manager de otra organización obtenga cero filas desde `public.inventory_stock`. La vista conserva `security_invoker=true`, por lo que el resultado debe respetar RLS de las tablas base. CI #873, run `46100500960`, commit `d76d16b3d9553d5134c92ed960f90eae33bb3bb0`: success en PostgreSQL 16 y 17.6. La prueba es efímera y no sustituye la verificación remota.
