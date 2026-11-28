@@ -280,3 +280,11 @@ Estos dos hallazgos de interfaz/adaptadores se añaden a los gates de W-019. No 
 - CI #816, run `46090336032`, commit `c9a9c42b822c66474ec28ecde05b155431795738`: **success** en PostgreSQL 16 y 17.6; batería completa, contrato Pages y cadena completa de migraciones/pruebas SQL.
 - Incidencias intermedias transparentadas: #807 y #809–#813 fallaron por contratos de test que todavía exigían la clave hardcoded o el adaptador directo anterior; #808 falló por una regex inválida introducida en un test; #814 exigía logout por fetch directo; #815 exigía versiones antiguas de caché. Se localizaron las causas en los logs y se actualizaron los tests para comprobar el cliente común. #816 es la primera ejecución completa posterior a esas correcciones y pasó.
 - Límite: CI no ejecuta Supabase Auth/GoTrue real. La revocación de sesión real sigue sin verificarse mientras FIA-CO esté INACTIVE. Esta unificación no cambia RLS, RPC ni permisos.
+
+
+### Endurecimiento del generador de configuración pública — 28-11-2026
+
+- Se corrigió `scripts/render-supabase-public-config.mjs`: las claves JWT legacy ya no se aceptan solo por tener tres segmentos. El generador decodifica el payload base64url y exige `role === 'anon'`; rechaza `service_role` antes de escribir el archivo. Las claves nuevas `sb_publishable_` siguen admitidas.
+- Se añadió una prueba ejecutable aislada que copia el generador a un directorio temporal, comprueba que un JWT `service_role` se rechaza sin crear archivo y que un JWT `anon` sí puede generar configuración. No modifica la configuración real del repositorio.
+- CI #818 (generador) y #819 (prueba) terminaron en **success** en PostgreSQL 16 y 17.6; #819 validó el HEAD `7e013b394c2efc9244558d211eb47814eba544f7`.
+- Esto cierra el hallazgo del generador, no autoriza el uso de credenciales privilegiadas en navegador ni sustituye la auditoría independiente.

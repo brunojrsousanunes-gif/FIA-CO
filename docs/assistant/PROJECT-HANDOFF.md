@@ -171,3 +171,10 @@ Este bloque conserva el contexto previo para evitar pérdida de información. Su
 - Los fallos #807–#815 fueron localizados y corregidos en tests heredados, regex y versiones de caché. No ocultar esos fallos al resumir.
 - Supabase sigue INACTIVE; Auth real no probado. No activar ni modificar remoto. PR #195 sigue borrador y sin merge.
 - Siguiente paso: revisión estática final del diff tras refactor, auditoría independiente y entorno aislado para Auth runtime. No usar datos empresariales reales.
+
+
+## Nota de seguridad adicional — 28-11-2026
+
+- El generador de configuración pública ya valida el rol JWT legacy: únicamente `anon`; rechaza `service_role` y no escribe salida. Se añadió test en directorio temporal para ambos casos.
+- CI #818 y #819: success en PostgreSQL 16 y 17.6; HEAD #819: `7e013b394c2efc9244558d211eb47814eba544f7`.
+- No se modificó configuración remota ni credenciales de FIA-CO.

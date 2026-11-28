@@ -148,3 +148,11 @@ W-019 sigue EN CURSO. Siguiente paso: especificar y corregir la separación de m
 - CI #816, run `46090336032`: success en PostgreSQL 16 y 17.6, con batería automatizada y cadena completa de migraciones.
 - Fallos intermedios #807–#815 fueron causados por tests desactualizados frente a la centralización, un regex mal escapado y versiones antiguas de caché; causas confirmadas en logs y tests actualizados. No se ocultaron.
 - No se cambió RLS/RPC ni Supabase remoto. Auth runtime y auditoría independiente siguen pendientes.
+
+
+### W-019 — generador de configuración pública endurecido y CI #819 (28-11-2026)
+
+- `render-supabase-public-config.mjs` decodifica JWT legacy y solo permite `role: anon`; `service_role` se rechaza antes de escribir. `sb_publishable_` sigue permitido.
+- Test temporal ejecutable verifica rechazo de service_role sin crear salida y aceptación de anon sin alterar el config real.
+- CI #818 y #819 pasaron en PostgreSQL 16 y 17.6; #819 valida HEAD `7e013b394c2efc9244558d211eb47814eba544f7`.
+- No se han cambiado credenciales del proyecto ni se ha tocado Supabase remoto.

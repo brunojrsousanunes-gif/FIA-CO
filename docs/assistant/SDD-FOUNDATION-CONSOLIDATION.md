@@ -270,3 +270,10 @@ Estado W-019: EN CURSO. Integración aislada y CI conjunto verificados; falta re
 - La clave publishable es pública por diseño; nunca debe sustituirse por service_role/secret. El test protege esta frontera.
 - El aviso de no usar datos empresariales reales antes del piloto es informativo, no un kill-switch server-side.
 - Sigue pendiente auditoría de seguridad independiente. No merge ni despliegue.
+
+
+## 18. Validación de rol JWT en el generador de configuración — 28-11-2026
+
+- El generador de configuración pública valida ahora el rol interno de JWT legacy: solo permite `anon`; rechaza `service_role` y payloads inválidos antes de escribir `supabase-public-config.js`. Las claves `sb_publishable_` se mantienen admitidas.
+- La prueba ejecuta el generador en un directorio temporal: un JWT `service_role` debe fallar y no crear salida; un JWT `anon` debe generar configuración. No toca el fichero real.
+- CI #818 y #819: success en PostgreSQL 16 y 17.6; #819 cubre el HEAD `7e013b394c2efc9244558d211eb47814eba544f7`.

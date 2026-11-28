@@ -237,3 +237,11 @@ La tarea W-019 sigue EN CURSO. No se ha fusionado ninguna PR, modificado main, d
 - CI #816, run `46090336032`, commit `c9a9c42b822c66474ec28ecde05b155431795738`: success en PostgreSQL 16 y 17.6; batería y cadena de migraciones completas.
 - Los runs intermedios #807–#815 fallaron por contratos de test heredados o regex/versiones desactualizadas; se investigaron los logs y se corrigieron. #816 pasó tras los cambios.
 - Supabase FIA-CO continúa INACTIVE. No hay prueba real de Auth/GoTrue ni reconciliación del historial remoto. W-019 sigue EN CURSO y el dictamen permanece UNRESOLVED para datos reales.
+
+
+## 17. Generador de configuración pública — 28-11-2026
+
+- Se cerró el defecto del generador que aceptaba JWT legacy por formato sin comprobar el rol. Ahora solo admite JWT `anon` y rechaza `service_role` antes de escribir.
+- Test temporal verifica ambos casos sin modificar la configuración real.
+- CI #818 y #819: success en PostgreSQL 16 y 17.6; último código comprobado en #819, HEAD `7e013b394c2efc9244558d211eb47814eba544f7`.
+- W-019 sigue EN CURSO por revisión externa y validación runtime Auth; Supabase remoto continúa INACTIVE.
