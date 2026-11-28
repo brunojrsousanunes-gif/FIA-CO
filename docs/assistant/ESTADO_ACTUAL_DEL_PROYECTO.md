@@ -343,3 +343,8 @@ El backend genera registros en `operation_notifications` desde triggers de event
 ### Vista de existencias — aislamiento entre empresas — 28-11-2026
 
 La prueba adversarial ahora consulta `public.inventory_stock` como manager de otra organización y exige cero filas, además de comprobar que las tablas base no filtran artículos, movimientos ni reservas. CI #873, run `46100500960`, commit `d76d16b3d9553d5134c92ed960f90eae33bb3bb0`: success en PostgreSQL 16 y 17.6. La vista usa `security_invoker=true`; la prueba valida el resultado bajo el rol `authenticated`.
+
+
+### Cobertura completa de RPC de inventario entre empresas — 28-11-2026
+
+La prueba adversarial cubre ahora las tres RPC SECURITY DEFINER: `record_inventory_movement`, `reserve_inventory_item` y `release_inventory_reservation`. Un manager de otra organización debe recibir `INVENTORY_FORBIDDEN` al intentar escribir o cerrar una reserva ajena. La reserva de prueba se libera después con la identidad propietaria para preservar los balances. También se comprueba que la vista `inventory_stock` no filtra filas entre empresas. CI #879, run `46100697588`, commit `0fceefcf6dee3f5dd6fe92450bf51abd95028f6e`: success en PostgreSQL 16 y 17.6. Sin cambios en la regla funcional pendiente para organizaciones suspendidas.
