@@ -195,3 +195,11 @@ W-019 sigue EN CURSO. Siguiente paso: especificar y corregir la separación de m
 - PENDIENTE: definir si una empresa suspendida conserva lectura/gestión de inventario. `is_inventory_manager` y lectura por membresía no aplican hoy el estado de organización; no se modifican sin una regla funcional expresa.
 - PENDIENTE: no se encontró configuración de buckets/policies Storage en las migraciones revisadas; carga física y acceso a objetos requieren comprobación separada en entorno activo.
 - Sin cambios en main ni Supabase remoto; PR #195 draft. W-019 sigue abierto.
+
+### W-019 — identidad humana única para los tres roles — 28-11-2026
+
+- Se detectó que el test ya exigía tres accepted_by distintos, pero la RPC no impedía que una persona miembro de varias empresas aceptase dos papeles.
+- Se añadió guard en `accept_operation_invitation` tras bloquear la operación: una identidad no puede aceptar otro papel si ya aceptó uno distinto. Las llamadas concurrentes quedan serializadas por el bloqueo existente. Reintento del mismo papel conserva idempotencia.
+- Prueba multiempresa: misma persona acepta seller y se deniega buyer; la segunda participación sigue invitada.
+- CI #847 / run `46095113083`: success en PostgreSQL 16 y 17.6.
+- Pendiente: regla de inventario para organizaciones suspendidas y políticas Storage reales; Supabase remoto INACTIVE. W-019 continúa abierto.

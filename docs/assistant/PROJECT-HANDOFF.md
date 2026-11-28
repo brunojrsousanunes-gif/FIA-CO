@@ -203,3 +203,7 @@ La comprobación del ciclo de vida se amplió a `private.organization_has_trust_
 ### Continuación verificada — evidencia y pendientes — 28-11-2026
 
 La carga de evidencia fotográfica por rol ahora requiere que la organización de ese rol esté activa. Se probó que una cuenta con acceso al expediente por otra empresa activa no puede cargar una foto en nombre de la empresa suspendida. CI #843 pasó en PostgreSQL 16 y 17.6. Quedan sin modificar dos asuntos que requieren definición/verificación: permisos de inventario para empresas suspendidas y políticas Storage reales (no encontradas en las migraciones revisadas; remoto INACTIVE).
+
+### Continuación verificada — separación de identidades — 28-11-2026
+
+La aceptación de papeles queda vinculada a identidades humanas distintas: una cuenta miembro de varias empresas no puede aceptar dos papeles en la misma operación. El control se ejecuta tras el bloqueo de la operación para serializar intentos concurrentes y mantiene la idempotencia del mismo papel. Prueba y CI #847 pasaron en PostgreSQL 16 y 17.6. Pendientes: política de inventario para empresas suspendidas, Storage real, Auth/GoTrue y auditoría independiente.

@@ -287,3 +287,11 @@ La tarea W-019 sigue EN CURSO. No se ha fusionado ninguna PR, modificado main, d
 - PENDIENTE de decisión funcional: `private.is_inventory_manager` y la lectura de inventario se basan en membresía/rol, no en estado de organización. No se han cambiado porque la documentación no determina si una empresa suspendida debe conservar lectura o ajustes de inventario. Debe definirse antes de imponer un bloqueo.
 - PENDIENTE técnico: en las migraciones revisadas no aparece configuración de buckets/policies `storage.objects`; la carga física de archivos y sus políticas no son verificables en el proyecto remoto INACTIVE. La tabla de metadatos de evidencia sí tiene RLS y control de rol.
 - Supabase remoto sigue INACTIVE y sin modificaciones. PR #195 permanece draft y sin merge.
+
+### Ampliación verificada — identidad única por rol — 28-11-2026
+
+- Hallazgo: la batería ya exigía tres identidades distintas para aceptar seller/buyer/carrier, pero `public.accept_operation_invitation` no impedía que una cuenta miembro de varias empresas aceptase más de un papel.
+- La migración `20261115110000_enforce_active_organization_operation_access.sql` comprueba, después de bloquear la fila de operación y antes de aceptar un papel nuevo, que la identidad no esté ya vinculada a otro rol aceptado en ese expediente. La fila de operación serializa intentos concurrentes. La repetición idempotente del mismo papel aceptado sigue permitida.
+- Prueba adversarial: un usuario miembro de seller y buyer acepta seller; el intento posterior de aceptar buyer devuelve `IDENTITY_ALREADY_BOUND_TO_ANOTHER_ROLE` y buyer permanece invitado.
+- CI #847, run `46095113083`, HEAD `7a0b3edd6186730fc402ec3d4431e7dd3381d277`: success en PostgreSQL 16 y 17.6.
+- Pendientes anteriores se mantienen: decisión sobre lectura/escritura de inventario para empresas suspendidas; verificación de Storage real y políticas de objetos; Auth/GoTrue real; revisión independiente. Supabase remoto sigue INACTIVE y sin modificaciones.

@@ -319,3 +319,7 @@ La revisión detectó que el helper `private.organization_has_trust_level` tambi
 El trigger `private.validate_evidence_role` incorpora el estado activo de la organización específica del rol, evitando que un usuario con membresía en otra empresa activa use ese acceso al expediente para cargar fotos como empresa suspendida. El tipo genérico `document` conserva el comportamiento compartido bajo RLS. CI #843 pasó en PostgreSQL 16 y 17.6.
 
 Queda PENDIENTE una decisión funcional: si una empresa suspendida mantiene lectura de inventario o puede registrar movimientos. El helper actual de inventario valida membresía/rol, no el estado de organización; no se altera hasta que esa regla esté definida. También queda pendiente verificar Storage real: no se encontró configuración de buckets/policies `storage.objects` en las migraciones revisadas y Supabase remoto continúa INACTIVE.
+
+### Ampliación — separación de identidad entre participantes — 28-11-2026
+
+El contrato de prueba ya exigía tres identidades diferentes para seller, buyer y carrier, pero la RPC no aplicaba esa condición a cuentas con membresías múltiples. La migración ahora comprueba, tras bloquear la operación, que el usuario no haya aceptado otro rol distinto en el mismo expediente. El bloqueo serializa intentos concurrentes; el reintento del mismo papel sigue siendo idempotente. Prueba negativa incluida. CI #847 pasó en PostgreSQL 16 y 17.6.
