@@ -325,3 +325,8 @@ La tarea W-019 sigue EN CURSO. No se ha fusionado ninguna PR, modificado main, d
 - No se ha localizado configuración de bucket ni políticas `storage.objects` en los artefactos revisados. Supabase remoto sigue INACTIVE, por lo que la configuración efectiva de Storage no es verificable.
 - Estado: Storage físico **NO IMPLEMENTADO / NO VERIFICABLE EN REMOTO**. No se han creado buckets, políticas, objetos ni URLs firmadas.
 - Gate previo a piloto: bucket privado, políticas por organización/operación/rol, path asignado y validado en servidor, y pruebas negativas de lectura/escritura cruzada y revocación.
+
+
+### Límite funcional de notificaciones — 28-11-2026
+
+El backend genera registros en `operation_notifications` desde triggers de eventos. En los dos módulos del Centro de Operaciones revisados no hay consulta ni presentación de esos registros. Aunque existe grant de actualización de `read_at`, no se localizó policy RLS de UPDATE, por lo que el marcado de lectura no está demostrado. Estado: generación backend comprobada; bandeja visual y ciclo de lectura pendientes. No presentarlo todavía como sistema de avisos completo ni ampliar permisos sin definir el flujo.
