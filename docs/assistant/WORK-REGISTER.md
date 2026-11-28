@@ -106,3 +106,16 @@ Siguiente paso: revisión de seguridad independiente del diff integrado; despué
 
 - Único cambio: frontend/css/home-production.css (+100/-0). Su rama está 1 ahead/2 behind y mergeable=false/dirty.
 - main tiene un commit posterior que ya integra el expediente demo y un bloque de estilos diferente. No se copió la variante de #187 para evitar sobrescribir el diseño actual.
+
+
+### Continuación W-019 — revisión frontend y CI #797 (28-11-2026)
+
+- HEAD de la rama tras el addendum de auditoría: `eb8fefe03013b6dce887463f7566edcc44988cd4`.
+- CI #797 (run `46088362929`) completó con `success` los jobs PostgreSQL 16 y 17.6; todos los pasos finalizaron correctamente.
+- Revisión de `operation-center.html`, `operation-center-private.html`, `operation-center.js`, `operation-center-private.js`, `supabase-browser-client.js`, allowlist Pages y test de frontera público/privado.
+- Hallazgo MEDIO: la página pública presenta una cabecera general de demo sintética, pero incluye un panel autenticado que lee datos reales y crea borradores persistentes. El panel sí advierte que persiste y no es demo; no se ha observado bypass de Auth/RLS. Antes de piloto, distinguir modos visual y operativamente junto a las acciones persistentes.
+- Hallazgo MEDIO: existen dos implementaciones de Auth/REST frontend; una directa en `operation-center.js` y otra común utilizada por el centro privado. Evaluar reutilizar adaptador sin mezclar entornos ni permisos.
+- Frontera Pages comprobada: el centro privado y sus recursos quedan excluidos del artefacto público por allowlist y test.
+- Supabase remoto continúa INACTIVE; no se han realizado cambios remotos.
+
+W-019 sigue EN CURSO. Siguiente paso: especificar y corregir la separación de modos de la página pública en la rama aislada, revisar si el cliente común puede reutilizarse sin regresiones, y mantener auditoría independiente/entorno Auth como gates. No merge ni despliegue.
