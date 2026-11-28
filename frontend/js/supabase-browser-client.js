@@ -22,8 +22,8 @@ function validatePublicConfig(url,publishableKey){
 
 export function createSupabaseBrowserClient({url,publishableKey,getAccessToken=()=>''}){
   const config=validatePublicConfig(url,publishableKey);
-  function headers(extra={}){
-    const accessToken=getAccessToken();
+  function headers(extra={},includeSession=true){
+    const accessToken=includeSession?getAccessToken():'';
     // Normalize caller headers first, then enforce credentials. This prevents
     // request options from replacing the publishable key or session token,
     // including case-variant header names.
@@ -35,17 +35,17 @@ export function createSupabaseBrowserClient({url,publishableKey,getAccessToken=(
     else result.delete('Authorization');
     return result;
   }
-  async function request(path,options={}){
+  async function request(path,options={},includeSession=true){
     if(typeof path!=='string'||!path.startsWith('/'))throw new Error('SUPABASE_PATH_INVALID');
     const response=await fetch(`${config.url}${path}`,{
       ...options,
       cache:'no-store',
       credentials:'omit',
-      headers:headers(options.headers)
+      headers:headers(options.headers,includeSession)
     });
     const body=response.status===204?null:await response.json().catch(()=>null);
     if(!response.ok){
-      const error=new Error(body?.message||body?.error_description||'SUPABASE_REQUEST_FAILED');
+      const error=new Error(body?.message||body?.msg||body?.details||body?.error_description||'SUPABASE_REQUEST_FAILED');
       error.status=response.status;
       error.code=body?.code||body?.error_code||'SUPABASE_REQUEST_FAILED';
       throw error;
@@ -56,6 +56,12 @@ export function createSupabaseBrowserClient({url,publishableKey,getAccessToken=(
     return request('/auth/v1/token?grant_type=password',{
       method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password})
     });
+  }
+  function refreshSession(refreshToken){
+    if(typeof refreshToken!=='string'||!refreshToken)throw new Error('SESSION_REFRESH_UNAVAILABLE');
+    return request('/auth/v1/token?grant_type=refresh_token',{
+      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({refresh_token:refreshToken})
+    },false);
   }
   function signUp(email,password,data={}){
     return request('/auth/v1/signup',{
@@ -68,7 +74,7 @@ export function createSupabaseBrowserClient({url,publishableKey,getAccessToken=(
     return request('/auth/v1/logout',{method:'POST',signal:controller.signal})
       .finally(()=>clearTimeout(timeout));
   }
-  return Object.freeze({request,signInWithPassword,signUp,signOut});
+  return Object.freeze({request,signInWithPassword,refreshSession,signUp,signOut});
 }
 
 export{validatePublicConfig};
