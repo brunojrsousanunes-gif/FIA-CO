@@ -1,3 +1,6 @@
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './supabase-public-config.js?v=public-config-v1';
+import { createSupabaseBrowserClient } from './supabase-browser-client.js?v=shared-auth-v2';
+
 (()=>{
 'use strict';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -22,10 +25,8 @@ function summary(){const lines=['FIA&CO · RESUMEN DE OPERACIÓN SINTÉTICA',`Re
 $$('[data-action]').forEach(button=>button.addEventListener('click',()=>{const action=button.dataset.action;if(action==='create')create();else if(action==='incident')incident();else if(action==='resolve')resolve();else advance(action);}));
 $('[data-reset]').addEventListener('click',reset);download.addEventListener('click',summary);$('[data-field="type"]').addEventListener('change',event=>{const type=event.target.value;$('[data-model-link]').href=`form-models.html?model=${encodeURIComponent(type)}`;});
 
- // Authenticated backend connection. Only a publishable key is present in the
- // browser; all data access is governed by Supabase RLS and column privileges.
- const SB_URL='https://etttredbkbcgqwciipls.supabase.co';
- const SB_PUBLIC_KEY='sb_publishable_xds7pTBOHvywaLIpg4W3eA_d_guZbA9';
+ // Authenticated backend connection. The shared client enforces the same
+ // publishable-key, session, cache and credential rules in both app surfaces.
  const loginForm=$('[data-backend-login]');
  const backendState=$('[data-backend-state]');
  const backendMessage=$('[data-backend-message]');
@@ -37,6 +38,11 @@ $('[data-reset]').addEventListener('click',reset);download.addEventListener('cli
  let backendSession=null,backendRefreshPromise=null;
  let backendBusy=false;
  let activeMemberships=[];
+ const supabase=createSupabaseBrowserClient({
+  url:SUPABASE_URL,
+  publishableKey:SUPABASE_PUBLISHABLE_KEY,
+  getAccessToken:()=>backendSession?.accessToken||''
+ });
  const pendingBackendRequestKeys=new Map();
  async function pendingBackendRequestKey(scope,payload){
   const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify({userId:backendSession?.user?.id||null,payload})));
@@ -55,20 +61,15 @@ $('[data-reset]').addEventListener('click',reset);download.addEventListener('cli
  }
  function backendStatus(text,kind=''){backendMessage.textContent=text;backendMessage.className=`backend-message ${kind}`;}
  function backendStateText(text){backendState.textContent=text;}
- async function authCall(path,body){
-  const response=await fetch(`${SB_URL}/auth/v1/${path}`,{method:'POST',headers:{'Content-Type':'application/json','apikey':SB_PUBLIC_KEY},body:JSON.stringify(body),cache:'no-store',credentials:'omit'});
-  const data=await response.json().catch(()=>({}));
-  if(!response.ok)throw new Error(data.msg||data.message||data.error_description||'No se pudo completar la autenticación.');
-  return data;
- }
  async function ensureBackendSession(){
   const session=backendSession;
   if(!session)throw new Error('Inicia sesión para consultar tus operaciones.');
   if(session.expiresAt-Date.now()/1000<60){
    if(!backendRefreshPromise){
     backendRefreshPromise=(async()=>{
-     const refreshed=await authCall('token?grant_type=refresh_token',{refresh_token:session.refreshToken});
+     const refreshed=await supabase.refreshSession(session.refreshToken);
      if(backendSession!==session)throw new Error('La sesión se ha cerrado.');
+     if(!refreshed.access_token||!refreshed.refresh_token||!refreshed.user?.id)throw new Error('La renovación de sesión está incompleta.');
      backendSession={accessToken:refreshed.access_token,refreshToken:refreshed.refresh_token,expiresAt:Date.now()/1000+Number(refreshed.expires_in||3600),user:refreshed.user};
     })();
    }
@@ -79,18 +80,16 @@ $('[data-reset]').addEventListener('click',reset);download.addEventListener('cli
   return backendSession;
  }
  async function backendGet(path){
-  const current=await ensureBackendSession();
-  const response=await fetch(`${SB_URL}/rest/v1/${path}`,{method:'GET',headers:{'apikey':SB_PUBLIC_KEY,'Authorization':`Bearer ${current.accessToken}`,'Accept':'application/json'},cache:'no-store',credentials:'omit'});
-  const data=await response.json().catch(()=>[]);
-  if(!response.ok)throw new Error(data.message||data.details||'No se pudieron consultar los datos autorizados.');
-  return data;
+  await ensureBackendSession();
+  return supabase.request(`/rest/v1/${path}`,{method:'GET',headers:{'Accept':'application/json'}});
  }
  async function backendPost(path,body){
-  const current=await ensureBackendSession();
-  const response=await fetch(`${SB_URL}/rest/v1/${path}`,{method:'POST',headers:{'apikey':SB_PUBLIC_KEY,'Authorization':`Bearer ${current.accessToken}`,'Content-Type':'application/json','Accept':'application/json','Prefer':'return=representation'},body:JSON.stringify(body),cache:'no-store',credentials:'omit'});
-  const data=await response.json().catch(()=>null);
-  if(!response.ok)throw new Error(data?.message||data?.details||'No se pudo crear el borrador.');
-  return data;
+  await ensureBackendSession();
+  return supabase.request(`/rest/v1/${path}`,{
+   method:'POST',
+   headers:{'Content-Type':'application/json','Accept':'application/json','Prefer':'return=representation'},
+   body:JSON.stringify(body)
+  });
  }
  function renderBackendRows(rows){
   backendList.replaceChildren();
@@ -134,28 +133,23 @@ $('[data-reset]').addEventListener('click',reset);download.addEventListener('cli
  }
  async function logoutBackend({notify=true,revokeRemote=true}={}){
   const current=backendSession;
+  // Start remote revocation while the shared client can still read the token.
+  const remoteRequest=current&&revokeRemote?supabase.signOut():null;
   backendSession=null;backendRefreshPromise=null;backendBusy=false;activeMemberships=[];
   backendResults.hidden=true;backendActions.hidden=true;backendCreateForm.hidden=true;loginForm.hidden=false;
   loginForm.reset();backendCreateForm.reset();backendOwnerSelect.replaceChildren();backendList.replaceChildren();backendStateText('DESCONECTADO');
-  if(!notify)return;
+  if(!notify){if(remoteRequest)void remoteRequest.catch(()=>{});return;}
   if(!current||!revokeRemote){
    backendStatus('Sesión local cerrada. No se ha guardado la contraseña ni la sesión.','success');
    return;
   }
   backendStatus('Sesión local cerrada; comprobando revocación remota…');
-  const controller=new AbortController();
-  const timeout=setTimeout(()=>controller.abort(),10000);
   try{
-   const response=await fetch(`${SB_URL}/auth/v1/logout`,{
-    method:'POST',
-    headers:{'apikey':SB_PUBLIC_KEY,'Authorization':`Bearer ${current.accessToken}`},
-    cache:'no-store',credentials:'omit',signal:controller.signal
-   });
-   if(!response.ok)throw new Error('REMOTE_LOGOUT_NOT_CONFIRMED');
+   await remoteRequest;
    backendStatus('Sesión cerrada; revocación remota confirmada.','success');
   }catch{
    backendStatus('Sesión local cerrada; no se pudo confirmar la revocación remota.','error');
-  }finally{clearTimeout(timeout);}
+  }
  }
  loginForm.addEventListener('submit',async event=>{
   event.preventDefault();if(backendBusy)return;
@@ -163,7 +157,7 @@ $('[data-reset]').addEventListener('click',reset);download.addEventListener('cli
   if(!email||!password){backendStatus('Introduce el correo y la contraseña de una cuenta habilitada.','error');return;}
   backendBusy=true;backendStateText('AUTENTICANDO');backendStatus('Verificando la cuenta…');
   try{
-   const result=await authCall('token?grant_type=password',{email,password});
+   const result=await supabase.signInWithPassword(email,password);
    if(!result.access_token||!result.refresh_token||!result.user?.id)throw new Error('La respuesta de autenticación está incompleta.');
    backendSession={accessToken:result.access_token,refreshToken:result.refresh_token,expiresAt:Date.now()/1000+Number(result.expires_in||3600),user:result.user};
    loginForm.reset();loginForm.hidden=true;backendActions.hidden=false;
