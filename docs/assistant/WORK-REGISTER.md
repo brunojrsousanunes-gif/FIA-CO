@@ -254,3 +254,11 @@ W-019 sigue EN CURSO. Siguiente paso: especificar y corregir la separación de m
 - Se amplió la prueba multiempresa para comprobar que un manager de otra organización obtiene cero filas también desde `public.inventory_stock`, no solo desde las tablas base.
 - La aserción se ejecuta bajo `authenticated`; la vista mantiene `security_invoker=true` y debe respetar RLS de artículos/movimientos/reservas.
 - CI #873, run `46100500960`, commit `d76d16b3d9553d5134c92ed960f90eae33bb3bb0`: **success** en PostgreSQL 16 y 17.6. El bloque completo de aislamiento, inserción directa y RPCs SECURITY DEFINER pasó.
+
+
+### W-019 — tercera RPC de inventario y revocación de reserva — 28-11-2026
+
+- Se completó la cobertura de las tres rutas de escritura SECURITY DEFINER: un manager de otra empresa no puede registrar movimientos, crear reservas ni liberar/cerrar reservas de inventario ajeno.
+- Para probar `release_inventory_reservation` se creó una reserva fixture con ID estable; el intento cruzado debe devolver `INVENTORY_FORBIDDEN` y después el propietario la libera para no contaminar los balances del resto de pruebas.
+- CI #879, run `46100697588`, commit `0fceefcf6dee3f5dd6fe92450bf51abd95028f6e`: **success** en PostgreSQL 16 y 17.6; marcador `CROSS-ORGANIZATION INVENTORY RPC WRITES DENIED: PASS`.
+- El ensayo cubre también la vista `inventory_stock` y las tablas base. No se ha modificado la política pendiente de empresas suspendidas.
