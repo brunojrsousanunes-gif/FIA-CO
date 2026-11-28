@@ -304,3 +304,12 @@ Estos dos hallazgos de interfaz/adaptadores se añaden a los gates de W-019. No 
 - **Prueba:** con una identidad multiempresa y una organización suspendida, la notificación dirigida a esa organización queda invisible; la notificación dirigida a la otra organización activa sigue visible.
 - **CI #854**, run `46099542759`, commit `7b4418baa9086821af722bd9912f2d613b987e52`: **success** en PostgreSQL 16 y 17.6, incluyendo la cadena completa de migraciones y la prueba SQL.
 - **Límite:** corrección no desplegada ni aplicada al proyecto remoto, que sigue INACTIVE. Esta revisión es interna y estática más pruebas de integración efímeras; no es auditoría independiente ni pentest.
+
+
+### Delimitación de Storage — evidencia física frente a metadatos — 28-11-2026
+
+- **COMPROBADO en los archivos frontend revisados:** no existe flujo de subida/descarga de archivos ni generación de URLs firmadas en `operation-center-private.js`, `operation-center.js` o `operation-center-private.html`.
+- **COMPROBADO en el esquema local revisado:** `operation_evidence` contiene metadatos; el acceso cliente a `storage_path` está revocado. El trigger valida fotografías vinculadas a seller/carrier/buyer y el estado de su organización. El tipo genérico `document` permite registrar metadatos compartidos bajo RLS y acceso al expediente.
+- **NO VERIFICABLE EN REMOTO:** no se ha encontrado definición local de bucket ni policies `storage.objects` en las migraciones revisadas y Supabase FIA-CO permanece INACTIVE. No se puede afirmar que exista almacenamiento físico configurado o que los objetos estén protegidos.
+- **Riesgo residual antes de piloto:** el registro de metadatos no demuestra que el objeto exista, corresponda al expediente o esté protegido por tenant. Antes de habilitar archivos hay que implementar bucket privado, autorización servidor, path no controlado libremente por cliente, políticas de objetos y pruebas de aislamiento y revocación.
+- No se ha creado ni modificado ningún bucket, objeto, policy ni URL firmada. Dictamen para datos reales permanece **UNRESOLVED**.
