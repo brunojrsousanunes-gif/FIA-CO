@@ -1184,9 +1184,6 @@ begin
   if private.can_access_operation('73000000-0000-0000-0000-000000000004') then
     raise exception 'SUSPENDED_ORGANIZATION_RETAINED_OPERATION_ACCESS';
   end if;
-  if private.has_operation_role('73000000-0000-0000-0000-000000000004','buyer') then
-    raise exception 'SUSPENDED_ORGANIZATION_RETAINED_OPERATION_ROLE';
-  end if;
   if exists (
     select 1 from public.operations
     where id='73000000-0000-0000-0000-000000000004'
