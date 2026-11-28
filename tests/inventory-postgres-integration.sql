@@ -392,7 +392,7 @@ reset role;
 
 set request.jwt.claim.sub = '10000000-0000-0000-0000-000000000002';
 set role authenticated;
-do $$
+do $inventory_cross_org$
 begin
  if (select count(*) from public.inventory_items) <> 0 then
    raise exception 'CROSS_ORG_ITEM_LEAK';
@@ -435,7 +435,7 @@ begin
  exception when insufficient_privilege then
   if sqlerrm <> 'INVENTORY_FORBIDDEN' then raise; end if;
  end;
-end $;
+end $inventory_cross_org$;
 reset role;
 
 set request.jwt.claim.sub = '10000000-0000-0000-0000-000000000001';
