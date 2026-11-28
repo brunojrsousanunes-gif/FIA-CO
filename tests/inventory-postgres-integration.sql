@@ -404,6 +404,9 @@ begin
  if (select count(*) from public.inventory_reservations) <> 0 then
    raise exception 'CROSS_ORG_RESERVATION_LEAK';
  end if;
+ if (select count(*) from public.inventory_stock) <> 0 then
+   raise exception 'CROSS_ORG_INVENTORY_STOCK_VIEW_LEAK';
+ end if;
  begin
   insert into public.inventory_items(id,organization_id,sku,description,created_by)
   values ('40000000-0000-0000-0000-000000000099',
