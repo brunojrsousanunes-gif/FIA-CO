@@ -330,3 +330,11 @@ La tarea W-019 sigue EN CURSO. No se ha fusionado ninguna PR, modificado main, d
 ### Límite funcional de notificaciones — 28-11-2026
 
 El backend genera registros en `operation_notifications` desde triggers de eventos. En los dos módulos del Centro de Operaciones revisados no hay consulta ni presentación de esos registros. Aunque existe grant de actualización de `read_at`, no se localizó policy RLS de UPDATE, por lo que el marcado de lectura no está demostrado. Estado: generación backend comprobada; bandeja visual y ciclo de lectura pendientes. No presentarlo todavía como sistema de avisos completo ni ampliar permisos sin definir el flujo.
+
+
+### Verificación adversarial adicional de inventario — 28-11-2026
+
+- Se añadieron pruebas negativas para impedir que un `manager` de una organización use las RPC SECURITY DEFINER `record_inventory_movement` y `reserve_inventory_item` sobre artículos de otra empresa. Ambas deben devolver `INVENTORY_FORBIDDEN`.
+- CI #868, run `46100336630`, commit `bc3f7513788909db6d1daed4c3e1d9cf93bec380`: **success** en PostgreSQL 16 y 17.6; el log registra `CROSS-ORGANIZATION INVENTORY RPC WRITES DENIED: PASS`.
+- Se comprobó además que `20261114170000_bind_ceo_membership_to_l3_authority.sql` ya autoriza el rol `ceo` en el helper de inventario; no se modificó.
+- No se ha cambiado el tratamiento de inventario para organizaciones suspendidas. Esa regla continúa PENDIENTE de decisión funcional.
