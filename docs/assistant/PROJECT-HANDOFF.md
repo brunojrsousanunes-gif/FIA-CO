@@ -241,3 +241,8 @@ La prueba de inventario ahora comprueba que un manager de otra empresa no puede 
 ### Verificación adicional — vista de existencias
 
 La prueba de aislamiento de inventario incluye ahora `public.inventory_stock`: un manager de otra empresa no ve filas a través de la vista, además de no poder leer tablas base ni ejecutar movimientos/reservas cruzados. CI #873 pasó en PostgreSQL 16 y 17.6 (run `46100500960`). Mantener pendiente únicamente la semántica de inventario para empresas suspendidas.
+
+
+### Verificación completa de las RPC de inventario
+
+La batería ya comprueba denegación entre empresas para movimiento, reserva y liberación de reserva. La prueba usa una reserva fixture estable y la libera después como propietario para no alterar el balance de stock. La vista `inventory_stock` también queda cubierta frente a lectura cruzada. CI #879 pasó en PostgreSQL 16 y 17.6 (run `46100697588`). La política de inventario para empresas suspendidas sigue sin definición y no se modifica.
