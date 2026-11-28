@@ -338,3 +338,8 @@ El backend genera registros en `operation_notifications` desde triggers de event
 - CI #868, run `46100336630`, commit `bc3f7513788909db6d1daed4c3e1d9cf93bec380`: **success** en PostgreSQL 16 y 17.6; el log registra `CROSS-ORGANIZATION INVENTORY RPC WRITES DENIED: PASS`.
 - Se comprobó además que `20261114170000_bind_ceo_membership_to_l3_authority.sql` ya autoriza el rol `ceo` en el helper de inventario; no se modificó.
 - No se ha cambiado el tratamiento de inventario para organizaciones suspendidas. Esa regla continúa PENDIENTE de decisión funcional.
+
+
+### Vista de existencias — aislamiento entre empresas — 28-11-2026
+
+La prueba adversarial ahora consulta `public.inventory_stock` como manager de otra organización y exige cero filas, además de comprobar que las tablas base no filtran artículos, movimientos ni reservas. CI #873, run `46100500960`, commit `d76d16b3d9553d5134c92ed960f90eae33bb3bb0`: success en PostgreSQL 16 y 17.6. La vista usa `security_invoker=true`; la prueba valida el resultado bajo el rol `authenticated`.
