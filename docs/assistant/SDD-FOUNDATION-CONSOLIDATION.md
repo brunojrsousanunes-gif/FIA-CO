@@ -209,3 +209,25 @@ Estado W-019: EN CURSO. Integración aislada y CI conjunto verificados; falta re
 - La rama de #187 está 1 commit por delante y 2 por detrás de main; GitHub devuelve mergeable=false y mergeable_state=dirty.
 - main contiene el commit posterior 3c20afc920bda8e5714604cab0918ed67b15e1ac (14-11-2026, Integrate three-company demo into FIA&CO) y un bloque de estilos actual para .demo-expedient, .demo-metrics y .demo-case. El CSS de #187 vuelve a declarar esos selectores con una variante visual distinta y solapa el diseño vigente.
 - Decisión de consolidación: no copiar ni fusionar #187 en W-019. Se conserva abierta para revisión visual/rebase separado; así se evita sobrescribir la versión actual de la portada y del expediente público. PR #195 integra #192/#194, no #187.
+
+## 15. Revisión complementaria frontend y verificación CI — 28-11-2026
+
+### Superficies y frontera público/privado
+
+- El artefacto Pages público incluye `frontend/operation-center.html`; excluye `operation-center-private.html` y sus JS/CSS mediante `config/pages-public-allowlist.txt`. El test `pages-public-private-boundary.test.mjs` comprueba la exclusión y el artefacto generado.
+- La página pública combina dos modos: simulación local sintética y un panel autenticado de Supabase que consulta operaciones reales y permite crear un borrador persistente. El encabezado general dice `DEMO SINTÉTICA`, aunque el panel real advierte que no usa datos demo y que crea registros persistentes. No se ha detectado que el panel omita RLS/Auth; el problema identificado es la ambigüedad entre los modos. Antes de piloto, la UI debe distinguir inequívocamente la simulación de cualquier acción persistente y advertir junto al punto de escritura.
+- El centro privado de pruebas se mantiene fuera de Pages público y consulta exclusivamente operaciones, organizaciones y solicitudes sintéticas según sus filtros y pruebas de contrato.
+- Hay dos adaptadores frontend de Supabase: `operation-center.js` implementa Auth/REST directamente; `operation-center-private.js` usa `supabase-browser-client.js`. No se fusionan automáticamente porque las superficies tienen finalidades distintas, pero debe evaluarse reutilizar el cliente común para reducir divergencia sin mezclar permisos ni datos.
+
+### CI posterior al registro de auditoría
+
+- El commit `eb8fefe03013b6dce887463f7566edcc44988cd4` (addendum de revisión estática) pasó CI #797, run `46088362929`, con ambos jobs PostgreSQL 16 y 17.6 en `success`.
+- La ejecución completó sintaxis JavaScript, contrato Pages, batería automatizada y aplicación de la cadena completa de migraciones más pruebas SQL de inventario, tres empresas, finanzas y concurrencia.
+
+### Estado actualizado
+
+- Integración aislada #192/#194 y CI hasta #797: verificados en la rama W-019.
+- Seguridad: revisión estática interna ampliada, pero auditoría independiente pendiente.
+- Supabase remoto: INACTIVE; Auth runtime e historial de migraciones no verificables.
+- Dictamen: **UNRESOLVED para datos reales**. No merge, despliegue, reactivación remota ni uso empresarial real.
+- Siguiente trabajo: resolver la ambigüedad de modos de la página pública y evaluar el adaptador común; después preparar pruebas adversariales independientes y entorno aislado.
