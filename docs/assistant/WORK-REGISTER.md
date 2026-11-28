@@ -177,3 +177,12 @@ W-019 sigue EN CURSO. Siguiente paso: especificar y corregir la separación de m
 - Sin cambios en main, producción o Supabase remoto. PR #195 sigue draft y sin merge.
 - Riesgo residual: falta probar Auth/GoTrue real, estado remoto, storage, notificaciones, revocaciones runtime y auditoría independiente.
 - Próximo: seguir la matriz adversarial de acceso multiempresa; no abrir una nueva funcionalidad ni cerrar W-019 todavía.
+
+### W-019 — ampliación de revisión adversarial — 28-11-2026
+
+- Se extendió el gate de organización activa al helper central `private.organization_has_trust_level`, para cubrir también rutas indirectas como `private.can_submit_operation_confirmation` y los gates de confianza compartida.
+- Se preservó el último evento L3 autorizado, la autoridad vigente y la revocación posterior; el endurecimiento no puede borrar esos controles previos.
+- Nuevas pruebas: confirmación permitida con empresa activa y L3 válido; confirmación denegada tras suspender la empresa; invitación revocada no legible ni aceptable.
+- CI #839 / run `46094523062`: success en PostgreSQL 16 y 17.6, cadena completa y pruebas SQL.
+- CI #833–#838 fueron fallos intermedios investigados en logs y corregidos; no se cuentan como éxitos.
+- Supabase remoto permanece INACTIVE; PR #195 sigue draft, sin merge. W-019 continúa abierto.

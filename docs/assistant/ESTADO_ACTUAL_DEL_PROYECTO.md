@@ -266,3 +266,14 @@ La tarea W-019 sigue EN CURSO. No se ha fusionado ninguna PR, modificado main, d
 - PR #195 permanece abierta, draft, sin merge. Rama 60 commits ahead y 0 behind de main en este corte; main intacta.
 
 **Siguiente paso:** continuar revisión adversarial del resto de rutas de autorización multiempresa, especialmente invitaciones revocadas, membresías múltiples, inventario, storage, notificaciones y concurrencia. No fusionar ni desplegar.
+
+### Ampliación verificada — confianza L3 y confirmaciones — 28-11-2026
+
+- La revisión de rutas indirectas detectó que las confirmaciones usan `private.can_submit_operation_confirmation`, que depende de `private.organization_has_trust_level`. Por ello, no bastaba con endurecer las funciones de lectura y gestión.
+- La migración `20261115110000_enforce_active_organization_operation_access.sql` ahora exige organización activa dentro de `organization_has_trust_level`, y conserva la autorización L3 vigente: último evento autorizado, autoridad verificada y ausencia de un evento posterior de revocación.
+- Se preservan las comprobaciones anteriores de controles verificados, vigencia, L3/L4 y revocación; no se sustituye el sistema de autorización por una comprobación simplificada.
+- Se añadieron pruebas para confirmar que un comprador activo y con L3 puede enviar confirmaciones, pero pierde esa capacidad al suspender su organización. El fixture reactiva temporalmente la autorización L3 del vendedor mediante su gestor de zona verificado y no reactiva la antigua membresía CEO suspendida.
+- También se añadió una prueba de invitación explícitamente revocada: no permite leer el expediente ni volver a aceptarlo.
+- CI #839, run `46094523062`, HEAD `bc4432d5f8f78f7ada291ca2a01014285ff2426a`: success en PostgreSQL 16 y 17.6; batería JS, contrato Pages, migraciones completas y pruebas SQL.
+- CI #833–#838 fallaron durante el desarrollo; se inspeccionaron los logs. Se detectaron y corrigieron una regresión del gate L3 de revocación, un fixture de trust que necesitaba reautorización por gestor de zona y un bloque de aserciones estáticas mal insertado. No se presentan esos runs como éxitos.
+- Supabase remoto sigue INACTIVE y sin modificaciones. PR #195 permanece draft y sin merge. No hay despliegue ni prueba Auth/GoTrue real.

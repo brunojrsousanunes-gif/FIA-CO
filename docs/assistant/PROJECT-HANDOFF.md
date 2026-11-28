@@ -195,3 +195,7 @@ Este bloque conserva el contexto previo para evitar pérdida de información. Su
 - Supabase remoto continúa INACTIVE; no se reactivó, no se aplicó SQL ni se escribieron datos. PR #195 continúa draft y sin merge; main y producción intactas.
 
 Siguiente revisión: invitaciones revocadas, membresías múltiples, inventario y aislamiento por empresa, storage, notificaciones, revocaciones y concurrencia. Mantener sin datos reales y no cerrar W-019 hasta completar revisión independiente y gates pendientes.
+
+### Continuación verificada — 28-11-2026
+
+La comprobación del ciclo de vida se amplió a `private.organization_has_trust_level`, porque las confirmaciones y la confianza compartida dependen de ese helper. Se preservó la lógica de autorización L3 y revocación; una empresa suspendida no puede mantener capacidad de confirmación por el mero hecho de conservar una membresía activa. Pruebas adicionales cubren confirmación activa/L3, suspensión posterior e invitación revocada. CI #839 pasó en PostgreSQL 16 y 17.6. Supabase remoto sigue INACTIVE, sin SQL aplicado ni Auth real; PR #195 sigue en borrador y sin merge.

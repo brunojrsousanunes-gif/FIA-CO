@@ -309,3 +309,7 @@ Nueva migración aditiva `20261115110000_enforce_active_organization_operation_a
 ### Límites
 
 La prueba demuestra comportamiento de PostgreSQL efímero y contratos del repositorio. No demuestra el comportamiento de Supabase Auth/GoTrue real ni del proyecto remoto, que continúa INACTIVE. No equivale a pentest ni auditoría externa.
+
+### Ampliación — gate central de confianza compartida — 28-11-2026
+
+La revisión detectó que el helper `private.organization_has_trust_level` también alimenta la autorización de confirmaciones y los gates de confianza compartida. La migración nueva incorpora ahí el estado activo de la organización, manteniendo íntegra la comprobación de la última autorización L3, la vigencia de la autoridad y el orden de eventos de revocación. Se prueba el camino positivo con empresa activa/L3 vigente y el negativo tras suspender la empresa. Se añade asimismo la denegación de lectura y aceptación de invitaciones revocadas. CI #839 (PostgreSQL 16 y 17.6) pasó. Los fallos intermedios #833–#838 se investigaron y corrigieron; no son resultados positivos. Supabase remoto sigue INACTIVE.
