@@ -1,5 +1,47 @@
 begin;
 
+-- Evidence tied to a participant role must belong to an active organization.
+-- Keep the generic shared-document path unchanged; it is still guarded by
+-- operation-level access through the table's RLS policy.
+create or replace function private.validate_evidence_role()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  allowed boolean;
+begin
+  if new.evidence_type = 'document' then
+    return new;
+  end if;
+
+  select exists (
+    select 1
+    from public.operation_participants p
+    join public.organizations org
+      on org.id = p.organization_id
+     and org.status = 'active'
+    join public.organization_members om
+      on om.organization_id = p.organization_id
+    where p.operation_id = new.operation_id
+      and om.user_id = new.uploaded_by
+      and om.status = 'active'
+      and p.status in ('invited','accepted')
+      and (
+        (new.evidence_type = 'pre_dispatch_photo' and p.participant_role = 'seller')
+        or (new.evidence_type in ('pickup_photo','delivery_photo') and p.participant_role = 'carrier')
+        or (new.evidence_type = 'receipt_photo' and p.participant_role = 'buyer')
+      )
+  ) into allowed;
+
+  if not allowed then
+    raise exception 'EVIDENCE_ROLE_NOT_ALLOWED' using errcode = '42501';
+  end if;
+  return new;
+end;
+$function$;
+
 -- Trust is a shared-operation capability, so a verified profile cannot
 -- outlive the organization's active lifecycle state.
 create or replace function private.organization_has_trust_level(
