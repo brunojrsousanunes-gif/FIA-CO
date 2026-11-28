@@ -89,6 +89,8 @@ const activeOrganizationAccess = fs.readFileSync(
 assert.match(activeOrganizationAccess, /create or replace function private\.can_access_operation[\s\S]*?org\.status = 'active'/i);
 assert.match(activeOrganizationAccess, /create or replace function private\.can_manage_operation[\s\S]*?org\.status = 'active'/i);
 assert.match(activeOrganizationAccess, /create or replace function private\.has_operation_role[\s\S]*?org\.status = 'active'/i);
+assert.match(activeOrganizationAccess, /op\.status = 'accepted'[\s\S]*?op\.accepted_by = \(select auth\.uid\(\)\)[\s\S]*?organization_has_trust_level/i,
+  'the organization lifecycle guard must preserve accepted-account and shared-trust gates');
 assert.match(activeOrganizationAccess, /create or replace function private\.is_org_finance_manager[\s\S]*?org\.status = 'active'/i);
 assert.match(activeOrganizationAccess, /create or replace function public\.accept_operation_invitation[\s\S]*?org\.status = 'active'/i);
 
