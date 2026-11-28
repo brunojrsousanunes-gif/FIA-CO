@@ -230,3 +230,11 @@ W-019 sigue EN CURSO. Siguiente paso: especificar y corregir la separación de m
 - El trigger de evidencia valida las fotos por rol/organización activa; el tipo genérico `document` conserva la inserción compartida de metadatos bajo acceso al expediente. Esto no demuestra que exista un objeto almacenado ni que su ruta esté protegida por Storage.
 - Dictamen: Storage físico **NO IMPLEMENTADO / NO VERIFICABLE EN REMOTO**. No crear buckets ni políticas ni reactivar Supabase como parte de esta revisión.
 - Antes de habilitar cargas reales: definir bucket privado, políticas de lectura/escritura/borrado por organización y expediente, vinculación servidor del path a la evidencia y pruebas de acceso cruzado, URL firmada y revocación.
+
+
+### W-019 — estado real de la capa de notificaciones — 28-11-2026
+
+- COMPROBADO: triggers SQL generan filas en `operation_notifications` para eventos operativos (confirmaciones, aceptación, incidencias y selección de logística).
+- COMPROBADO: los dos módulos del Centro de Operaciones revisados no consultan esa tabla ni presentan una bandeja de avisos.
+- COMPROBADO: hay permiso de columna para actualizar `read_at`, pero no se ha localizado una policy RLS de UPDATE para notificaciones; por tanto, no afirmar que el marcado de lectura esté operativo.
+- ESTADO: generación backend existente; consumo visual y ciclo de lectura pendientes. No ampliar permisos ni crear UI sin especificación funcional. La política de lectura por organización activa sí queda endurecida y probada en CI #854.
