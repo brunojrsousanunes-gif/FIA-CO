@@ -99,8 +99,8 @@ assert.ok(publicClient.includes('supabase.signInWithPassword'));
 assert.ok(publicClient.includes('supabase.signOut'));
 assert.ok(!publicClient.includes('fetch('),'el centro público debe usar el adaptador común, no otro cliente REST/Auth directo');
 assert.ok(publicHtml.includes('<script type="module" src="js/operation-center.js?v=shared-auth-v2"></script>'));
-assert.ok(publicAllowlist.split(/\\r?\\n/).includes('js/supabase-browser-client.js'));
-assert.ok(publicAllowlist.split(/\\r?\\n/).includes('js/supabase-public-config.js'));
+assert.ok(publicAllowlist.includes('js/supabase-browser-client.js'));
+assert.ok(publicAllowlist.includes('js/supabase-public-config.js'));
 assert.ok(privateClient.includes('supabase-browser-client.js?v=shared-auth-v2'));
 assert.ok(html.includes('operation-center-private.js?v=pilot-security-v7'));
 
