@@ -338,3 +338,12 @@ Se incorporó una prueba de concurrencia multi-sesión: dos aceptaciones simult�
 **Aceptación:** una identidad miembro de dos empresas, con una de ellas suspendida, no puede leer la notificación de la empresa suspendida y sí puede leer la de su empresa activa. La prueba se ejecuta en el flujo SQL de tres empresas.
 
 **Verificación:** CI #854, run `46099542759`, commit `7b4418baa9086821af722bd9912f2d613b987e52`, success en PostgreSQL 16 y 17.6. Esto valida el esquema y la política en PostgreSQL efímero; no acredita el proyecto Supabase remoto ni Auth/GoTrue real.
+
+
+### Ampliación SDD — frontera entre metadatos de evidencia y Storage físico — 28-11-2026
+
+**Estado comprobado:** `operation_evidence` almacena metadatos de evidencia. El cliente no puede leer `storage_path`; el trigger valida fotografías por organización y rol. El tipo genérico `document` conserva el flujo de metadatos compartidos sujeto a RLS y acceso al expediente. Los módulos frontend revisados no contienen carga/descarga de archivos ni creación de URL firmadas. No se encontró configuración de bucket/policies `storage.objects` en los artefactos revisados.
+
+**Límite:** no existe evidencia suficiente para afirmar que los archivos físicos se estén almacenando o protegiendo en Supabase Storage. El proyecto remoto está INACTIVE y su configuración efectiva no es verificable.
+
+**Criterios previos a integrar Storage:** bucket privado; políticas separadas de lectura, escritura y borrado con autorización de organización/operación/rol; path generado y validado por servidor; límites de tipo/tamaño y escaneo si corresponde; expiración y revocación de URLs firmadas; pruebas negativas de acceso entre empresas, operación suspendida, invitación revocada y sesión revocada. No crear buckets ni activar servicios en esta fase.
