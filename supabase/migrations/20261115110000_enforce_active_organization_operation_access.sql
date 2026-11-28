@@ -337,6 +337,20 @@ begin
     return participant;
   end if;
 
+  -- One human account may represent only one company role in the same
+  -- three-party operation. The operation row is already locked above, so
+  -- concurrent attempts to accept different roles serialize here.
+  if exists (
+    select 1
+    from public.operation_participants other_role
+    where other_role.operation_id = target_operation
+      and other_role.status = 'accepted'
+      and other_role.accepted_by = caller
+      and other_role.participant_role <> target_role
+  ) then
+    raise exception 'IDENTITY_ALREADY_BOUND_TO_ANOTHER_ROLE' using errcode='42501';
+  end if;
+
   if participant.status <> 'invited' then
     raise exception 'INVITATION_NOT_PENDING' using errcode='22023';
   end if;
