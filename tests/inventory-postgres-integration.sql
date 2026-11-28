@@ -414,7 +414,28 @@ begin
  exception when insufficient_privilege then
   null;
  end;
-end $$;
+
+ -- SECURITY DEFINER inventory RPCs must enforce the target company's manager
+ -- role themselves; a manager of another organization cannot bypass table RLS.
+ begin
+  perform public.record_inventory_movement(
+   '40000000-0000-0000-0000-000000000001','in',1,'Intento cruzado de movimiento',
+   '50000000-0000-0000-0000-000000000099',null);
+  raise exception 'CROSS_ORG_INVENTORY_MOVEMENT_WAS_ALLOWED';
+ exception when insufficient_privilege then
+  if sqlerrm <> 'INVENTORY_FORBIDDEN' then raise; end if;
+ end;
+
+ begin
+  perform public.reserve_inventory_item(
+   '40000000-0000-0000-0000-000000000001',
+   '30000000-0000-0000-0000-000000000001',1,
+   '50000000-0000-0000-0000-000000000098');
+  raise exception 'CROSS_ORG_INVENTORY_RESERVATION_WAS_ALLOWED';
+ exception when insufficient_privilege then
+  if sqlerrm <> 'INVENTORY_FORBIDDEN' then raise; end if;
+ end;
+end $;
 reset role;
 
 set request.jwt.claim.sub = '10000000-0000-0000-0000-000000000001';
