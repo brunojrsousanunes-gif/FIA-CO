@@ -316,3 +316,12 @@ La tarea W-019 sigue EN CURSO. No se ha fusionado ninguna PR, modificado main, d
 - La rama W-019 queda 88 commits ahead y 0 behind de main en este corte. PR #195 abierta en borrador, sin merge. main intacta.
 - Supabase FIA-CO continúa INACTIVE; no se reactivó, no se aplicó SQL ni se escribieron datos remotos. No hay despliegue.
 - Pendientes: decisión funcional sobre inventario de empresas suspendidas; Storage real; Auth/GoTrue runtime; revisión independiente. Dictamen para datos reales: UNRESOLVED.
+
+
+### Revisión de Storage — 28-11-2026
+
+- Los dos módulos JavaScript de Centro de Operaciones y la página privada revisados no contienen flujo de subida/descarga de archivos ni generación de URL firmada.
+- La tabla `operation_evidence` registra metadatos; el acceso cliente a `storage_path` está restringido y el trigger valida fotografías por rol. La ruta genérica `document` permite metadatos compartidos bajo RLS, pero no equivale a almacenar un fichero.
+- No se ha localizado configuración de bucket ni políticas `storage.objects` en los artefactos revisados. Supabase remoto sigue INACTIVE, por lo que la configuración efectiva de Storage no es verificable.
+- Estado: Storage físico **NO IMPLEMENTADO / NO VERIFICABLE EN REMOTO**. No se han creado buckets, políticas, objetos ni URLs firmadas.
+- Gate previo a piloto: bucket privado, políticas por organización/operación/rol, path asignado y validado en servidor, y pruebas negativas de lectura/escritura cruzada y revocación.
