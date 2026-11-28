@@ -283,3 +283,29 @@ Estado W-019: EN CURSO. Integración aislada y CI conjunto verificados; falta re
 
 - CI #820 (run `46090817810`) pasó en PostgreSQL 16 y 17.6 sobre HEAD `35a495b1ab9a4ef31e7e01ffcfc5e44f8c03831c`.
 - Incluye sintaxis JS, contrato Pages, batería automatizada y cadena completa de migraciones/pruebas SQL. La prueba temporal del generador confirma el rechazo de JWT `service_role`.
+## 13. Revisión adversarial adicional: estado de organización — 28-11-2026
+
+### Hallazgo
+
+El estado de organización tiene valores `active`, `suspended` y `closed`. La creación de operaciones y algunas rutas (por ejemplo, envío de ofertas logísticas) ya exigían `active`, pero las funciones centrales de lectura/gestión y la aceptación de invitaciones se apoyaban en membresía activa sin comprobar siempre el estado de la organización.
+
+### Corrección
+
+Nueva migración aditiva `20261115110000_enforce_active_organization_operation_access.sql`:
+- `can_access_operation`: solo concede acceso por titularidad o participación si la organización correspondiente está activa.
+- `can_manage_operation`: requiere organización titular activa y membresía activa.
+- `has_operation_role`: exige organización activa, membresía activa, rol aceptado por la misma identidad (`accepted_by`) y L3 compartido; se conserva como helper interno sin EXECUTE para roles cliente.
+- `is_org_finance_manager`: requiere organización activa además de membresía/rol financiero.
+- `accept_operation_invitation`: comprueba organización activa y membresía antes y después de bloquear operación/participante.
+
+### Criterios de prueba y resultado
+
+- Organización compradora suspendida: no puede leer operación ni aceptar invitación.
+- Organización titular suspendida: no puede gestionar la operación ni consultar su resumen financiero.
+- El escenario restituye el estado original de la membresía de prueba, sin dejar efectos entre pruebas.
+- La batería de contratos valida que el helper conserva accepted_by y L3.
+- CI #829, HEAD `aabd80e33d121cca290087e931230758a2579db7`: success en PostgreSQL 16 y 17.6.
+
+### Límites
+
+La prueba demuestra comportamiento de PostgreSQL efímero y contratos del repositorio. No demuestra el comportamiento de Supabase Auth/GoTrue real ni del proyecto remoto, que continúa INACTIVE. No equivale a pentest ni auditoría externa.
