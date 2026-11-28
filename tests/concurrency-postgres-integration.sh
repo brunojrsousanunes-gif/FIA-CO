@@ -126,25 +126,25 @@ echo "CONCURRENT INVENTORY RESERVATION + MEMBERSHIP REVOCATION RACE: PASS"
 psql_admin <<'SQL'
 update public.organization_members
 set status='active'
-where organization_id='20000000-0000-0000-0000-000000000001'
-  and user_id='10000000-0000-0000-0000-000000000001';
+where organization_id='72000000-0000-0000-0000-000000000001'
+  and user_id='71000000-0000-0000-0000-000000000001';
 
 insert into public.operations
   (id,reference,title,status,created_by,owner_organization_id)
 values
-  ('30000000-0000-0000-0000-000000000007',
+  ('73000000-0000-0000-0000-000000000007',
    'FIA-CONCURRENT-ROLE-001',
    'Concurrent role acceptance test',
    'draft',
-   '10000000-0000-0000-0000-000000000001',
-   '20000000-0000-0000-0000-000000000001');
+   '71000000-0000-0000-0000-000000000001',
+   '72000000-0000-0000-0000-000000000001');
 
 insert into public.operation_participants
   (operation_id,organization_id,participant_role,status,invited_by)
 values
-  ('30000000-0000-0000-0000-000000000007','20000000-0000-0000-0000-000000000001','seller','invited','10000000-0000-0000-0000-000000000001'),
-  ('30000000-0000-0000-0000-000000000007','20000000-0000-0000-0000-000000000002','buyer','invited','10000000-0000-0000-0000-000000000001'),
-  ('30000000-0000-0000-0000-000000000007','20000000-0000-0000-0000-000000000003','carrier','invited','10000000-0000-0000-0000-000000000001');
+  ('73000000-0000-0000-0000-000000000007','72000000-0000-0000-0000-000000000001','seller','invited','71000000-0000-0000-0000-000000000001'),
+  ('73000000-0000-0000-0000-000000000007','72000000-0000-0000-0000-000000000002','buyer','invited','71000000-0000-0000-0000-000000000001'),
+  ('73000000-0000-0000-0000-000000000007','72000000-0000-0000-0000-000000000003','carrier','invited','71000000-0000-0000-0000-000000000001');
 SQL
 
 ready_file="$tmp_dir/accept-operation-lock-ready"
@@ -152,7 +152,7 @@ ready_file="$tmp_dir/accept-operation-lock-ready"
   psql -X -v ON_ERROR_STOP=1 -h "$PGHOST" -p "$PGPORT" -U "$PGUSER" -d "$PGDATABASE" >"$tmp_dir/accept-operation-holder.log" 2>&1 <<SQL
 begin;
 select id from public.operations
-where id='30000000-0000-0000-0000-000000000007'
+where id='73000000-0000-0000-0000-000000000007'
 for update;
 \! touch "$ready_file"
 select pg_sleep(6);
@@ -166,17 +166,17 @@ for _ in $(seq 1 100); do [[ -f "$ready_file" ]] && break; sleep 0.05; done
 set +e
 PGAPPNAME=fia-accept-seller psql -X -v ON_ERROR_STOP=1 -h "$PGHOST" -p "$PGPORT" -U "$PGUSER" -d "$PGDATABASE" >"$tmp_dir/accept-seller.log" 2>&1 <<'SQL' &
 set role authenticated;
-set request.jwt.claim.sub = '10000000-0000-0000-0000-000000000001';
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000001';
 select public.accept_operation_invitation(
- '30000000-0000-0000-0000-000000000007','seller',
+ '73000000-0000-0000-0000-000000000007','seller',
  '50000000-0000-0000-0000-000000000129');
 SQL
 accept_seller_pid=$!
 PGAPPNAME=fia-accept-buyer psql -X -v ON_ERROR_STOP=1 -h "$PGHOST" -p "$PGPORT" -U "$PGUSER" -d "$PGDATABASE" >"$tmp_dir/accept-buyer.log" 2>&1 <<'SQL' &
 set role authenticated;
-set request.jwt.claim.sub = '10000000-0000-0000-0000-000000000001';
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000001';
 select public.accept_operation_invitation(
- '30000000-0000-0000-0000-000000000007','buyer',
+ '73000000-0000-0000-0000-000000000007','buyer',
  '50000000-0000-0000-0000-000000000130');
 SQL
 accept_buyer_pid=$!
@@ -212,8 +212,8 @@ fi
 if [[ "$accept_buyer_status" -ne 0 ]] && ! grep -q "IDENTITY_ALREADY_BOUND_TO_ANOTHER_ROLE" "$tmp_dir/accept-buyer.log"; then
   echo "FAIL: buyer acceptance failed for an unexpected reason"; cat "$tmp_dir/accept-buyer.log"; exit 1
 fi
-psql_admin -Atc "select case when count(*)=1 and count(*) filter (where accepted_by='10000000-0000-0000-0000-000000000001')=1 then 'PASS' else 'FAIL' end from public.operation_participants where operation_id='30000000-0000-0000-0000-000000000007' and status='accepted'" | grep -qx PASS
+psql_admin -Atc "select case when count(*)=1 and count(*) filter (where accepted_by='71000000-0000-0000-0000-000000000001')=1 then 'PASS' else 'FAIL' end from public.operation_participants where operation_id='73000000-0000-0000-0000-000000000007' and status='accepted'" | grep -qx PASS
 
-psql_admin -c "update public.organization_members set status='suspended' where organization_id='20000000-0000-0000-0000-000000000001' and user_id='10000000-0000-0000-0000-000000000001'"
+psql_admin -c "update public.organization_members set status='suspended' where organization_id='72000000-0000-0000-0000-000000000001' and user_id='71000000-0000-0000-0000-000000000001'"
 echo "CONCURRENT DISTINCT ROLE ACCEPTANCE RACE: PASS"
 
