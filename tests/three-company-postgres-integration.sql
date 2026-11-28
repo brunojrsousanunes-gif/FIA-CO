@@ -1148,6 +1148,14 @@ select 'COMPANY VERIFICATION DATA MINIMIZATION: PASS' as privacy_result;
 -- Suspended organizations must lose operation access even while a user's
 -- organization_members row remains active. This covers read, invitation
 -- acceptance, role checks and owner-only financial management.
+-- The preceding L3 revocation scenario deliberately suspended this CEO's
+-- membership. Reactivate it only for this isolated organization-lifecycle
+-- scenario, then restore the original suspended fixture state afterwards.
+update public.organization_members
+set status='active'
+where organization_id='72000000-0000-0000-0000-000000000001'
+  and user_id='71000000-0000-0000-0000-000000000001';
+
 insert into public.operations
   (id,reference,title,status,created_by,owner_organization_id)
 values
@@ -1224,6 +1232,11 @@ reset role;
 update public.organizations
 set status='active'
 where id='72000000-0000-0000-0000-000000000001';
+
+update public.organization_members
+set status='suspended'
+where organization_id='72000000-0000-0000-0000-000000000001'
+  and user_id='71000000-0000-0000-0000-000000000001';
 
 select 'SUSPENDED ORGANIZATION ACCESS REVOCATION: PASS' as organization_status_result;
 
