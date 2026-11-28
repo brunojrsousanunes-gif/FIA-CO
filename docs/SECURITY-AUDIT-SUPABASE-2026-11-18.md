@@ -295,3 +295,12 @@ Estos dos hallazgos de interfaz/adaptadores se añaden a los gates de W-019. No 
 - CI #820, run `46090817810`, commit `35a495b1ab9a4ef31e7e01ffcfc5e44f8c03831c`: **success** en PostgreSQL 16 y 17.6.
 - La batería automatizada y la cadena completa de migraciones/pruebas SQL pasaron en ambos motores; incluye el test aislado del generador que rechaza JWT `service_role` y acepta JWT `anon` sin tocar la configuración real.
 - Se mantiene el límite: esto no es una prueba de Auth/GoTrue real ni una revisión independiente.
+
+
+### Revisión adversarial — destinatario de notificaciones y organización suspendida — 28-11-2026
+
+- **Hallazgo MEDIO:** `notifications_recipient_select` exigía acceso al expediente y `private.is_org_member(recipient_organization_id)`. El helper solo comprueba que la fila de membresía esté activa; no comprueba `organizations.status`. Una identidad con membresía activa en dos empresas podía conservar acceso al expediente por la empresa activa y leer también notificaciones dirigidas a la empresa suspendida.
+- **Corrección preparada en rama W-019:** la política ahora exige que la organización destinataria esté activa y que la membresía del usuario en ella siga activa. Las notificaciones generales con `recipient_organization_id IS NULL` mantienen el acceso de participantes autorizado por `can_access_operation`.
+- **Prueba:** con una identidad multiempresa y una organización suspendida, la notificación dirigida a esa organización queda invisible; la notificación dirigida a la otra organización activa sigue visible.
+- **CI #854**, run `46099542759`, commit `7b4418baa9086821af722bd9912f2d613b987e52`: **success** en PostgreSQL 16 y 17.6, incluyendo la cadena completa de migraciones y la prueba SQL.
+- **Límite:** corrección no desplegada ni aplicada al proyecto remoto, que sigue INACTIVE. Esta revisión es interna y estática más pruebas de integración efímeras; no es auditoría independiente ni pentest.
