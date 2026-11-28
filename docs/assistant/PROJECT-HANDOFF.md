@@ -199,3 +199,7 @@ Siguiente revisión: invitaciones revocadas, membresías múltiples, inventario 
 ### Continuación verificada — 28-11-2026
 
 La comprobación del ciclo de vida se amplió a `private.organization_has_trust_level`, porque las confirmaciones y la confianza compartida dependen de ese helper. Se preservó la lógica de autorización L3 y revocación; una empresa suspendida no puede mantener capacidad de confirmación por el mero hecho de conservar una membresía activa. Pruebas adicionales cubren confirmación activa/L3, suspensión posterior e invitación revocada. CI #839 pasó en PostgreSQL 16 y 17.6. Supabase remoto sigue INACTIVE, sin SQL aplicado ni Auth real; PR #195 sigue en borrador y sin merge.
+
+### Continuación verificada — evidencia y pendientes — 28-11-2026
+
+La carga de evidencia fotográfica por rol ahora requiere que la organización de ese rol esté activa. Se probó que una cuenta con acceso al expediente por otra empresa activa no puede cargar una foto en nombre de la empresa suspendida. CI #843 pasó en PostgreSQL 16 y 17.6. Quedan sin modificar dos asuntos que requieren definición/verificación: permisos de inventario para empresas suspendidas y políticas Storage reales (no encontradas en las migraciones revisadas; remoto INACTIVE).

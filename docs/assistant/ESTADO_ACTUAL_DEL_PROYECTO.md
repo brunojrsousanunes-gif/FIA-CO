@@ -277,3 +277,13 @@ La tarea W-019 sigue EN CURSO. No se ha fusionado ninguna PR, modificado main, d
 - CI #839, run `46094523062`, HEAD `bc4432d5f8f78f7ada291ca2a01014285ff2426a`: success en PostgreSQL 16 y 17.6; batería JS, contrato Pages, migraciones completas y pruebas SQL.
 - CI #833–#838 fallaron durante el desarrollo; se inspeccionaron los logs. Se detectaron y corrigieron una regresión del gate L3 de revocación, un fixture de trust que necesitaba reautorización por gestor de zona y un bloque de aserciones estáticas mal insertado. No se presentan esos runs como éxitos.
 - Supabase remoto sigue INACTIVE y sin modificaciones. PR #195 permanece draft y sin merge. No hay despliegue ni prueba Auth/GoTrue real.
+
+### Ampliación verificada — evidencia por rol — 28-11-2026
+
+- Hallazgo: el trigger `private.validate_evidence_role` comprobaba rol de participante y membresía activa, pero no el estado de la organización. Una cuenta miembro de dos empresas podía conservar acceso al expediente por la empresa activa e intentar cargar evidencia fotográfica como representante de la empresa suspendida.
+- La migración `20261115110000_enforce_active_organization_operation_access.sql` reemplaza el trigger para exigir que la organización del rol de evidencia esté activa. El tipo genérico `document` conserva su flujo compartido; sigue sujeto a RLS y acceso al expediente.
+- Prueba positiva: fotografía seller permitida con empresa activa. Prueba negativa: el mismo usuario mantiene acceso al expediente por su membresía buyer activa, pero no puede cargar fotografía del rol seller al suspender la empresa seller.
+- CI #843, run `46094844880`, HEAD `eb26d89b6b020cd6abf3af6b85fde0e529faaddb`: success en PostgreSQL 16 y 17.6; batería JS, contrato Pages, migraciones completas, inventario y pruebas adversariales.
+- PENDIENTE de decisión funcional: `private.is_inventory_manager` y la lectura de inventario se basan en membresía/rol, no en estado de organización. No se han cambiado porque la documentación no determina si una empresa suspendida debe conservar lectura o ajustes de inventario. Debe definirse antes de imponer un bloqueo.
+- PENDIENTE técnico: en las migraciones revisadas no aparece configuración de buckets/policies `storage.objects`; la carga física de archivos y sus políticas no son verificables en el proyecto remoto INACTIVE. La tabla de metadatos de evidencia sí tiene RLS y control de rol.
+- Supabase remoto sigue INACTIVE y sin modificaciones. PR #195 permanece draft y sin merge.

@@ -186,3 +186,12 @@ W-019 sigue EN CURSO. Siguiente paso: especificar y corregir la separación de m
 - CI #839 / run `46094523062`: success en PostgreSQL 16 y 17.6, cadena completa y pruebas SQL.
 - CI #833–#838 fueron fallos intermedios investigados en logs y corregidos; no se cuentan como éxitos.
 - Supabase remoto permanece INACTIVE; PR #195 sigue draft, sin merge. W-019 continúa abierto.
+
+### W-019 — evidencia por rol y pendientes de ciclo de vida — 28-11-2026
+
+- La validación `private.validate_evidence_role` ahora exige organización activa para fotos de seller/carrier/buyer. El tipo `document` mantiene el flujo compartido, protegido por RLS y acceso al expediente.
+- Prueba adversarial: usuario multiempresa accede al expediente por su empresa activa, pero no puede cargar evidencia como la empresa suspendida. Prueba positiva de carga con empresa activa incluida.
+- CI #843 / run `46094844880`: success en PostgreSQL 16 y 17.6.
+- PENDIENTE: definir si una empresa suspendida conserva lectura/gestión de inventario. `is_inventory_manager` y lectura por membresía no aplican hoy el estado de organización; no se modifican sin una regla funcional expresa.
+- PENDIENTE: no se encontró configuración de buckets/policies Storage en las migraciones revisadas; carga física y acceso a objetos requieren comprobación separada en entorno activo.
+- Sin cambios en main ni Supabase remoto; PR #195 draft. W-019 sigue abierto.

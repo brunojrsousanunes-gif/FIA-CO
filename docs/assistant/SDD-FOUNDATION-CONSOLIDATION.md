@@ -313,3 +313,9 @@ La prueba demuestra comportamiento de PostgreSQL efímero y contratos del reposi
 ### Ampliación — gate central de confianza compartida — 28-11-2026
 
 La revisión detectó que el helper `private.organization_has_trust_level` también alimenta la autorización de confirmaciones y los gates de confianza compartida. La migración nueva incorpora ahí el estado activo de la organización, manteniendo íntegra la comprobación de la última autorización L3, la vigencia de la autoridad y el orden de eventos de revocación. Se prueba el camino positivo con empresa activa/L3 vigente y el negativo tras suspender la empresa. Se añade asimismo la denegación de lectura y aceptación de invitaciones revocadas. CI #839 (PostgreSQL 16 y 17.6) pasó. Los fallos intermedios #833–#838 se investigaron y corrigieron; no son resultados positivos. Supabase remoto sigue INACTIVE.
+
+### Ampliación — evidencia por rol y límites de inventario/Storage — 28-11-2026
+
+El trigger `private.validate_evidence_role` incorpora el estado activo de la organización específica del rol, evitando que un usuario con membresía en otra empresa activa use ese acceso al expediente para cargar fotos como empresa suspendida. El tipo genérico `document` conserva el comportamiento compartido bajo RLS. CI #843 pasó en PostgreSQL 16 y 17.6.
+
+Queda PENDIENTE una decisión funcional: si una empresa suspendida mantiene lectura de inventario o puede registrar movimientos. El helper actual de inventario valida membresía/rol, no el estado de organización; no se altera hasta que esa regla esté definida. También queda pendiente verificar Storage real: no se encontró configuración de buckets/policies `storage.objects` en las migraciones revisadas y Supabase remoto continúa INACTIVE.
