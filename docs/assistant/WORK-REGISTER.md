@@ -119,3 +119,13 @@ Siguiente paso: revisión de seguridad independiente del diff integrado; despué
 - Supabase remoto continúa INACTIVE; no se han realizado cambios remotos.
 
 W-019 sigue EN CURSO. Siguiente paso: especificar y corregir la separación de modos de la página pública en la rama aislada, revisar si el cliente común puede reutilizarse sin regresiones, y mantener auditoría independiente/entorno Auth como gates. No merge ni despliegue.
+
+
+### W-019 — corrección de frontera visual y CI #803 (28-11-2026)
+
+- Commit verificado: `55933452c3ea210aabc1aece3c8b78d1d710fdde`.
+- `frontend/operation-center.html` distingue ahora la demo local del backend real, identifica la escritura persistente y prohíbe expresamente introducir datos empresariales reales antes de habilitar el piloto.
+- `tests/pages-public-private-boundary.test.mjs` comprueba la presencia de las advertencias.
+- CI #803, run `46089244801`: success en PostgreSQL 16 y 17.6; ambos jobs y todos los pasos completados.
+- No se alteró lógica de negocio, permisos, RLS, migraciones ni Supabase remoto.
+- Sigue pendiente evaluar una capa Auth/REST común entre superficies, revisión de seguridad independiente y prueba runtime Auth en entorno aislado.

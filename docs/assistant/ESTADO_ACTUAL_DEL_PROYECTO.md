@@ -211,3 +211,12 @@ La tarea W-019 sigue EN CURSO. No se ha fusionado ninguna PR, modificado main, d
 - Supabase FIA-CO continúa INACTIVE. Auth runtime, historial remoto y controles efectivos del proyecto no son verificables.
 
 **Estado:** W-019 EN CURSO; CI e integración aislada verificadas; auditoría externa y validación runtime pendientes. Dictamen UNRESOLVED para datos reales. Sin merge, despliegue, cambios en main ni escrituras remotas.
+
+
+## 14. Corrección de claridad del Centro de Operaciones — 28-11-2026
+
+- En `frontend/operation-center.html` se corrigió la etiqueta general que podía hacer parecer sintético el panel autenticado real. Ahora se distinguen demo local y backend real, y se advierte en el panel y junto al botón que la creación de borrador persiste en Supabase.
+- El contrato Pages comprueba esos textos para evitar regresiones.
+- CI #803, run `46089244801`, validó el commit `55933452c3ea210aabc1aece3c8b78d1d710fdde` con success en PostgreSQL 16 y 17.6.
+- La corrección no desactiva técnicamente escrituras reales ni sustituye los gates de piloto. Supabase sigue INACTIVE; no se ha modificado.
+- W-019 sigue EN CURSO y el dictamen continúa UNRESOLVED para datos reales.

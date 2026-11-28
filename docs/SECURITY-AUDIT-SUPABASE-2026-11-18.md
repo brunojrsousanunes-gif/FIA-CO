@@ -256,3 +256,10 @@ La protección integrada contra contraseñas filtradas permanece desactivada por
 - **COMPROBADO — frontera Pages:** el test `pages-public-private-boundary.test.mjs` exige que `operation-center-private.html` y sus recursos no entren en el artefacto público; el centro privado de pruebas no está en la allowlist pública. La página pública `operation-center.html` sí forma parte del artefacto.
 
 Estos dos hallazgos de interfaz/adaptadores se añaden a los gates de W-019. No cambian el dictamen **UNRESOLVED para datos reales** ni autorizan la activación del proyecto remoto.
+
+
+### Verificación de la corrección de interfaz — 28-11-2026
+
+- Se modificó únicamente el texto de `frontend/operation-center.html`: la cabecera ahora identifica `DEMO LOCAL · BACKEND REAL SEPARADO`; el panel explica que consulta datos reales protegidos por RLS; el formulario y su botón identifican expresamente la escritura persistente en Supabase y mantienen la advertencia de no usar datos empresariales reales antes de habilitar el piloto.
+- Se amplió `tests/pages-public-private-boundary.test.mjs` para exigir esos avisos. CI #803, run `46089244801`, commit `55933452c3ea210aabc1aece3c8b78d1d710fdde`: success en PostgreSQL 16 y 17.6; ambos jobs completaron la batería, Pages contract y migraciones.
+- Alcance: corrección de comunicación/prevención de error. No añade una barrera técnica server-side ni demuestra que el backend real esté disponible. Supabase permanece INACTIVE y el dictamen para datos reales sigue UNRESOLVED.

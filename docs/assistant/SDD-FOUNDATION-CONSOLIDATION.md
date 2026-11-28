@@ -231,3 +231,11 @@ Estado W-019: EN CURSO. Integración aislada y CI conjunto verificados; falta re
 - Supabase remoto: INACTIVE; Auth runtime e historial de migraciones no verificables.
 - Dictamen: **UNRESOLVED para datos reales**. No merge, despliegue, reactivación remota ni uso empresarial real.
 - Siguiente trabajo: resolver la ambigüedad de modos de la página pública y evaluar el adaptador común; después preparar pruebas adversariales independientes y entorno aislado.
+
+
+## 16. Corrección de claridad de entorno — 28-11-2026
+
+- Se aclaró la página pública `operation-center.html` para diferenciar la simulación local del panel autenticado real. La consulta se identifica como datos reales protegidos por RLS; el formulario y botón indican que crean un borrador persistente en Supabase; se advierte que no se deben introducir datos empresariales reales antes de la habilitación expresa del piloto.
+- Se añadieron aserciones al contrato Pages para evitar que esos avisos desaparezcan en cambios posteriores.
+- CI #803 (run `46089244801`) pasó en PostgreSQL 16 y 17.6 sobre HEAD `55933452c3ea210aabc1aece3c8b78d1d710fdde`.
+- La corrección es informativa, no un bloqueo técnico de escrituras. La habilitación real debe seguir dependiendo de los gates server-side y de autorización de piloto; no se ha creado una bandera ni se ha cambiado SQL.

@@ -144,3 +144,12 @@ Este bloque conserva el contexto previo para evitar pérdida de información. Su
 - La auditoría interna ampliada está en `docs/SECURITY-AUDIT-SUPABASE-2026-11-18.md`; no equivale a auditoría independiente.
 - Supabase sigue INACTIVE. No reactivar ni modificar remoto, no aplicar migraciones, no crear cuentas ni usar datos reales.
 - Siguiente paso: corregir en rama aislada la ambigüedad de la página pública y evaluar el cliente común; repetir CI. Mantener PR #195 en borrador, sin merge. Revisión independiente y prueba runtime Auth siguen siendo gates.
+
+
+## Continuación posterior a CI #803 — 28-11-2026
+
+- HEAD de trabajo validado: `55933452c3ea210aabc1aece3c8b78d1d710fdde`.
+- CI #803: success en PostgreSQL 16 y 17.6. https://github.com/brunojrsousanunes-gif/FIA-CO/actions/runs/46089244801
+- La página pública distingue la demo local del panel Supabase real; el formulario y el botón advierten de la escritura persistente y del bloqueo de uso de datos empresariales reales antes del piloto. El test Pages exige los avisos.
+- Esta es una barrera informativa, no técnica. No se modificaron RLS/RPC ni se desactivaron escrituras; no utilizar el backend real hasta completar gates y autorización.
+- Próximo trabajo: evaluar cliente Auth/REST común, mantener los límites de datos, conseguir revisión independiente y preparar entorno Auth aislado. Supabase sigue INACTIVE; no reactivar ni modificar remoto.
