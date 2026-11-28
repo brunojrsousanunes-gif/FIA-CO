@@ -76,17 +76,21 @@ try{
 const privateClient=fs.readFileSync('frontend/js/operation-center-private.js','utf8');
 const html=fs.readFileSync('frontend/operation-center-private.html','utf8');
 const build=fs.readFileSync('scripts/render-supabase-public-config.mjs','utf8');
+const publicConfig=fs.readFileSync('frontend/js/supabase-public-config.js','utf8');
+
 assert.match(privateClient,/createSupabaseBrowserClient/);
 assert.match(privateClient,/supabase\.signInWithPassword/);
 assert.match(privateClient,/supabase\.signUp/);
 assert.match(privateClient,/supabase\.signOut/);
 assert.match(privateClient,/async function logout\(\)[\s\S]*?remoteRequest=hasSession\?supabase\.signOut\(\):null;[\s\S]*?clearSession\(\);[\s\S]*?await remoteRequest[\s\S]*?catch\{setMessage\(/);
 assert.match(privateClient,/ui\.logout\.addEventListener\('click',logout\)/);
-assert.doesNotMatch(privateClient,/fetch\(`\$\{SUPABASE_URL\}\/auth\/v1\/logout/);
+assert.ok(!privateClient.includes('fetch('),'el centro privado debe delegar Auth y REST al adaptador común');
 assert.ok(privateClient.includes('supabase-browser-client.js?v=shared-auth-v2'));
 assert.doesNotMatch(privateClient,/function headers\(/);
-assert.ok(html.includes('operation-center-private.js?v=pilot-security-v7'));
+assert.ok(html.includes('operation-center-private.js?v=pilot-security-v8'));
 assert.match(build,/SUPABASE_PUBLISHABLE_KEY/);
+assert.match(publicConfig,/SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_/);
+assert.doesNotMatch(publicConfig,/sb_secret_|service_role/i,'la configuración pública no puede contener claves secretas');
 assert.match(build,/secret\/service_role key must never be emitted/);
 
 
