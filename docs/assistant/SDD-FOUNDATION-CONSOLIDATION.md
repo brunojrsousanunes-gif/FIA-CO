@@ -368,3 +368,15 @@ La migración `20261114170000_bind_ceo_membership_to_l3_authority.sql` ya incluy
 ### Ampliación SDD — vista de stock y RLS de tenant
 
 La prueba de aislamiento multiempresa verifica también `public.inventory_stock` bajo `authenticated`: un miembro de otra empresa debe obtener cero filas. La vista está configurada con `security_invoker=true`, por lo que las políticas RLS de las tablas base se aplican al invocador. CI #873, run `46100500960`: success en PostgreSQL 16 y 17.6. Esta comprobación complementa las pruebas de lectura de tablas y denegación de RPC SECURITY DEFINER entre empresas.
+
+
+### Ampliación SDD — cierre de la matriz de escritura de inventario
+
+La matriz de autorización entre empresas cubre las tres RPC SECURITY DEFINER:
+- `record_inventory_movement`: deniega movimientos sobre artículos de otra organización.
+- `reserve_inventory_item`: deniega reservas sobre artículos de otra organización.
+- `release_inventory_reservation`: deniega liberar/cumplir una reserva de otra organización.
+
+Cada rechazo debe ser `INVENTORY_FORBIDDEN`. La prueba de liberación usa un fixture con ID estable y después lo libera con el propietario para mantener el estado de stock esperado. La vista `inventory_stock` también se comprueba sin filas para un manager de otra empresa. CI #879, run `46100697588`: success en PostgreSQL 16 y 17.6.
+
+Esto no decide ni altera el comportamiento de inventario para empresas suspendidas.
