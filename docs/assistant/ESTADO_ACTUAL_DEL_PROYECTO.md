@@ -220,3 +220,10 @@ La tarea W-019 sigue EN CURSO. No se ha fusionado ninguna PR, modificado main, d
 - CI #803, run `46089244801`, validó el commit `55933452c3ea210aabc1aece3c8b78d1d710fdde` con success en PostgreSQL 16 y 17.6.
 - La corrección no desactiva técnicamente escrituras reales ni sustituye los gates de piloto. Supabase sigue INACTIVE; no se ha modificado.
 - W-019 sigue EN CURSO y el dictamen continúa UNRESOLVED para datos reales.
+
+
+## 15. Trazabilidad de pruebas — 28-11-2026
+
+- CI #802 falló en sintaxis JS por un escape incorrecto en una regex añadida al test Pages. Se localizó el error en ambos jobs y se corrigió sustituyendo la regex por `String.includes`.
+- CI #803 pasó con el código corregido y CI #804 pasó con el checkpoint documental posterior, ambos en PostgreSQL 16 y 17.6.
+- El fallo #802 permanece registrado; no se considera prueba superada.

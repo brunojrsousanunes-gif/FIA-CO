@@ -239,3 +239,10 @@ Estado W-019: EN CURSO. Integración aislada y CI conjunto verificados; falta re
 - Se añadieron aserciones al contrato Pages para evitar que esos avisos desaparezcan en cambios posteriores.
 - CI #803 (run `46089244801`) pasó en PostgreSQL 16 y 17.6 sobre HEAD `55933452c3ea210aabc1aece3c8b78d1d710fdde`.
 - La corrección es informativa, no un bloqueo técnico de escrituras. La habilitación real debe seguir dependiendo de los gates server-side y de autorización de piloto; no se ha creado una bandera ni se ha cambiado SQL.
+
+
+### Trazabilidad de CI #802–#804 — 28-11-2026
+
+- #802 falló en sintaxis JavaScript en ambos motores por una regex mal escapada en el nuevo test Pages. La causa fue localizada en el log: `SyntaxError: Invalid regular expression flags`.
+- Se corrigió el test con aserciones de texto literal. #803 pasó sobre el código corregido en PostgreSQL 16 y 17.6; #804 pasó sobre el checkpoint documental posterior.
+- La prueba sigue verificando la presencia literal de la etiqueta, aviso de persistencia y bloqueo informativo; no se eliminó ni debilitó la aserción.

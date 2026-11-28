@@ -153,3 +153,10 @@ Este bloque conserva el contexto previo para evitar pérdida de información. Su
 - La página pública distingue la demo local del panel Supabase real; el formulario y el botón advierten de la escritura persistente y del bloqueo de uso de datos empresariales reales antes del piloto. El test Pages exige los avisos.
 - Esta es una barrera informativa, no técnica. No se modificaron RLS/RPC ni se desactivaron escrituras; no utilizar el backend real hasta completar gates y autorización.
 - Próximo trabajo: evaluar cliente Auth/REST común, mantener los límites de datos, conseguir revisión independiente y preparar entorno Auth aislado. Supabase sigue INACTIVE; no reactivar ni modificar remoto.
+
+
+### Nota de CI — 28-11-2026
+
+- #802 falló por una regex inválida en el nuevo test de interfaz; logs confirmaron `SyntaxError: Invalid regular expression flags` en ambos motores.
+- El test se corrigió mediante comparación literal. #803 pasó sobre código corregido y #804 sobre documentación posterior, PostgreSQL 16 y 17.6.
+- No tomar #802 como éxito ni omitir esta incidencia en futuras revisiones.

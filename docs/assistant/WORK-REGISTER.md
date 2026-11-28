@@ -129,3 +129,11 @@ W-019 sigue EN CURSO. Siguiente paso: especificar y corregir la separación de m
 - CI #803, run `46089244801`: success en PostgreSQL 16 y 17.6; ambos jobs y todos los pasos completados.
 - No se alteró lógica de negocio, permisos, RLS, migraciones ni Supabase remoto.
 - Sigue pendiente evaluar una capa Auth/REST común entre superficies, revisión de seguridad independiente y prueba runtime Auth en entorno aislado.
+
+
+### Incidencia y cierre de CI de documentación — 28-11-2026
+
+- CI #802 falló en ambos jobs por `SyntaxError: Invalid regular expression flags` en la nueva aserción del test Pages. Causa: escape incorrecto de la barra de cierre de una expresión regular.
+- Corrección: se reemplazó por `String.includes` literal. CI #803 pasó en PostgreSQL 16 y 17.6 con el código corregido.
+- CI #804 pasó en ambos motores para el checkpoint documental `975a43ec0f75ac7974092c99fcf58f59478c6516`.
+- No se ocultó ni se dio por válido el run #802; su fallo y corrección quedan trazados.

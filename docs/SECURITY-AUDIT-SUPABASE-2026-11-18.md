@@ -263,3 +263,10 @@ Estos dos hallazgos de interfaz/adaptadores se añaden a los gates de W-019. No 
 - Se modificó únicamente el texto de `frontend/operation-center.html`: la cabecera ahora identifica `DEMO LOCAL · BACKEND REAL SEPARADO`; el panel explica que consulta datos reales protegidos por RLS; el formulario y su botón identifican expresamente la escritura persistente en Supabase y mantienen la advertencia de no usar datos empresariales reales antes de habilitar el piloto.
 - Se amplió `tests/pages-public-private-boundary.test.mjs` para exigir esos avisos. CI #803, run `46089244801`, commit `55933452c3ea210aabc1aece3c8b78d1d710fdde`: success en PostgreSQL 16 y 17.6; ambos jobs completaron la batería, Pages contract y migraciones.
 - Alcance: corrección de comunicación/prevención de error. No añade una barrera técnica server-side ni demuestra que el backend real esté disponible. Supabase permanece INACTIVE y el dictamen para datos reales sigue UNRESOLVED.
+
+
+### Incidencia de CI y corrección — 28-11-2026
+
+- CI #802 falló en ambos jobs durante `Check JavaScript syntax`, por una expresión regular mal escapada introducida en `tests/pages-public-private-boundary.test.mjs` al añadir la aserción de cabecera. Los logs identifican `SyntaxError: Invalid regular expression flags` en la línea 13.
+- Se sustituyó esa expresión por una comprobación literal `String.includes`; no se cambió la aplicación ni se relajó el criterio del test. CI #803 pasó en PostgreSQL 16 y 17.6 sobre el código corregido.
+- CI #804 pasó en PostgreSQL 16 y 17.6 sobre el checkpoint documental posterior. La ejecución #802 fallida queda registrada como fallo real y corregido, no como éxito.
