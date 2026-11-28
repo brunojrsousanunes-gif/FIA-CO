@@ -164,3 +164,16 @@ W-019 sigue EN CURSO. Siguiente paso: especificar y corregir la separación de m
 - CI #820, run `46090817810`: success en PostgreSQL 16 y 17.6; batería completa y migraciones superadas.
 - Incluye prueba temporal del generador de configuración pública: JWT service_role rechazado antes de escritura; JWT anon aceptado.
 - Supabase remoto no se ha activado ni modificado.
+### W-019 — revisión adversarial de estado de organización — 28-11-2026
+
+- Estado: CORRECCIÓN IMPLEMENTADA EN RAMA AISLADA; CI VERDE.
+- Hallazgo: el estado de organización `suspended/closed` no se aplicaba uniformemente a acceso/gestión de operaciones, aceptación de invitaciones, roles operativos y lectura financiera.
+- Migración: `supabase/migrations/20261115110000_enforce_active_organization_operation_access.sql`.
+- Funciones corregidas: `private.can_access_operation`, `private.can_manage_operation`, `private.has_operation_role`, `private.is_org_finance_manager`, `public.accept_operation_invitation`.
+- Se conservaron los controles de rol aceptado, `accepted_by`, L3 y la revocación de EXECUTE del helper interno.
+- Pruebas: `tests/three-company-postgres-integration.sql` y `tests/company-inventory-mvp.test.mjs`.
+- CI #829 / run `46093843119`, commit `aabd80e33d121cca290087e931230758a2579db7`: success en PostgreSQL 16 y 17.6.
+- Fallos intermedios #822–#828 investigados y corregidos; no se contabilizan como éxitos.
+- Sin cambios en main, producción o Supabase remoto. PR #195 sigue draft y sin merge.
+- Riesgo residual: falta probar Auth/GoTrue real, estado remoto, storage, notificaciones, revocaciones runtime y auditoría independiente.
+- Próximo: seguir la matriz adversarial de acceso multiempresa; no abrir una nueva funcionalidad ni cerrar W-019 todavía.
