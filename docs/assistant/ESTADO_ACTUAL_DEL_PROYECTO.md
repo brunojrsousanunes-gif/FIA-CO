@@ -304,3 +304,15 @@ La tarea W-019 sigue EN CURSO. No se ha fusionado ninguna PR, modificado main, d
 - CI #852, run `46095599459`, HEAD `7a111c062b596dbf5adda19259d70d03c2c5b549`: success en PostgreSQL 16 y 17.6, incluyendo las tres carreras.
 - Fallos #849–#851 se investigaron: IDs de fixture incorrectos y creador sin membresía activa en la primera versión del ensayo; se corrigió para usar el fixture real de tres empresas y la identidad multiempresa autorizada.
 - Pendientes: concurrencia de cargas Storage reales, reglas de inventario para empresas suspendidas y pruebas Auth/GoTrue real. Supabase remoto sigue INACTIVE.
+
+
+### Continuación verificada — aislamiento de notificaciones — 28-11-2026
+
+- Se detectó una incoherencia en `notifications_recipient_select`: el acceso al expediente ya exigía organización activa, pero el filtro del destinatario solo comprobaba membresía activa mediante `private.is_org_member`.
+- En una identidad con varias membresías, esto podía mostrar notificaciones de una organización suspendida mientras el usuario conservase acceso al expediente por otra organización activa.
+- La migración `20261115110000_enforce_active_organization_operation_access.sql` reemplaza la política para exigir también `organizations.status='active'` en la organización destinataria. Los avisos generales sin destinatario de empresa mantienen el acceso por participación.
+- Prueba negativa/positiva añadida: identidad multiempresa no ve el aviso de la organización suspendida, pero sí el de la organización activa.
+- CI #854, run `46099542759`, HEAD de código `7b4418baa9086821af722bd9912f2d613b987e52`: **success** en PostgreSQL 16 y 17.6, incluidos batería, Pages, cadena completa de migraciones y prueba de tres empresas.
+- La rama W-019 queda 88 commits ahead y 0 behind de main en este corte. PR #195 abierta en borrador, sin merge. main intacta.
+- Supabase FIA-CO continúa INACTIVE; no se reactivó, no se aplicó SQL ni se escribieron datos remotos. No hay despliegue.
+- Pendientes: decisión funcional sobre inventario de empresas suspendidas; Storage real; Auth/GoTrue runtime; revisión independiente. Dictamen para datos reales: UNRESOLVED.
