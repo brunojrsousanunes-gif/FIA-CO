@@ -1237,3 +1237,56 @@ where organization_id='72000000-0000-0000-0000-000000000001'
 
 select 'SUSPENDED ORGANIZATION ACCESS REVOCATION: PASS' as organization_status_result;
 
+-- Explicitly revoked invitations must not leak the operation or be accepted
+-- again by another active member of the same organization.
+insert into public.operations
+  (id,reference,title,status,created_by,owner_organization_id)
+values
+  ('73000000-0000-0000-0000-000000000005',
+   'FIA-REVOKED-INVITE-001',
+   'Invitación revocada — control adversarial',
+   'draft',
+   '71000000-0000-0000-0000-000000000006',
+   '72000000-0000-0000-0000-000000000001');
+
+insert into public.operation_participants
+  (operation_id,organization_id,participant_role,status,invited_by)
+values
+  ('73000000-0000-0000-0000-000000000005','72000000-0000-0000-0000-000000000001','seller','invited','71000000-0000-0000-0000-000000000006'),
+  ('73000000-0000-0000-0000-000000000005','72000000-0000-0000-0000-000000000002','buyer','invited','71000000-0000-0000-0000-000000000006'),
+  ('73000000-0000-0000-0000-000000000005','72000000-0000-0000-0000-000000000003','carrier','invited','71000000-0000-0000-0000-000000000006');
+
+update public.operation_participants
+set status='revoked'
+where operation_id='73000000-0000-0000-0000-000000000005'
+  and participant_role='buyer';
+
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000002';
+set role authenticated;
+do $revoked_invitation_cannot_be_read_or_accepted$
+begin
+  if private.can_access_operation('73000000-0000-0000-0000-000000000005') then
+    raise exception 'REVOKED_INVITATION_RETAINED_OPERATION_ACCESS';
+  end if;
+  if exists (
+    select 1 from public.operations
+    where id='73000000-0000-0000-0000-000000000005'
+  ) then
+    raise exception 'REVOKED_INVITATION_OPERATION_READ';
+  end if;
+  begin
+    perform public.accept_operation_invitation(
+      '73000000-0000-0000-0000-000000000005',
+      'buyer',
+      '74000000-0000-0000-0000-000000000125'
+    );
+    raise exception 'REVOKED_INVITATION_WAS_ACCEPTED';
+  exception when invalid_parameter_value then
+    if sqlerrm <> 'INVITATION_NOT_PENDING' then raise; end if;
+  end;
+end
+$revoked_invitation_cannot_be_read_or_accepted$;
+reset role;
+
+select 'REVOKED INVITATION ACCESS REVOCATION: PASS' as invitation_revocation_result;
+
