@@ -172,18 +172,31 @@ Completar el inventario comparativo de archivos y diffs de #192 y #194, incluyen
 
 Después integrar por capas en esta rama de trabajo y ejecutar CI. No tocar Supabase remoto.
 
-## 9. Especificación de consolidación\n\nLa especificación inicial de alcance, dependencias, criterios de aceptación y riesgos está en [SDD-FOUNDATION-CONSOLIDATION.md](SDD-FOUNDATION-CONSOLIDATION.md). Es un borrador v0.1: sus preguntas abiertas deben resolverse inspeccionando los contratos reales antes de integrar código.\n\n## 10. Historial de este documento
+## 9. Especificación de consolidación
+
+La especificación inicial de alcance, dependencias, criterios de aceptación y riesgos está en [SDD-FOUNDATION-CONSOLIDATION.md](SDD-FOUNDATION-CONSOLIDATION.md). Es un borrador v0.1: sus preguntas abiertas deben resolverse inspeccionando los contratos reales antes de integrar código.
+
+## 10. Historial de este documento
 
 - **28-11-2026:** creado en rama aislada `work/fia-co-foundation-2026-11-28` desde `main` SHA `cff58ae24fdd5faa1449fac29bdc0f6e32a646b8`. Primer inventario y comparación de PR #192/#194; consulta Supabase confirmó `INACTIVE`. No se modificaron `main`, producción ni Supabase.
 
 ## 11. Revalidación en vivo — 28-11-2026
 
-- Rama de trabajo: work/fia-co-foundation-2026-11-28, HEAD da5c46c217f59663949be7acef944c6114b237c5; 15 commits por delante y 0 por detrás de main. El diff frente a main contiene solo siete documentos; no se han integrado todavía cambios de código de #192/#194.
+- Rama de trabajo: work/fia-co-foundation-2026-11-28, HEAD 434320f1ec57e5f9adb98f05bc8e4b53d97db030; 21 commits por delante y 0 por detrás de main. El diff frente a main contiene 64 archivos.
 - PR #192 abierta, no borrador, HEAD 0962ba6102ce341ef323d3c7a886d8ef82cbe000; CI 44336484863 éxito en ese SHA.
 - PR #194 abierta en borrador, HEAD a68f2778f9844d1c20ccb008c993d8e07ab66318; CI 44338301228 éxito en ese SHA.
-- No hay runs ni estados CI asociados al HEAD actual de la rama de trabajo. Los resultados individuales no demuestran integración conjunta.
-- Se confirmó que el workflow aplica migraciones con psql -f sin transacción automática por archivo. La migración 20261115070000_minimize_company_verification_column_visibility.sql tiene cuatro sentencias REVOKE/GRANT sin BEGIN/COMMIT; debe corregirse antes de integrarse. La 150100 es una sola sentencia DDL.
-- El script de pruebas compartido requiere conservar las seis adiciones únicas de ambas PR.
+- PR #195 abierta en borrador para validar la integración. CI #793 pasó en el HEAD 434320f1ec57e5f9adb98f05bc8e4b53d97db030; los dos jobs PostgreSQL 16 y 17.6 terminaron en success.
+- Se confirmó que el workflow aplica migraciones con psql -f sin transacción automática por archivo. La migración 150700 se corrigió con BEGIN/COMMIT y la cadena completa pasó en PostgreSQL 16 y 17.6.
+- El script compartido conserva las seis pruebas distintas de #192 y #194 y añade tres contratos: logout, requisitos documentales y atomicidad de 150700.
 - Supabase FIA-CO continúa INACTIVE; no se ha consultado su historial remoto ni se ha modificado.
 
 La tarea W-019 sigue EN CURSO. No se ha fusionado ninguna PR, modificado main, desplegado producción ni escrito en Supabase remoto.
+
+## 12. Cierre de verificación W-019 — 28-11-2026
+
+- PR #192 abierta sin fusionar; PR #194 abierta en borrador sin fusionar; PR #195 abierta en borrador, sin fusionar y con mergeable=true.
+- CI #793 pasó en PostgreSQL 16 y 17.6. La ejecución anterior #792 falló por una aserción heredada obsoleta; se corrigió y la siguiente ejecución pasó.
+- Se integraron los cambios funcionales de #192 y los 15 archivos no documentales de #194; se conservaron los documentos de continuidad actuales.
+- Se corrigieron logout remoto y atomicidad de 150700. Se añadieron y ejecutaron pruebas para cierre de sesión, requisitos documentales y transacción de migración.
+- Supabase FIA-CO permanece INACTIVE. No se reactivó, no se consultó su historial por estar inactivo, no se aplicó SQL ni se escribieron datos remotos.
+- W-019 sigue EN CURSO hasta revisión de seguridad independiente. No se fusiona, despliega ni modifica producción.

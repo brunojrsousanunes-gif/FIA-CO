@@ -79,7 +79,7 @@ Establecer una base coherente, verificable y mantenible para integrar las piezas
 ### E. Documentación y pruebas
 - #194 también cambia `DECISION-LOG.md`, `PROJECT-MAP.md` y `WORK-REGISTER.md`; esta rama ya ha actualizado esos documentos. Al integrar, resolver por contenido, no sobrescribirlos con una versión antigua.
 - #192 y #194 comparten `scripts/run-mvp-tests.sh`. La versión final debe incluir las pruebas añadidas por ambas ramas.
-- No existe CI de integración conjunta en el estado actual. Los runs individuales del 18-11 no sustituyen esa prueba.
+- CI conjunto verificado en PR #195: batería MVP y cadena completa de baselines/migraciones pasan en PostgreSQL 16 y 17.6. PR #195 permanece en borrador y no se fusiona.
 
 ## 7. Secuencia de implementación
 
@@ -129,10 +129,10 @@ Establecer una base coherente, verificable y mantenible para integrar las piezas
 ### GitHub y CI
 
 - main continúa en SHA cff58ae24fdd5faa1449fac29bdc0f6e32a646b8.
-- work/fia-co-foundation-2026-11-28 existe y está en da5c46c217f59663949be7acef944c6114b237c5: 15 commits por delante y 0 por detrás de main. La comparación enumera únicamente siete documentos modificados/añadidos; no hay cambios de código funcional en esos 15 commits.
+- work/fia-co-foundation-2026-11-28 está en 434320f1ec57e5f9adb98f05bc8e4b53d97db030: 21 commits por delante y 0 por detrás de main; comparación actual: 64 archivos modificados.
 - PR #192: abierta, no borrador, HEAD 0962ba6102ce341ef323d3c7a886d8ef82cbe000, 39 archivos, sin fusionar. CI 44336484863: success en el commit exacto.
 - PR #194: abierta, borrador, HEAD a68f2778f9844d1c20ccb008c993d8e07ab66318, 19 archivos, sin fusionar. CI 44338301228: success en el commit exacto.
-- La rama de trabajo no tiene runs de Actions ni estados de commit asociados a su HEAD. Los dos CI anteriores son individuales; no validan la integración conjunta.
+- PR #195 se abrió como borrador de validación, sin fusionar. CI #793 pasó en el HEAD 434320f1ec57e5f9adb98f05bc8e4b53d97db030, con los dos jobs PostgreSQL 16 y 17.6 en success. El run #792 anterior falló por una aserción heredada que exigía logout fire-and-forget; se corrigió la prueba y el run posterior pasó.
 
 ### Integración de pruebas
 
@@ -159,7 +159,7 @@ Establecer una base coherente, verificable y mantenible para integrar las piezas
 - La consulta viva de get_project confirma FIA-CO etttredbkbcgqwciipls en INACTIVE, región eu-west-1, PostgreSQL 17.6.
 - No se consultó el historial de migraciones porque el proyecto está inactivo. No se reactivó, modificó ni escribió en remoto.
 
-Estado W-019: EN CURSO. La inspección documental y el inventario de PR están avanzados; la integración aislada, la corrección de 150700, el CI conjunto y la auditoría independiente siguen pendientes.
+Estado W-019: EN CURSO. Integración aislada y CI conjunto verificados; falta revisión de seguridad independiente. No merge ni Supabase remoto.
 
 ## 12. Cierre de contratos y hallazgos de revisión estática — 28-11-2026
 
@@ -184,12 +184,22 @@ Estado W-019: EN CURSO. La inspección documental y el inventario de PR están a
 
 ### Hallazgos de interfaz y recuperación
 
-- En frontend/js/operation-center.js, logoutBackend limpia la sesión local y lanza la revocación remota con fetch(...).catch(...) sin esperar ni comprobar la respuesta. La corrección de logout de operation-center-private.js no cubre esta segunda ruta. W-017 permanece abierto; corregir la confirmación remota y añadir prueba automatizada antes de considerar resuelto el cierre de sesión de ambos centros.
+- En frontend/js/operation-center.js se corrigió la segunda ruta: logoutBackend espera la revocación remota, aplica timeout y distingue cierre local de revocación confirmada. La prueba de contrato pasó en CI #793. W-017 sigue abierto solo para la prueba runtime de Auth, no disponible mientras Supabase esté INACTIVE.
 - core/recovery/operation-backup.mjs calcula SHA-256 sin clave sobre el propio contenido del backup. Detecta corrupción accidental si el digest se conserva aparte, pero no autentica el origen ni impide que alguien modifique contenido y recalcule el digest. No presentarlo como backup autenticado, cifrado o restauración probada.
-- PR #194 añade document-requirements.mjs como selector puro de requisitos, con permiso/validación/persistencia explícitamente falsos. No añade un test dedicado para ese módulo en su diff; añadir cobertura antes de integrarlo.
+- PR #194 añade document-requirements.mjs como selector puro de requisitos, con permiso/validación/persistencia explícitamente falsos. Se añadió document-requirements.test.mjs y pasó en CI #793.
 
 ### Resultado de esta fase
 
 - Contratos de identidad/permisos y separación de estados quedan definidos sin inventar equivalencias ni crear tablas duplicadas.
-- Siguen pendientes la corrección de logout en la segunda ruta, el test de requisitos documentales, el BEGIN/COMMIT de 150700, la integración de las dos PR, el CI conjunto y la auditoría independiente.
+- La integración de #192/#194 está en la rama W-019; 150700 tiene BEGIN/COMMIT; las pruebas nuevas y el CI conjunto pasan. Sigue pendiente la auditoría de seguridad independiente y la verificación runtime de Auth/entorno remoto.
 - W-019 permanece EN CURSO. Ningún cambio de producción, merge o escritura en Supabase remoto está autorizado por esta tarea.
+
+## 13. Resultado de integración y verificación — 28-11-2026
+
+- Commit integrado y validado: 434320f1ec57e5f9adb98f05bc8e4b53d97db030. PR de validación #195, abierta en borrador, base main cff58ae24fdd5faa1449fac29bdc0f6e32a646b8, sin merge.
+- CI #793: success en PostgreSQL 16 y 17.6. Ambos jobs completaron sintaxis, Pages contract, batería MVP y cadena completa de baselines/migraciones más pruebas SQL de inventario, tres empresas, finanzas y concurrencia.
+- Pasaron explícitamente backend-logout-contract, migration-transaction-contract, document-requirements, progressive-intake y synthetic-fixture-contract.
+- Revisión estática de las diez migraciones de hardening: las 16 funciones SECURITY DEFINER inspeccionadas tienen SET search_path explícito y seguro; no se encontraron search_path = public, SQL dinámico EXECUTE FORMAT ni GRANT ALL. 150100 es una sola sentencia DDL; las otras nueve migraciones están envueltas en BEGIN/COMMIT.
+- La migración 150700 ya aplica sus cuatro REVOKE/GRANT dentro de una transacción explícita.
+- Límites residuales: Supabase remoto continúa INACTIVE y su historial actual no se puede consultar; no se ha ejecutado Auth real, aplicado SQL remoto, creado cuentas ni sembrado datos. La revisión de seguridad independiente sigue pendiente.
+- La suma SHA-256 del módulo de backup no autentica el origen; no equivale a backup cifrado ni restauración verificada. La cadena SHA-256 de auditoría tampoco es una firma digital frente a un administrador privilegiado.

@@ -11,14 +11,16 @@ Solo conservar aquí reglas duraderas que afecten a seguridad, integridad de dat
 3. **Demos frente a producto real:** una demo, simulación, configuración o prueba local no demuestra que exista una capacidad productiva ni que esté desplegada.
 4. **Alcance financiero:** FIA&CO coordina operaciones; no presentarla como prestamista, custodio o garante. El diseño financiero actual de #185 se basa en la organización titular de la operación; no afirmar que hay tres contabilidades independientes.
 5. **Ramas y PR:** ninguna rama de integración equivale a producción. Verificar siempre rama, SHA, PR y CI actuales antes de continuar; los SHA de este archivo no sustituyen la comprobación viva.
-6. **Estado antes de actuar:** antes de cualquier respuesta, recomendación o actuación sobre FIA&CO, consultar el estado vivo del repositorio y las PR/CI; si afecta a Supabase, comprobar también su estado. El documento `ESTADO_ACTUAL_DEL_PROYECTO.md` es la referencia operativa fechada, no sustituye esa consulta.\n7. **Evidencia:** no declarar completado un trabajo por crear archivos o commits. Comprobar pruebas, resultado y alcance real.
+6. **Estado antes de actuar:** antes de cualquier respuesta, recomendación o actuación sobre FIA&CO, consultar el estado vivo del repositorio y las PR/CI; si afecta a Supabase, comprobar también su estado. El documento `ESTADO_ACTUAL_DEL_PROYECTO.md` es la referencia operativa fechada, no sustituye esa consulta.
+7. **Evidencia:** no declarar completado un trabajo por crear archivos o commits. Comprobar pruebas, resultado y alcance real.
 
 ## Referencias fuente
 
 - Reglas generales: `skills/fia-co-project/SKILL.md`.
 - Reglas operativas: `skills/fia-co-project/references/operating-rules.md`.
 - Seguridad: `skills/fia-co-security-review/SKILL.md`.
-- Estado y siguiente trabajo: `ESTADO_ACTUAL_DEL_PROYECTO.md` y `WORK-REGISTER.md`.\n- Traspaso: `PROJECT-HANDOFF.md`.
+- Estado y siguiente trabajo: `ESTADO_ACTUAL_DEL_PROYECTO.md` y `WORK-REGISTER.md`.
+- Traspaso: `PROJECT-HANDOFF.md`.
 
 ## Mantenimiento
 
