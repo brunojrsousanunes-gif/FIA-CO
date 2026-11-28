@@ -363,3 +363,8 @@ Las RPC SECURITY DEFINER de inventario no pueden confiar únicamente en RLS de l
 CI #868, run `46100336630`, commit `bc3f7513788909db6d1daed4c3e1d9cf93bec380`: success en PostgreSQL 16 y 17.6; el log incluye el marcador `CROSS-ORGANIZATION INVENTORY RPC WRITES DENIED: PASS`.
 
 La migración `20261114170000_bind_ceo_membership_to_l3_authority.sql` ya incluye el rol `ceo` en `private.is_inventory_manager`. No se altera el helper ni la decisión aún pendiente sobre empresas suspendidas.
+
+
+### Ampliación SDD — vista de stock y RLS de tenant
+
+La prueba de aislamiento multiempresa verifica también `public.inventory_stock` bajo `authenticated`: un miembro de otra empresa debe obtener cero filas. La vista está configurada con `security_invoker=true`, por lo que las políticas RLS de las tablas base se aplican al invocador. CI #873, run `46100500960`: success en PostgreSQL 16 y 17.6. Esta comprobación complementa las pruebas de lectura de tablas y denegación de RPC SECURITY DEFINER entre empresas.
