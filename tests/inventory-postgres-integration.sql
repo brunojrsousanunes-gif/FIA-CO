@@ -382,12 +382,12 @@ begin
  end;
 end $$;
 
-do $$
+do $inventory_owner_read$
 begin
  if (select count(*) from public.inventory_items) <> 2 then
    raise exception 'OWNER_CANNOT_READ_OWN_ITEM';
  end if;
-end $;
+end $inventory_owner_read$;
 reset role;
 
 -- Stable fixture lets the cross-company caller probe the release RPC without
