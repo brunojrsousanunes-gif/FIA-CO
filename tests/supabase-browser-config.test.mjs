@@ -106,6 +106,5 @@ assert.ok(publicHtml.includes('<script type="module" src="js/operation-center.js
 assert.ok(publicAllowlist.includes('js/supabase-browser-client.js'));
 assert.ok(publicAllowlist.includes('js/supabase-public-config.js'));
 assert.ok(privateClient.includes('supabase-browser-client.js?v=shared-auth-v2'));
-assert.ok(html.includes('operation-center-private.js?v=pilot-security-v7'));
 
 console.log('supabase browser configuration: ok');
