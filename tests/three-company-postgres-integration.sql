@@ -1292,6 +1292,18 @@ select 'REVOKED INVITATION ACCESS REVOCATION: PASS' as invitation_revocation_res
 
 -- Shared trust is also invalidated by organization suspension. Confirmation
 -- writes must not bypass operation-read restrictions through a trust helper.
+-- The earlier CEO-membership test intentionally revoked the seller's L3
+-- authority. Re-authorize it through the already verified zone manager so
+-- this test starts from a valid three-company trust state.
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000006';
+set role authenticated;
+select public.authorize_organization_l3(
+  '72000000-0000-0000-0000-000000000001',
+  '74000000-0000-0000-0000-000000000126',
+  now()+interval '30 days'
+);
+reset role;
+
 set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000002';
 set role authenticated;
 do $active_buyer_can_submit_confirmation$
