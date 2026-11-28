@@ -313,3 +313,11 @@ Estos dos hallazgos de interfaz/adaptadores se añaden a los gates de W-019. No 
 - **NO VERIFICABLE EN REMOTO:** no se ha encontrado definición local de bucket ni policies `storage.objects` en las migraciones revisadas y Supabase FIA-CO permanece INACTIVE. No se puede afirmar que exista almacenamiento físico configurado o que los objetos estén protegidos.
 - **Riesgo residual antes de piloto:** el registro de metadatos no demuestra que el objeto exista, corresponda al expediente o esté protegido por tenant. Antes de habilitar archivos hay que implementar bucket privado, autorización servidor, path no controlado libremente por cliente, políticas de objetos y pruebas de aislamiento y revocación.
 - No se ha creado ni modificado ningún bucket, objeto, policy ni URL firmada. Dictamen para datos reales permanece **UNRESOLVED**.
+
+
+### Prueba negativa de RPC SECURITY DEFINER de inventario — 28-11-2026
+
+- **Control verificado en PostgreSQL efímero:** un usuario con rol manager en una organización distinta no puede llamar a `record_inventory_movement` ni `reserve_inventory_item` sobre un artículo de otra empresa. Ambas RPC deben rechazar con `INVENTORY_FORBIDDEN`.
+- CI #868, run `46100336630`, commit `bc3f7513788909db6d1daed4c3e1d9cf93bec380`: success en PostgreSQL 16 y 17.6; el log confirma el marcador `CROSS-ORGANIZATION INVENTORY RPC WRITES DENIED: PASS`.
+- Se contrastó el rol CEO: la migración `20261114170000_bind_ceo_membership_to_l3_authority.sql` ya lo incluye en `private.is_inventory_manager`; no se encontró un fallo vigente y no se cambió esa función.
+- El comportamiento de inventario para empresas suspendidas permanece sin decidir y sin cambios. No confundir las pruebas efímeras con una verificación del proyecto Supabase remoto.
