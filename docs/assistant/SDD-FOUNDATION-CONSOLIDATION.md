@@ -354,3 +354,12 @@ Se incorporó una prueba de concurrencia multi-sesión: dos aceptaciones simult�
 La base de datos genera avisos operativos mediante triggers y los almacena en `operation_notifications`. La revisión de los módulos público y privado del Centro de Operaciones no encontró consultas ni interfaz de lectura de esa tabla. Tampoco se encontró policy RLS de UPDATE para `read_at`, aunque exista grant de columna; por ello el marcado de lectura no está verificado y debe permanecer denegado por defecto.
 
 **Estado:** generación backend comprobada; bandeja visual, preferencias, agrupación/prioridad y ciclo de lectura pendientes de especificación e integración. La corrección de aislamiento por organización destinataria activa está implementada en la rama y probada en CI #854. No confundir esa corrección con una capa de avisos completa.
+
+
+### Ampliación SDD — autorización de RPC de inventario entre empresas — 28-11-2026
+
+Las RPC SECURITY DEFINER de inventario no pueden confiar únicamente en RLS de las tablas, porque ejecutan con privilegios del definidor. Las pruebas SQL comprueban expresamente que un manager de una organización distinta no puede usar `record_inventory_movement` ni `reserve_inventory_item` para escribir sobre un artículo ajeno; el resultado esperado es `INVENTORY_FORBIDDEN`.
+
+CI #868, run `46100336630`, commit `bc3f7513788909db6d1daed4c3e1d9cf93bec380`: success en PostgreSQL 16 y 17.6; el log incluye el marcador `CROSS-ORGANIZATION INVENTORY RPC WRITES DENIED: PASS`.
+
+La migración `20261114170000_bind_ceo_membership_to_l3_authority.sql` ya incluye el rol `ceo` en `private.is_inventory_manager`. No se altera el helper ni la decisión aún pendiente sobre empresas suspendidas.
