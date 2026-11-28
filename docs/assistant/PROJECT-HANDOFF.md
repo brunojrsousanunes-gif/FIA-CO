@@ -221,3 +221,8 @@ La batería de concurrencia incluye ahora aceptación simultánea de dos papeles
 - CI #854 / run `46099542759`: **success** en PostgreSQL 16 y 17.6. Commit de código: `7b4418baa9086821af722bd9912f2d613b987e52`.
 - No se ha tocado main, producción ni Supabase remoto. PR #195 sigue abierta en borrador y sin merge.
 - Siguiente: continuar el aislamiento de otras superficies y revisar Storage; mantener sin cambios la regla de inventario suspendido hasta disponer de decisión funcional. Auth real y auditoría independiente siguen siendo gates.
+
+
+### Revisión de Storage y evidencia — 28-11-2026
+
+No hay flujo de subida/descarga ni URL firmada en los módulos frontend revisados. `operation_evidence` es actualmente metadato; `storage_path` no se expone al cliente y las fotografías tienen validación de rol/organización, pero no se ha localizado bucket ni política `storage.objects`. No afirmar que la evidencia física está integrada. Supabase sigue INACTIVE y no se ha modificado. Mantener Storage como gate previo al piloto: bucket privado, policies por empresa/expediente, ruta validada por servidor y pruebas de aislamiento/revocación. No crear ni activar recursos sin autorización.
