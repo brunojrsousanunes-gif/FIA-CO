@@ -247,3 +247,10 @@ W-019 sigue EN CURSO. Siguiente paso: especificar y corregir la separación de m
 - CI #867 ya pasó en PostgreSQL 16 y 17.6; CI #868, run `46100336630`, commit `bc3f7513788909db6d1daed4c3e1d9cf93bec380`: **success** en ambos motores. El log muestra `CROSS-ORGANIZATION INVENTORY RPC WRITES DENIED: PASS`.
 - Revisión de roles: la migración `20261114170000_bind_ceo_membership_to_l3_authority.sql` ya incluye `ceo` en `private.is_inventory_manager`; no existía el desajuste que parecía mostrar la migración inicial y no se cambió esa función.
 - La regla de inventario para empresas suspendidas sigue sin modificarse; requiere decisión funcional separada.
+
+
+### W-019 — aislamiento runtime de la vista de stock — 28-11-2026
+
+- Se amplió la prueba multiempresa para comprobar que un manager de otra organización obtiene cero filas también desde `public.inventory_stock`, no solo desde las tablas base.
+- La aserción se ejecuta bajo `authenticated`; la vista mantiene `security_invoker=true` y debe respetar RLS de artículos/movimientos/reservas.
+- CI #873, run `46100500960`, commit `d76d16b3d9553d5134c92ed960f90eae33bb3bb0`: **success** en PostgreSQL 16 y 17.6. El bloque completo de aislamiento, inserción directa y RPCs SECURITY DEFINER pasó.
