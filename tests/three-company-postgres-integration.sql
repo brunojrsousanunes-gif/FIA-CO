@@ -916,6 +916,53 @@ end $other_company_cannot_read_seller_finance$;
 reset role;
 select 'AISLAMIENTO FINANCIERO Y METADATOS PRIVADOS: PASS' as security_result;
 
+-- A multi-company identity must not read notifications addressed to a
+-- suspended organization merely because it remains a member of that organization.
+-- The same identity can still read notices for its other active participating company.
+insert into public.operation_notifications
+  (operation_id,recipient_organization_id,event_type,message)
+values
+  ('73000000-0000-0000-0000-000000000001',
+   '72000000-0000-0000-0000-000000000001',
+   'test.suspended-recipient','Aviso de empresa suspendida'),
+  ('73000000-0000-0000-0000-000000000001',
+   '72000000-0000-0000-0000-000000000002',
+   'test.active-recipient','Aviso de empresa activa');
+
+update public.organizations
+set status='suspended'
+where id='72000000-0000-0000-0000-000000000001';
+
+set request.jwt.claim.sub='71000000-0000-0000-0000-000000000001';
+set role authenticated;
+do $suspended_organization_notifications_are_isolated$
+declare suspended_notices integer; active_notices integer;
+begin
+  select count(*) into suspended_notices
+  from public.operation_notifications
+  where operation_id='73000000-0000-0000-0000-000000000001'
+    and message='Aviso de empresa suspendida';
+  select count(*) into active_notices
+  from public.operation_notifications
+  where operation_id='73000000-0000-0000-0000-000000000001'
+    and message='Aviso de empresa activa';
+  if suspended_notices<>0 then
+    raise exception 'SUSPENDED_ORGANIZATION_NOTIFICATION_VISIBLE:%',suspended_notices;
+  end if;
+  if active_notices<>1 then
+    raise exception 'ACTIVE_ORGANIZATION_NOTIFICATION_HIDDEN:%',active_notices;
+  end if;
+end
+$suspended_organization_notifications_are_isolated$;
+reset role;
+
+update public.organizations
+set status='active'
+where id='72000000-0000-0000-0000-000000000001';
+
+select 'SUSPENDED ORGANIZATION NOTIFICATION ISOLATION: PASS' as security_result;
+
+
 -- Removing the CEO role or suspending that membership immediately revokes
 -- the trusted CEO attestation, so an old L3 consent cannot remain active.
 update public.organization_members
