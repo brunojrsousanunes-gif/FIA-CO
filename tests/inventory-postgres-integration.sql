@@ -436,6 +436,7 @@ begin
   if sqlerrm <> 'INVENTORY_FORBIDDEN' then raise; end if;
  end;
 end $inventory_cross_org$;
+select 'CROSS-ORGANIZATION INVENTORY RPC WRITES DENIED: PASS' as security_result;
 reset role;
 
 set request.jwt.claim.sub = '10000000-0000-0000-0000-000000000001';
