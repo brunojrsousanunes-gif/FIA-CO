@@ -185,3 +185,13 @@ Este bloque conserva el contexto previo para evitar pérdida de información. Su
 - HEAD `35a495b1ab9a4ef31e7e01ffcfc5e44f8c03831c`; CI #820 success en PostgreSQL 16 y 17.6.
 - Batería completa, Pages contract, migraciones y prueba de generador JWT pasaron. Run: https://github.com/brunojrsousanunes-gif/FIA-CO/actions/runs/46090817810
 - No reactivar ni modificar Supabase remoto. Auditoría independiente y Auth runtime siguen pendientes.
+## Continuación verificada — 28-11-2026
+
+- Revisión adversarial detectó una aplicación incompleta del ciclo de vida de organización: usuarios con membresía activa podían mantener rutas operativas cuando su organización estaba suspendida/cerrada.
+- Corrección aditiva en `20261115110000_enforce_active_organization_operation_access.sql`, con pruebas negativas de lectura, aceptación de invitación, gestión y acceso financiero.
+- Se preservaron accepted_by, L3 y la frontera de EXECUTE del helper interno.
+- CI #829 (run `46093843119`) success en PostgreSQL 16 y 17.6, HEAD `aabd80e33d121cca290087e931230758a2579db7`.
+- Fallos #822–#828 fueron investigados, corregidos y no se presentan como éxitos.
+- Supabase remoto continúa INACTIVE; no se reactivó, no se aplicó SQL ni se escribieron datos. PR #195 continúa draft y sin merge; main y producción intactas.
+
+Siguiente revisión: invitaciones revocadas, membresías múltiples, inventario y aislamiento por empresa, storage, notificaciones, revocaciones y concurrencia. Mantener sin datos reales y no cerrar W-019 hasta completar revisión independiente y gates pendientes.
