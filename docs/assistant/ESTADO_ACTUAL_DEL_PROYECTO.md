@@ -245,3 +245,11 @@ La tarea W-019 sigue EN CURSO. No se ha fusionado ninguna PR, modificado main, d
 - Test temporal verifica ambos casos sin modificar la configuración real.
 - CI #818 y #819: success en PostgreSQL 16 y 17.6; último código comprobado en #819, HEAD `7e013b394c2efc9244558d211eb47814eba544f7`.
 - W-019 sigue EN CURSO por revisión externa y validación runtime Auth; Supabase remoto continúa INACTIVE.
+
+
+## 18. Última CI comprobada — 28-11-2026
+
+- CI #820, run `46090817810`, HEAD `35a495b1ab9a4ef31e7e01ffcfc5e44f8c03831c`: success en PostgreSQL 16 y 17.6.
+- Batería automatizada, Pages contract y cadena completa de migraciones/pruebas SQL completadas.
+- El generador de configuración pública tiene test ejecutable de rechazo de JWT service_role y aceptación de anon.
+- W-019 continúa EN CURSO por revisión independiente y validación runtime Auth; Supabase remoto sigue INACTIVE.

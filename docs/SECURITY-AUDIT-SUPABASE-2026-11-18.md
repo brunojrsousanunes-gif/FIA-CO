@@ -288,3 +288,10 @@ Estos dos hallazgos de interfaz/adaptadores se añaden a los gates de W-019. No 
 - Se añadió una prueba ejecutable aislada que copia el generador a un directorio temporal, comprueba que un JWT `service_role` se rechaza sin crear archivo y que un JWT `anon` sí puede generar configuración. No modifica la configuración real del repositorio.
 - CI #818 (generador) y #819 (prueba) terminaron en **success** en PostgreSQL 16 y 17.6; #819 validó el HEAD `7e013b394c2efc9244558d211eb47814eba544f7`.
 - Esto cierra el hallazgo del generador, no autoriza el uso de credenciales privilegiadas en navegador ni sustituye la auditoría independiente.
+
+
+### Verificación final del generador — CI #820 (28-11-2026)
+
+- CI #820, run `46090817810`, commit `35a495b1ab9a4ef31e7e01ffcfc5e44f8c03831c`: **success** en PostgreSQL 16 y 17.6.
+- La batería automatizada y la cadena completa de migraciones/pruebas SQL pasaron en ambos motores; incluye el test aislado del generador que rechaza JWT `service_role` y acepta JWT `anon` sin tocar la configuración real.
+- Se mantiene el límite: esto no es una prueba de Auth/GoTrue real ni una revisión independiente.

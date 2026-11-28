@@ -178,3 +178,10 @@ Este bloque conserva el contexto previo para evitar pérdida de información. Su
 - El generador de configuración pública ya valida el rol JWT legacy: únicamente `anon`; rechaza `service_role` y no escribe salida. Se añadió test en directorio temporal para ambos casos.
 - CI #818 y #819: success en PostgreSQL 16 y 17.6; HEAD #819: `7e013b394c2efc9244558d211eb47814eba544f7`.
 - No se modificó configuración remota ni credenciales de FIA-CO.
+
+
+### Última verificación — CI #820 (28-11-2026)
+
+- HEAD `35a495b1ab9a4ef31e7e01ffcfc5e44f8c03831c`; CI #820 success en PostgreSQL 16 y 17.6.
+- Batería completa, Pages contract, migraciones y prueba de generador JWT pasaron. Run: https://github.com/brunojrsousanunes-gif/FIA-CO/actions/runs/46090817810
+- No reactivar ni modificar Supabase remoto. Auditoría independiente y Auth runtime siguen pendientes.

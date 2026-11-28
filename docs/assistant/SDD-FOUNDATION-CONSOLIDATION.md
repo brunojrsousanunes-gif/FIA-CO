@@ -277,3 +277,9 @@ Estado W-019: EN CURSO. Integración aislada y CI conjunto verificados; falta re
 - El generador de configuración pública valida ahora el rol interno de JWT legacy: solo permite `anon`; rechaza `service_role` y payloads inválidos antes de escribir `supabase-public-config.js`. Las claves `sb_publishable_` se mantienen admitidas.
 - La prueba ejecuta el generador en un directorio temporal: un JWT `service_role` debe fallar y no crear salida; un JWT `anon` debe generar configuración. No toca el fichero real.
 - CI #818 y #819: success en PostgreSQL 16 y 17.6; #819 cubre el HEAD `7e013b394c2efc9244558d211eb47814eba544f7`.
+
+
+### Cierre de validación del generador — 28-11-2026
+
+- CI #820 (run `46090817810`) pasó en PostgreSQL 16 y 17.6 sobre HEAD `35a495b1ab9a4ef31e7e01ffcfc5e44f8c03831c`.
+- Incluye sintaxis JS, contrato Pages, batería automatizada y cadena completa de migraciones/pruebas SQL. La prueba temporal del generador confirma el rechazo de JWT `service_role`.

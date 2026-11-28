@@ -156,3 +156,11 @@ W-019 sigue EN CURSO. Siguiente paso: especificar y corregir la separación de m
 - Test temporal ejecutable verifica rechazo de service_role sin crear salida y aceptación de anon sin alterar el config real.
 - CI #818 y #819 pasaron en PostgreSQL 16 y 17.6; #819 valida HEAD `7e013b394c2efc9244558d211eb47814eba544f7`.
 - No se han cambiado credenciales del proyecto ni se ha tocado Supabase remoto.
+
+
+### W-019 — CI #820 verificada (28-11-2026)
+
+- HEAD de código/documentación: `35a495b1ab9a4ef31e7e01ffcfc5e44f8c03831c`.
+- CI #820, run `46090817810`: success en PostgreSQL 16 y 17.6; batería completa y migraciones superadas.
+- Incluye prueba temporal del generador de configuración pública: JWT service_role rechazado antes de escritura; JWT anon aceptado.
+- Supabase remoto no se ha activado ni modificado.
