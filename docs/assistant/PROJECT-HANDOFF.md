@@ -236,3 +236,8 @@ Los triggers backend insertan avisos en `operation_notifications`, pero los mód
 ### Continuación verificada — inventario entre empresas — 28-11-2026
 
 La prueba de inventario ahora comprueba que un manager de otra empresa no puede llamar a `record_inventory_movement` ni `reserve_inventory_item` contra un artículo ajeno; ambas RPC SECURITY DEFINER deben devolver `INVENTORY_FORBIDDEN`. CI #868 pasó en PostgreSQL 16 y 17.6 (run `46100336630`), con marcador explícito de denegación. La función de autorización ya incluye `ceo` desde la migración `20261114170000`; no se modificó. No resolver por inferencia la política de inventario de empresas suspendidas.
+
+
+### Verificación adicional — vista de existencias
+
+La prueba de aislamiento de inventario incluye ahora `public.inventory_stock`: un manager de otra empresa no ve filas a través de la vista, además de no poder leer tablas base ni ejecutar movimientos/reservas cruzados. CI #873 pasó en PostgreSQL 16 y 17.6 (run `46100500960`). Mantener pendiente únicamente la semántica de inventario para empresas suspendidas.
