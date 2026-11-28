@@ -1144,3 +1144,86 @@ end
 $company_verification_column_visibility$;
 
 select 'COMPANY VERIFICATION DATA MINIMIZATION: PASS' as privacy_result;
+
+-- Suspended organizations must lose operation access even while a user's
+-- organization_members row remains active. This covers read, invitation
+-- acceptance, role checks and owner-only financial management.
+insert into public.operations
+  (id,reference,title,status,created_by,owner_organization_id)
+values
+  ('73000000-0000-0000-0000-000000000004',
+   'FIA-ORG-SUSPENDED-001',
+   'Suspensión de organización — control adversarial',
+   'draft',
+   '71000000-0000-0000-0000-000000000001',
+   '72000000-0000-0000-0000-000000000001');
+
+insert into public.operation_participants
+  (operation_id,organization_id,participant_role,status,invited_by)
+values
+  ('73000000-0000-0000-0000-000000000004','72000000-0000-0000-0000-000000000001','seller','invited','71000000-0000-0000-0000-000000000001'),
+  ('73000000-0000-0000-0000-000000000004','72000000-0000-0000-0000-000000000002','buyer','invited','71000000-0000-0000-0000-000000000001'),
+  ('73000000-0000-0000-0000-000000000004','72000000-0000-0000-0000-000000000003','carrier','invited','71000000-0000-0000-0000-000000000001');
+
+update public.organizations
+set status='suspended'
+where id='72000000-0000-0000-0000-000000000002';
+
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000002';
+set role authenticated;
+do $suspended_buyer_organization_loses_operation_access$
+begin
+  if private.can_access_operation('73000000-0000-0000-0000-000000000004') then
+    raise exception 'SUSPENDED_ORGANIZATION_RETAINED_OPERATION_ACCESS';
+  end if;
+  if private.has_operation_role('73000000-0000-0000-0000-000000000004','buyer') then
+    raise exception 'SUSPENDED_ORGANIZATION_RETAINED_OPERATION_ROLE';
+  end if;
+  if exists (
+    select 1 from public.operations
+    where id='73000000-0000-0000-0000-000000000004'
+  ) then
+    raise exception 'SUSPENDED_ORGANIZATION_READ_OPERATION';
+  end if;
+  begin
+    perform public.accept_operation_invitation(
+      '73000000-0000-0000-0000-000000000004',
+      'buyer',
+      '74000000-0000-0000-0000-000000000124'
+    );
+    raise exception 'SUSPENDED_ORGANIZATION_ACCEPTED_INVITATION';
+  exception when insufficient_privilege then
+    if sqlerrm <> 'INVITATION_NOT_ACCESSIBLE' then raise; end if;
+  end;
+end
+$suspended_buyer_organization_loses_operation_access$;
+reset role;
+
+update public.organizations
+set status='active'
+where id='72000000-0000-0000-0000-000000000002';
+
+update public.organizations
+set status='suspended'
+where id='72000000-0000-0000-0000-000000000001';
+
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000001';
+set role authenticated;
+do $suspended_owner_organization_loses_management$
+begin
+  if private.can_manage_operation('73000000-0000-0000-0000-000000000004') then
+    raise exception 'SUSPENDED_OWNER_ORGANIZATION_RETAINED_MANAGEMENT';
+  end if;
+  if private.is_org_finance_manager('72000000-0000-0000-0000-000000000001') then
+    raise exception 'SUSPENDED_OWNER_ORGANIZATION_RETAINED_FINANCE_ACCESS';
+  end if;
+end
+$suspended_owner_organization_loses_management$;
+reset role;
+
+update public.organizations
+set status='active'
+where id='72000000-0000-0000-0000-000000000001';
+
+select 'SUSPENDED ORGANIZATION ACCESS REVOCATION: PASS' as organization_status_result;
+
