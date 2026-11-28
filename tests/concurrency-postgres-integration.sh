@@ -154,8 +154,8 @@ begin;
 select id from public.operations
 where id='30000000-0000-0000-0000-000000000007'
 for update;
-\\! touch "$ready_file"
-select pg_sleep(3);
+\! touch "$ready_file"
+select pg_sleep(6);
 commit;
 SQL
 ) &
