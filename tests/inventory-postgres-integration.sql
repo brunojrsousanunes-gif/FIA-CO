@@ -387,8 +387,20 @@ begin
  if (select count(*) from public.inventory_items) <> 2 then
    raise exception 'OWNER_CANNOT_READ_OWN_ITEM';
  end if;
-end $$;
+end $;
 reset role;
+
+-- Stable fixture lets the cross-company caller probe the release RPC without
+-- relying on a reservation ID hidden by the caller's own RLS context.
+insert into public.inventory_reservations
+ (id,item_id,organization_id,operation_id,quantity,created_by,request_key)
+values
+ ('40000000-0000-0000-0000-000000000098',
+  '40000000-0000-0000-0000-000000000001',
+  '20000000-0000-0000-0000-000000000001',
+  '30000000-0000-0000-0000-000000000001',1,
+  '10000000-0000-0000-0000-000000000001',
+  '50000000-0000-0000-0000-000000000097');
 
 set request.jwt.claim.sub = '10000000-0000-0000-0000-000000000002';
 set role authenticated;
@@ -438,12 +450,22 @@ begin
  exception when insufficient_privilege then
   if sqlerrm <> 'INVENTORY_FORBIDDEN' then raise; end if;
  end;
+
+ begin
+  perform public.release_inventory_reservation(
+   '40000000-0000-0000-0000-000000000098','released');
+  raise exception 'CROSS_ORG_INVENTORY_RESERVATION_RELEASE_WAS_ALLOWED';
+ exception when insufficient_privilege then
+  if sqlerrm <> 'INVENTORY_FORBIDDEN' then raise; end if;
+ end;
 end $inventory_cross_org$;
 select 'CROSS-ORGANIZATION INVENTORY RPC WRITES DENIED: PASS' as security_result;
 reset role;
 
 set request.jwt.claim.sub = '10000000-0000-0000-0000-000000000001';
 set role authenticated;
+select public.release_inventory_reservation(
+ '40000000-0000-0000-0000-000000000098','released');
 select public.release_inventory_reservation(
  (select id from public.inventory_reservations where request_key='50000000-0000-0000-0000-000000000002'),
  'fulfilled');
