@@ -211,3 +211,13 @@ W-019 sigue EN CURSO. Siguiente paso: especificar y corregir la separación de m
 - CI #852 / run `46095599459`: success en PostgreSQL 16 y 17.6. Siguen pasando las carreras de reserva de inventario y revocación de membresía ya existentes.
 - Fallos #849–#851 fueron de fixture del ensayo, investigados y corregidos.
 - Pendiente: Storage real, semántica de inventario en empresas suspendidas y Auth/GoTrue remoto. W-019 abierto.
+
+
+### W-019 — aislamiento de notificaciones por organización suspendida — 28-11-2026
+
+- Hallazgo: la política `notifications_recipient_select` comprobaba `private.is_org_member(recipient_organization_id)`, que valida la membresía activa pero no el estado de la organización destinataria. Una identidad con varias membresías podía seguir viendo avisos dirigidos a una organización suspendida si mantenía acceso al expediente por otra organización activa.
+- Corrección aislada en `supabase/migrations/20261115110000_enforce_active_organization_operation_access.sql`: la política ahora exige simultáneamente membresía activa y organización destinataria con `status='active'`. Los avisos generales con destinatario NULL conservan el acceso de participantes autorizados.
+- Prueba negativa/positiva añadida a `tests/three-company-postgres-integration.sql`: la misma identidad no ve el aviso de su organización suspendida y sí ve el aviso de su otra organización activa.
+- CI #854, run `46099542759`, commit `7b4418baa9086821af722bd9912f2d613b987e52`: **success** en PostgreSQL 16 y 17.6; batería, contrato Pages y cadena completa de migraciones/pruebas SQL.
+- Alcance: corrección de la política en rama aislada. No se ha aplicado a Supabase remoto ni desplegado. PR #195 sigue draft y sin merge; main permanece intacta.
+- Pendientes: decisión funcional sobre inventario de empresas suspendidas, políticas Storage reales, Auth/GoTrue aislado y auditoría independiente.
