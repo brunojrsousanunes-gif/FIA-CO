@@ -1343,3 +1343,62 @@ where id='72000000-0000-0000-0000-000000000002';
 
 select 'SUSPENDED ORGANIZATION TRUST AND CONFIRMATION GATE: PASS' as trust_lifecycle_result;
 
+-- Role-specific photo evidence must not be uploaded for a suspended company.
+-- The same account belongs to seller and buyer, so operation-level access via
+-- the active buyer is not enough to impersonate the suspended seller role.
+update public.organization_members
+set status='active'
+where organization_id='72000000-0000-0000-0000-000000000001'
+  and user_id='71000000-0000-0000-0000-000000000001';
+
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000001';
+set role authenticated;
+insert into public.operation_evidence
+  (operation_id,evidence_type,storage_path,sha256_hex,uploaded_by)
+values
+  ('73000000-0000-0000-0000-000000000001',
+   'pre_dispatch_photo',
+   'operations/73000000-0000-0000-0000-000000000001/seller-photo-active.jpg',
+   repeat('a',64),
+   '71000000-0000-0000-0000-000000000001');
+reset role;
+
+update public.organizations
+set status='suspended'
+where id='72000000-0000-0000-0000-000000000001';
+
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000001';
+set role authenticated;
+do $suspended_seller_cannot_upload_role_evidence$
+begin
+  if not private.can_access_operation('73000000-0000-0000-0000-000000000001') then
+    raise exception 'ACTIVE_BUYER_MEMBERSHIP_SHOULD_PRESERVE_SHARED_OPERATION_ACCESS';
+  end if;
+  begin
+    insert into public.operation_evidence
+      (operation_id,evidence_type,storage_path,sha256_hex,uploaded_by)
+    values
+      ('73000000-0000-0000-0000-000000000001',
+       'pre_dispatch_photo',
+       'operations/73000000-0000-0000-0000-000000000001/seller-photo-suspended.jpg',
+       repeat('b',64),
+       '71000000-0000-0000-0000-000000000001');
+    raise exception 'SUSPENDED_SELLER_UPLOADED_ROLE_EVIDENCE';
+  exception when insufficient_privilege then
+    if sqlerrm <> 'EVIDENCE_ROLE_NOT_ALLOWED' then raise; end if;
+  end;
+end
+$suspended_seller_cannot_upload_role_evidence$;
+reset role;
+
+update public.organizations
+set status='active'
+where id='72000000-0000-0000-0000-000000000001';
+
+update public.organization_members
+set status='suspended'
+where organization_id='72000000-0000-0000-0000-000000000001'
+  and user_id='71000000-0000-0000-0000-000000000001';
+
+select 'SUSPENDED ORGANIZATION ROLE EVIDENCE GATE: PASS' as evidence_lifecycle_result;
+
