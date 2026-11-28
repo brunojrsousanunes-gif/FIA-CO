@@ -327,3 +327,14 @@ El contrato de prueba ya exigía tres identidades diferentes para seller, buyer 
 ### Ampliación — verificación concurrente — 28-11-2026
 
 Se incorporó una prueba de concurrencia multi-sesión: dos aceptaciones simultáneas de roles distintos por la misma identidad, serializadas mediante el bloqueo de la operación. El resultado debe ser exactamente una aceptación y un rechazo por identidad ya vinculada. CI #852 pasó en PostgreSQL 16 y 17.6. La misma batería conserva los ensayos concurrentes de sobre-reserva de inventario y revocación de membresía durante una transición.
+
+
+### Ampliación de SDD — ciclo de vida del destinatario de notificaciones — 28-11-2026
+
+**Requisito de autorización:** una notificación dirigida a una organización solo puede ser leída por una identidad con membresía activa en esa organización mientras la propia organización mantenga `status='active'`. El acceso general al expediente a través de otra empresa participante no sustituye este control de destinatario. Las notificaciones sin organización destinataria conservan la visibilidad para participantes que superen `can_access_operation`.
+
+**Implementación en rama aislada:** la política `notifications_recipient_select` de `operation_notifications` une `organization_members` con `organizations` y exige ambos estados activos.
+
+**Aceptación:** una identidad miembro de dos empresas, con una de ellas suspendida, no puede leer la notificación de la empresa suspendida y sí puede leer la de su empresa activa. La prueba se ejecuta en el flujo SQL de tres empresas.
+
+**Verificación:** CI #854, run `46099542759`, commit `7b4418baa9086821af722bd9912f2d613b987e52`, success en PostgreSQL 16 y 17.6. Esto valida el esquema y la política en PostgreSQL efímero; no acredita el proyecto Supabase remoto ni Auth/GoTrue real.
