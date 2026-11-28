@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { createSupabaseBrowserClient, validatePublicConfig } from '../frontend/js/supabase-browser-client.js';
 
 const valid=validatePublicConfig('https://example.supabase.co','sb_publishable_12345678901234567890');
@@ -91,6 +94,41 @@ assert.ok(html.includes('operation-center-private.js?v=pilot-security-v8'));
 assert.match(build,/SUPABASE_PUBLISHABLE_KEY/);
 assert.match(publicConfig,/SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_/);
 assert.doesNotMatch(publicConfig,/sb_secret_|service_role/i,'la configuración pública no puede contener claves secretas');
+
+const tempRoot=fs.mkdtempSync(path.join(os.tmpdir(),'fia-supabase-config-test-'));
+try{
+  const scriptDir=path.join(tempRoot,'scripts');
+  const outputDir=path.join(tempRoot,'frontend','js');
+  fs.mkdirSync(scriptDir,{recursive:true});
+  fs.mkdirSync(outputDir,{recursive:true});
+  const scriptPath=path.join(scriptDir,'render-supabase-public-config.mjs');
+  fs.copyFileSync('scripts/render-supabase-public-config.mjs',scriptPath);
+  const outputPath=path.join(outputDir,'supabase-public-config.js');
+  const jwtHeader=Buffer.from(JSON.stringify({alg:'HS256',typ:'JWT'})).toString('base64url');
+  const servicePayload=Buffer.from(JSON.stringify({role:'service_role'})).toString('base64url');
+  const serviceJwt=`${jwtHeader}.${servicePayload}.signature`;
+  const baseEnv={...process.env,SUPABASE_URL:'https://example.supabase.co'};
+  const rejected=spawnSync(process.execPath,[scriptPath],{
+    cwd:tempRoot,encoding:'utf8',
+    env:{...baseEnv,SUPABASE_PUBLISHABLE_KEY:serviceJwt,SUPABASE_ANON_KEY:''}
+  });
+  assert.notEqual(rejected.status,0,'a service_role JWT must be rejected before writing public config');
+  assert.match(rejected.stderr,/SUPABASE_LEGACY_KEY_MUST_BE_ANON/);
+  assert.equal(fs.existsSync(outputPath),false,'a rejected privileged key must never be written');
+
+  const anonPayload=Buffer.from(JSON.stringify({role:'anon'})).toString('base64url');
+  const anonJwt=`${jwtHeader}.${anonPayload}.signature`;
+  const accepted=spawnSync(process.execPath,[scriptPath],{
+    cwd:tempRoot,encoding:'utf8',
+    env:{...baseEnv,SUPABASE_PUBLISHABLE_KEY:'',SUPABASE_ANON_KEY:anonJwt}
+  });
+  assert.equal(accepted.status,0,accepted.stderr||accepted.stdout);
+  assert.ok(fs.readFileSync(outputPath,'utf8').includes(JSON.stringify(anonJwt)),
+    'a legacy anon JWT may be emitted when explicitly supplied');
+}finally{
+  fs.rmSync(tempRoot,{recursive:true,force:true});
+}
+
 assert.match(build,/secret\/service_role key must never be emitted/);
 
 
