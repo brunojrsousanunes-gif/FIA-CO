@@ -207,3 +207,7 @@ La carga de evidencia fotográfica por rol ahora requiere que la organización d
 ### Continuación verificada — separación de identidades — 28-11-2026
 
 La aceptación de papeles queda vinculada a identidades humanas distintas: una cuenta miembro de varias empresas no puede aceptar dos papeles en la misma operación. El control se ejecuta tras el bloqueo de la operación para serializar intentos concurrentes y mantiene la idempotencia del mismo papel. Prueba y CI #847 pasaron en PostgreSQL 16 y 17.6. Pendientes: política de inventario para empresas suspendidas, Storage real, Auth/GoTrue y auditoría independiente.
+
+### Continuación verificada — carreras multi-sesión — 28-11-2026
+
+La batería de concurrencia incluye ahora aceptación simultánea de dos papeles por la misma identidad: una única aceptación queda confirmada. También siguen pasando la carrera de reservas de inventario y la revocación de membresía durante una transición. CI #852 pasó en PostgreSQL 16 y 17.6. Siguen pendientes Storage real, política de inventario suspendido y Auth/GoTrue.

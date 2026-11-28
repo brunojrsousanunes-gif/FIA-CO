@@ -295,3 +295,12 @@ La tarea W-019 sigue EN CURSO. No se ha fusionado ninguna PR, modificado main, d
 - Prueba adversarial: un usuario miembro de seller y buyer acepta seller; el intento posterior de aceptar buyer devuelve `IDENTITY_ALREADY_BOUND_TO_ANOTHER_ROLE` y buyer permanece invitado.
 - CI #847, run `46095113083`, HEAD `7a0b3edd6186730fc402ec3d4431e7dd3381d277`: success en PostgreSQL 16 y 17.6.
 - Pendientes anteriores se mantienen: decisión sobre lectura/escritura de inventario para empresas suspendidas; verificación de Storage real y políticas de objetos; Auth/GoTrue real; revisión independiente. Supabase remoto sigue INACTIVE y sin modificaciones.
+
+### Ampliación verificada — carrera de aceptación de roles — 28-11-2026
+
+- Se amplió `tests/concurrency-postgres-integration.sh` con dos sesiones PostgreSQL concurrentes que intentan aceptar seller y buyer usando la misma cuenta multiempresa mientras una tercera sesión mantiene bloqueada la fila de operación.
+- Resultado esperado y observado: ambas solicitudes alcanzan la espera de bloqueo; tras liberar la fila, exactamente una aceptación tiene éxito y la otra falla con `IDENTITY_ALREADY_BOUND_TO_ANOTHER_ROLE`. El estado final contiene un solo rol aceptado por esa identidad.
+- Se mantienen los otros ensayos concurrentes existentes: dos reservas de stock simultáneas con solo una reserva posible y transición concurrente con revocación de membresía, que debe denegarse en la revalidación posterior al bloqueo.
+- CI #852, run `46095599459`, HEAD `7a111c062b596dbf5adda19259d70d03c2c5b549`: success en PostgreSQL 16 y 17.6, incluyendo las tres carreras.
+- Fallos #849–#851 se investigaron: IDs de fixture incorrectos y creador sin membresía activa en la primera versión del ensayo; se corrigió para usar el fixture real de tres empresas y la identidad multiempresa autorizada.
+- Pendientes: concurrencia de cargas Storage reales, reglas de inventario para empresas suspendidas y pruebas Auth/GoTrue real. Supabase remoto sigue INACTIVE.

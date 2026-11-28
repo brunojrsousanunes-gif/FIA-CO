@@ -203,3 +203,11 @@ W-019 sigue EN CURSO. Siguiente paso: especificar y corregir la separación de m
 - Prueba multiempresa: misma persona acepta seller y se deniega buyer; la segunda participación sigue invitada.
 - CI #847 / run `46095113083`: success en PostgreSQL 16 y 17.6.
 - Pendiente: regla de inventario para organizaciones suspendidas y políticas Storage reales; Supabase remoto INACTIVE. W-019 continúa abierto.
+
+### W-019 — prueba concurrente de separación de roles — 28-11-2026
+
+- Se añadió carrera real con dos sesiones que intentan aceptar seller/buyer con la misma identidad multiempresa mientras la fila de operación está bloqueada.
+- Verificado: ambas sesiones esperan; al liberar el bloqueo, una acepta y la otra recibe `IDENTITY_ALREADY_BOUND_TO_ANOTHER_ROLE`; queda un único papel aceptado por identidad.
+- CI #852 / run `46095599459`: success en PostgreSQL 16 y 17.6. Siguen pasando las carreras de reserva de inventario y revocación de membresía ya existentes.
+- Fallos #849–#851 fueron de fixture del ensayo, investigados y corregidos.
+- Pendiente: Storage real, semántica de inventario en empresas suspendidas y Auth/GoTrue remoto. W-019 abierto.
