@@ -1290,3 +1290,44 @@ reset role;
 
 select 'REVOKED INVITATION ACCESS REVOCATION: PASS' as invitation_revocation_result;
 
+-- Shared trust is also invalidated by organization suspension. Confirmation
+-- writes must not bypass operation-read restrictions through a trust helper.
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000002';
+set role authenticated;
+do $active_buyer_can_submit_confirmation$
+begin
+  if not private.can_submit_operation_confirmation(
+    '73000000-0000-0000-0000-000000000001','buyer'
+  ) then
+    raise exception 'ACTIVE_VERIFIED_BUYER_CANNOT_SUBMIT_CONFIRMATION';
+  end if;
+end
+$active_buyer_can_submit_confirmation$;
+reset role;
+
+update public.organizations
+set status='suspended'
+where id='72000000-0000-0000-0000-000000000002';
+
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000002';
+set role authenticated;
+do $suspended_buyer_cannot_submit_confirmation$
+begin
+  if private.can_submit_operation_confirmation(
+    '73000000-0000-0000-0000-000000000001','buyer'
+  ) then
+    raise exception 'SUSPENDED_ORGANIZATION_SUBMITTED_CONFIRMATION';
+  end if;
+  if private.can_access_operation('73000000-0000-0000-0000-000000000001') then
+    raise exception 'SUSPENDED_ORGANIZATION_RETAINED_OPERATION_READ';
+  end if;
+end
+$suspended_buyer_cannot_submit_confirmation$;
+reset role;
+
+update public.organizations
+set status='active'
+where id='72000000-0000-0000-0000-000000000002';
+
+select 'SUSPENDED ORGANIZATION TRUST AND CONFIRMATION GATE: PASS' as trust_lifecycle_result;
+
