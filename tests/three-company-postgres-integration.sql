@@ -1402,3 +1402,70 @@ where organization_id='72000000-0000-0000-0000-000000000001'
 
 select 'SUSPENDED ORGANIZATION ROLE EVIDENCE GATE: PASS' as evidence_lifecycle_result;
 
+-- The same human account may be a member of multiple companies, but must not
+-- accept more than one of the three roles in a single shared operation.
+insert into public.operations
+  (id,reference,title,status,created_by,owner_organization_id)
+values
+  ('73000000-0000-0000-0000-000000000006',
+   'FIA-DISTINCT-ACCEPT-001',
+   'Identidad distinta por rol — control adversarial',
+   'draft',
+   '71000000-0000-0000-0000-000000000006',
+   '72000000-0000-0000-0000-000000000001');
+
+insert into public.operation_participants
+  (operation_id,organization_id,participant_role,status,invited_by)
+values
+  ('73000000-0000-0000-0000-000000000006','72000000-0000-0000-0000-000000000001','seller','invited','71000000-0000-0000-0000-000000000006'),
+  ('73000000-0000-0000-0000-000000000006','72000000-0000-0000-0000-000000000002','buyer','invited','71000000-0000-0000-0000-000000000006'),
+  ('73000000-0000-0000-0000-000000000006','72000000-0000-0000-0000-000000000003','carrier','invited','71000000-0000-0000-0000-000000000006');
+
+update public.organization_members
+set status='active'
+where organization_id='72000000-0000-0000-0000-000000000001'
+  and user_id='71000000-0000-0000-0000-000000000001';
+
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000001';
+set role authenticated;
+do $one_identity_cannot_accept_two_company_roles$
+begin
+  perform public.accept_operation_invitation(
+    '73000000-0000-0000-0000-000000000006',
+    'seller',
+    '74000000-0000-0000-0000-000000000127'
+  );
+  begin
+    perform public.accept_operation_invitation(
+      '73000000-0000-0000-0000-000000000006',
+      'buyer',
+      '74000000-0000-0000-0000-000000000128'
+    );
+    raise exception 'ONE_IDENTITY_ACCEPTED_TWO_COMPANY_ROLES';
+  exception when insufficient_privilege then
+    if sqlerrm <> 'IDENTITY_ALREADY_BOUND_TO_ANOTHER_ROLE' then raise; end if;
+  end;
+end
+$one_identity_cannot_accept_two_company_roles$;
+reset role;
+
+do $second_role_remains_unaccepted$
+begin
+  if (select status from public.operation_participants
+      where operation_id='73000000-0000-0000-0000-000000000006'
+        and participant_role='buyer') <> 'invited'
+     or (select accepted_by from public.operation_participants
+      where operation_id='73000000-0000-0000-0000-000000000006'
+        and participant_role='buyer') is not null then
+    raise exception 'SECOND_COMPANY_ROLE_WAS_BOUND_TO_SAME_IDENTITY';
+  end if;
+end
+$second_role_remains_unaccepted$;
+
+update public.organization_members
+set status='suspended'
+where organization_id='72000000-0000-0000-0000-000000000001'
+  and user_id='71000000-0000-0000-0000-000000000001';
+
+select 'DISTINCT ACCEPTOR IDENTITY PER ROLE: PASS' as acceptor_identity_result;
+
