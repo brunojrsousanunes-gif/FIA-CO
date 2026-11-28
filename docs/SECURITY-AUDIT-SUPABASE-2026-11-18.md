@@ -210,3 +210,39 @@ La protección integrada contra contraseñas filtradas permanece desactivada por
 - F-02 (protección de contraseñas filtradas) permanece aplazado por decisión previa. F-03 (permisos configurables por departamentos/recursos) aún no está implementado. F-05 (HSTS/cabeceras efectivas) requiere comprobar un despliegue; no se ha desplegado.
 - El digest SHA-256 del módulo de backup no autentica el origen ni acredita restauración. La cadena SHA-256 de auditoría tampoco es firma digital frente a un administrador privilegiado.
 - Dictamen para datos reales: UNRESOLVED. No se ha realizado pentest ni revisión independiente; no se ha reactivado Supabase, cambiado Auth/RLS/grants ni escrito datos remotos.
+
+## Addendum — revisión estática interna W-019 (28-11-2026)
+
+**Objeto y límite:** revisión estática adicional del código integrado en la rama `work/fia-co-foundation-2026-11-28`, HEAD `723750c4eb57166314bc83e4ada592dbc93e971a`. No es una revisión independiente por un tercero, no es pentest y no certifica seguridad. Se revisaron las diez migraciones de hardening, migraciones de autoridad L3 e inventario relacionadas, los módulos de acceso/logout del Centro de Operaciones, el cliente Supabase del navegador, el service worker, las cabeceras, el workflow y pruebas SQL de inventario y tres empresas.
+
+### Controles positivos observados
+
+- Las funciones `SECURITY DEFINER` examinadas declaran un `search_path` explícito vacío y usan referencias cualificadas. La revisión previa de las diez migraciones contabilizó 16 funciones de este tipo; no se observaron `search_path = public`, SQL dinámico `EXECUTE FORMAT` ni `GRANT ALL` en ese conjunto.
+- Las funciones públicas sensibles examinadas revocan ejecución a `PUBLIC`/`anon` y conceden ejecución a `authenticated` de forma explícita. La función L3 reemplazada en la migración 150100 conserva los privilegios de la función preexistente por tratarse de `CREATE OR REPLACE`; la migración original 141500 contiene el `REVOKE` y `GRANT` correspondientes.
+- Las políticas y pruebas SQL cubren pertenencia activa, revocación del creador, separación vendedor/comprador/transportista, identidad concreta que aceptó el rol de transportista, privacidad financiera por empresa, idempotencia, borrado de ofertas, reservas y carreras de concurrencia.
+- La resolución de incidencias está protegida por trigger: identidad y origen inmutables, transición única `open → resolved`, resolución por el usuario autenticado y marca temporal asignada por la base de datos.
+- El cliente del navegador utiliza una clave publicable, rechaza patrones de claves secretas y no persiste access/refresh tokens en `localStorage` ni `sessionStorage`. En el Centro privado los tokens permanecen en memoria; `sessionStorage` se usa para claves de reintento y solicitud piloto pendiente.
+- El service worker no intercepta métodos distintos de GET, orígenes externos ni peticiones API dinámicas; su caché se limita a navegación/shell y recursos estáticos. No se observó caché de respuestas REST de Supabase.
+- Los módulos de interfaz revisados construyen contenido con nodos y `textContent`; no se detectaron usos de `innerHTML`/ `outerHTML` en los fragmentos inspeccionados.
+- El workflow fija las acciones de GitHub por SHA, usa `persist-credentials: false` y `permissions: contents: read`. La ejecución CI #796 del HEAD revisado terminó en `success` para PostgreSQL 16 y 17.6.
+
+### Hallazgos y límites pendientes
+
+1. **ALTO — validación runtime de autorización multiempresa no disponible.** La evidencia actual es CI sobre PostgreSQL efímero y revisión estática. Supabase FIA-CO sigue `INACTIVE`; no se puede comprobar Auth real, RLS/grants efectivos, revocación de sesiones ni correspondencia del historial remoto. No usar datos empresariales reales ni declarar piloto listo.
+2. **ALTO — revisión externa independiente pendiente.** Esta comprobación la realiza el mismo proceso que ha preparado la integración. No satisface el requisito de revisión independiente ni sustituye pentest. Requiere revisión por una persona/equipo distinto con acceso al diff fijado y evidencia reproducible.
+3. **MEDIO — HSTS no declarado en `frontend/_headers`.** Las cabeceras revisadas incluyen CSP, Referrer-Policy, nosniff, X-Frame-Options, Permissions-Policy, COOP y CORP, pero no `Strict-Transport-Security`. Antes de configurarlo hay que confirmar dominio definitivo, subdominios y comportamiento de previews; no se ha cambiado.
+4. **MEDIO — recuperación no autenticada criptográficamente.** El backup de operaciones calcula SHA-256 sin clave: ayuda a detectar corrupción accidental si el digest se conserva aparte, pero no autentica el origen, no cifra y no demuestra una restauración. Se mantiene como limitación conocida.
+5. **PENDIENTE — permisos granulares por departamento/recurso.** La base actual separa identidad, pertenencia, participación y autorización L3, pero no implementa todavía la matriz configurable por persona, organización, área, recurso, acción, finalidad y vigencia. No crear equivalencias ficticias entre cargos.
+6. **PENDIENTE — controles de plataforma no verificables desde el diff.** No se han podido verificar permisos efectivos de Cloudflare, variables de entorno de producción/preview, protección de ramas ni configuración completa del proyecto Supabase. La lectura de protección de ramas ya devolvió 403 por permisos de integración.
+
+### Dictamen de esta revisión
+
+**UNRESOLVED para uso con datos reales.** La revisión estática y CI aportan evidencia positiva, pero los puntos 1 y 2 son gates obligatorios. HSTS, recuperación autenticada y permisos granulares siguen como tareas de hardening/diseño, sin cambios aplicados en esta revisión.
+
+### Condiciones exactas para avanzar
+
+- Obtener una revisión de seguridad independiente del commit `723750c4eb57166314bc83e4ada592dbc93e971a` o del HEAD actualizado tras corregir hallazgos.
+- Disponer de un entorno aislado con Auth y datos sintéticos, sin reactivar ni modificar el proyecto remoto de producción como atajo; cualquier recurso con coste requiere autorización previa.
+- Probar tres identidades y tres organizaciones, lecturas/escrituras permitidas y denegadas, revocación de pertenencia/sesión, reintentos, concurrencia, incidencias, auditoría y restauración.
+- Reconciliar el historial de migraciones remoto y verificar backup/restauración antes de cualquier migración remota.
+- Mantener PR #195 en borrador y sin merge hasta autorización expresa.
