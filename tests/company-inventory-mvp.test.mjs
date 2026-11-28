@@ -86,11 +86,11 @@ assert.match(l3AuthorizationHardening, /for update;[\s\S]*?if not exists \([\s\S
 const activeOrganizationAccess = fs.readFileSync(
   'supabase/migrations/20261115110000_enforce_active_organization_operation_access.sql', 'utf8'
 );
-assert.match(activeOrganizationAccess, /create or replace function private\\.can_access_operation[\\s\\S]*?org\\.status = 'active'/i);
-assert.match(activeOrganizationAccess, /create or replace function private\\.can_manage_operation[\\s\\S]*?org\\.status = 'active'/i);
-assert.match(activeOrganizationAccess, /create or replace function private\\.has_operation_role[\\s\\S]*?org\\.status = 'active'/i);
-assert.match(activeOrganizationAccess, /create or replace function private\\.is_org_finance_manager[\\s\\S]*?org\\.status = 'active'/i);
-assert.match(activeOrganizationAccess, /create or replace function public\\.accept_operation_invitation[\\s\\S]*?org\\.status = 'active'/i);
+assert.match(activeOrganizationAccess, /create or replace function private\.can_access_operation[\s\S]*?org\.status = 'active'/i);
+assert.match(activeOrganizationAccess, /create or replace function private\.can_manage_operation[\s\S]*?org\.status = 'active'/i);
+assert.match(activeOrganizationAccess, /create or replace function private\.has_operation_role[\s\S]*?org\.status = 'active'/i);
+assert.match(activeOrganizationAccess, /create or replace function private\.is_org_finance_manager[\s\S]*?org\.status = 'active'/i);
+assert.match(activeOrganizationAccess, /create or replace function public\.accept_operation_invitation[\s\S]*?org\.status = 'active'/i);
 
 const inventoryLockHardening = fs.readFileSync(
   'supabase/migrations/20261115090000_precheck_inventory_authorization_before_item_locks.sql', 'utf8'
