@@ -1209,6 +1209,29 @@ $all_security_definer_functions_use_empty_search_path$;
 
 select 'SECURITY DEFINER SEARCH_PATH: EMPTY FOR ALL PROJECT FUNCTIONS' as security_result;
 
+do $public_security_definer_rpcs_are_not_anonymous$
+begin
+  if has_function_privilege('anon','public.transition_operation(uuid,text,integer,uuid)','EXECUTE') then
+    raise exception 'TRANSITION_OPERATION_ANONYMOUS_EXECUTE_REMAINS';
+  end if;
+  if not has_function_privilege('authenticated','public.transition_operation(uuid,text,integer,uuid)','EXECUTE') then
+    raise exception 'TRANSITION_OPERATION_AUTHENTICATED_EXECUTE_MISSING';
+  end if;
+  if exists (
+    select 1
+    from pg_proc p
+    join pg_namespace n on n.oid=p.pronamespace
+    where n.nspname='public'
+      and p.prosecdef
+      and has_function_privilege('anon',p.oid,'EXECUTE')
+  ) then
+    raise exception 'PUBLIC_SECURITY_DEFINER_RPC_REMAINS_ANONYMOUSLY_EXECUTABLE';
+  end if;
+end
+$public_security_definer_rpcs_are_not_anonymous$;
+
+select 'PUBLIC SECURITY DEFINER RPC PRIVILEGES: AUTHENTICATED ONLY' as security_result;
+
 do $company_verification_column_visibility$
 begin
   if has_column_privilege('authenticated','public.organization_verifications','tax_id_last4','SELECT')
