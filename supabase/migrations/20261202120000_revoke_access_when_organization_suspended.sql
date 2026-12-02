@@ -6,6 +6,125 @@ begin;
 -- Treat organization membership as an authorization relationship only while
 -- the organization itself is active. This also closes suspended-company reads
 -- through organization, verification and provider-qualification RLS policies.
+create or replace function private.is_inventory_manager(target_org uuid)
+returns boolean language sql stable security definer
+set search_path = ''
+as $
+  select (select auth.uid()) is not null and exists (
+    select 1 from public.organizations org
+    join public.organization_members om on om.organization_id = org.id
+    where org.id = target_org
+      and org.status = 'active'
+      and om.user_id = (select auth.uid())
+      and om.status = 'active'
+      and om.member_role in ('manager','admin','ceo')
+  );
+$;
+
+create or replace function private.organization_has_trust_level(
+  target_organization uuid,
+  required_level text
+) returns boolean
+language sql stable security definer
+set search_path = ''
+as $
+ select exists (
+  select 1 from public.organizations org
+  join private.organization_security_profiles p on p.organization_id=org.id
+  where org.id=target_organization and org.status='active' and p.verification_status='verified'
+   and p.verified_at<=statement_timestamp() and p.valid_until>statement_timestamp()
+   and case required_level
+    when 'L1_ISOLATED' then p.trust_level in ('L1_ISOLATED','L2_VERIFIED','L3_SHARED','L4_ADVANCED')
+     and coalesce((p.verified_controls->>'organizationIdentified')::boolean,false)
+     and coalesce((p.verified_controls->>'termsAccepted')::boolean,false)
+     and coalesce((p.verified_controls->>'tenantBoundaryReady')::boolean,false)
+     and coalesce((p.verified_controls->>'auditReady')::boolean,false)
+     and coalesce((p.verified_controls->>'incidentContactDefined')::boolean,false)
+    when 'L2_VERIFIED' then p.trust_level in ('L2_VERIFIED','L3_SHARED','L4_ADVANCED')
+     and coalesce((p.verified_controls->>'organizationIdentified')::boolean,false)
+     and coalesce((p.verified_controls->>'termsAccepted')::boolean,false)
+     and coalesce((p.verified_controls->>'tenantBoundaryReady')::boolean,false)
+     and coalesce((p.verified_controls->>'auditReady')::boolean,false)
+     and coalesce((p.verified_controls->>'incidentContactDefined')::boolean,false)
+     and coalesce((p.verified_controls->>'identityVerified')::boolean,false)
+     and coalesce((p.verified_controls->>'strongAuthenticationReady')::boolean,false)
+     and coalesce((p.verified_controls->>'secretsManaged')::boolean,false)
+     and coalesce((p.verified_controls->>'dataMinimizationReady')::boolean,false)
+     and coalesce((p.verified_controls->>'retentionPolicyReady')::boolean,false)
+     and coalesce((p.verified_controls->>'securityTestsPassed')::boolean,false)
+    when 'L3_SHARED' then p.trust_level in ('L3_SHARED','L4_ADVANCED')
+     and coalesce((p.verified_controls->>'organizationIdentified')::boolean,false)
+     and coalesce((p.verified_controls->>'termsAccepted')::boolean,false)
+     and coalesce((p.verified_controls->>'tenantBoundaryReady')::boolean,false)
+     and coalesce((p.verified_controls->>'auditReady')::boolean,false)
+     and coalesce((p.verified_controls->>'incidentContactDefined')::boolean,false)
+     and coalesce((p.verified_controls->>'identityVerified')::boolean,false)
+     and coalesce((p.verified_controls->>'strongAuthenticationReady')::boolean,false)
+     and coalesce((p.verified_controls->>'secretsManaged')::boolean,false)
+     and coalesce((p.verified_controls->>'dataMinimizationReady')::boolean,false)
+     and coalesce((p.verified_controls->>'retentionPolicyReady')::boolean,false)
+     and coalesce((p.verified_controls->>'securityTestsPassed')::boolean,false)
+     and coalesce((p.verified_controls->>'dataPermitsReady')::boolean,false)
+     and coalesce((p.verified_controls->>'grantExpiryReady')::boolean,false)
+     and coalesce((p.verified_controls->>'grantRevocationReady')::boolean,false)
+     and coalesce((p.verified_controls->>'partnerIdentityVerified')::boolean,false)
+     and coalesce((p.verified_controls->>'purposeLimitationReady')::boolean,false)
+     and coalesce((p.verified_controls->>'crossOrgIsolationTestsPassed')::boolean,false)
+    when 'L4_ADVANCED' then p.trust_level='L4_ADVANCED'
+     and coalesce((p.verified_controls->>'legalRoleValidated')::boolean,false)
+     and coalesce((p.verified_controls->>'processorTermsReady')::boolean,false)
+     and coalesce((p.verified_controls->>'subprocessorsDocumented')::boolean,false)
+     and coalesce((p.verified_controls->>'personalDataWorkflowReviewed')::boolean,false)
+     and coalesce((p.verified_controls->>'enhancedSecurityReviewPassed')::boolean,false)
+     and coalesce((p.verified_controls->>'regulatedProviderGateReady')::boolean,false)
+    else false end
+   and (
+     required_level not in ('L3_SHARED','L4_ADVANCED')
+     or exists (
+       select 1 from private.organization_l3_authorization_events latest
+       where latest.organization_id=target_organization
+         and latest.action='authorized'
+         and latest.valid_until>statement_timestamp()
+         and exists (
+           select 1 from private.organization_l3_authority_verifications authority
+           where authority.id=latest.authority_verification_id
+             and authority.verification_status='verified'
+             and authority.verified_at<=statement_timestamp()
+             and authority.valid_until>statement_timestamp()
+         )
+         and not exists (
+           select 1 from private.organization_l3_authorization_events newer
+           where newer.organization_id=latest.organization_id
+             and (newer.created_at,newer.id)>(latest.created_at,latest.id)
+         )
+     )
+   )
+ );
+$;
+
+create or replace function private.has_operation_role(target_operation uuid, target_role text)
+returns boolean
+language sql stable security definer
+set search_path = ''
+as $
+  select (select auth.uid()) is not null and exists (
+    select 1
+    from public.operation_participants op
+    join public.organizations org
+      on org.id = op.organization_id
+     and org.status = 'active'
+    join public.organization_members om
+      on om.organization_id = op.organization_id
+     and om.user_id = (select auth.uid())
+     and om.status = 'active'
+    where op.operation_id = target_operation
+      and op.participant_role = target_role
+      and op.status = 'accepted'
+      and op.accepted_by = (select auth.uid())
+      and private.organization_has_trust_level(op.organization_id,'L3_SHARED')
+  );
+$;
+
 create or replace function private.is_org_member(target_org uuid)
 returns boolean
 language sql
