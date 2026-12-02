@@ -193,6 +193,57 @@ end
 $creator_access_requires_active_owner_membership$;
 reset role;
 
+-- Suspending the company must revoke access even while the user's membership
+-- row remains active. Cover operation read/manage, finance and invitation RPC.
+update public.organizations
+set status='suspended'
+where id='72000000-0000-0000-0000-000000000001';
+
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000007';
+set role authenticated;
+do $suspended_organization_revokes_all_company_access$
+begin
+  if not exists (
+    select 1 from public.organization_members
+    where organization_id='72000000-0000-0000-0000-000000000001'
+      and user_id='71000000-0000-0000-0000-000000000007'
+      and status='active'
+  ) then
+    raise exception 'TEST_PRECONDITION_MEMBERSHIP_NOT_ACTIVE';
+  end if;
+  if private.can_access_operation('73000000-0000-0000-0000-000000000003') then
+    raise exception 'SUSPENDED_COMPANY_RETAINED_OPERATION_READ_ACCESS';
+  end if;
+  if private.can_manage_operation('73000000-0000-0000-0000-000000000003') then
+    raise exception 'SUSPENDED_COMPANY_RETAINED_OPERATION_MANAGEMENT';
+  end if;
+  if private.is_org_finance_manager('72000000-0000-0000-0000-000000000001') then
+    raise exception 'SUSPENDED_COMPANY_RETAINED_FINANCE_ACCESS';
+  end if;
+  if exists (
+    select 1 from public.operations
+    where id='73000000-0000-0000-0000-000000000003'
+  ) then
+    raise exception 'SUSPENDED_COMPANY_CAN_STILL_READ_OPERATION_ROW';
+  end if;
+  begin
+    perform public.accept_operation_invitation(
+      '73000000-0000-0000-0000-000000000003',
+      'seller',
+      '74000000-0000-0000-0000-000000000122'
+    );
+    raise exception 'SUSPENDED_COMPANY_ACCEPTED_INVITATION';
+  exception when insufficient_privilege then
+    if sqlerrm <> 'INVITATION_NOT_ACCESSIBLE' then raise; end if;
+  end;
+end
+$suspended_organization_revokes_all_company_access$;
+reset role;
+
+update public.organizations
+set status='active'
+where id='72000000-0000-0000-0000-000000000001';
+
 update public.organization_members
 set status='revoked'
 where organization_id='72000000-0000-0000-0000-000000000001'
