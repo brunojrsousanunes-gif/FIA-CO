@@ -9,7 +9,7 @@ begin;
 create or replace function private.is_inventory_manager(target_org uuid)
 returns boolean language sql stable security definer
 set search_path = ''
-as $
+as $$
   select (select auth.uid()) is not null and exists (
     select 1 from public.organizations org
     join public.organization_members om on om.organization_id = org.id
@@ -19,7 +19,7 @@ as $
       and om.status = 'active'
       and om.member_role in ('manager','admin','ceo')
   );
-$;
+$$;
 
 create or replace function private.organization_has_trust_level(
   target_organization uuid,
@@ -27,7 +27,7 @@ create or replace function private.organization_has_trust_level(
 ) returns boolean
 language sql stable security definer
 set search_path = ''
-as $
+as $$
  select exists (
   select 1 from public.organizations org
   join private.organization_security_profiles p on p.organization_id=org.id
@@ -100,13 +100,13 @@ as $
      )
    )
  );
-$;
+$$;
 
 create or replace function private.has_operation_role(target_operation uuid, target_role text)
 returns boolean
 language sql stable security definer
 set search_path = ''
-as $
+as $$
   select (select auth.uid()) is not null and exists (
     select 1
     from public.operation_participants op
@@ -123,7 +123,7 @@ as $
       and op.accepted_by = (select auth.uid())
       and private.organization_has_trust_level(op.organization_id,'L3_SHARED')
   );
-$;
+$$;
 
 create or replace function private.is_org_member(target_org uuid)
 returns boolean
