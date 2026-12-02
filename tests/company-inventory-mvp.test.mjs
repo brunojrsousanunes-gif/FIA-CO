@@ -175,6 +175,8 @@ assert.deepEqual([...expectedAppliedMigrations].sort(), expectedAppliedMigration
 const organizationSuspensionHardening = fs.readFileSync(
   'supabase/migrations/20261202120000_revoke_access_when_organization_suspended.sql', 'utf8'
 );
+assert.match(organizationSuspensionHardening, /create or replace function private\.is_org_member[\s\S]*?org\.status = 'active'[\s\S]*?create or replace function private\.can_access_operation/i,
+  'organization-scoped reads must require an active organization');
 assert.match(organizationSuspensionHardening, /create or replace function private\.can_access_operation[\s\S]*?join public\.organizations org[\s\S]*?org\.status = 'active'[\s\S]*?create or replace function private\.can_manage_operation/i,
   'operation reads must require an active owner or participant organization');
 assert.match(organizationSuspensionHardening, /create or replace function private\.can_manage_operation[\s\S]*?org\.status = 'active'[\s\S]*?create or replace function private\.is_org_finance_manager/i,
