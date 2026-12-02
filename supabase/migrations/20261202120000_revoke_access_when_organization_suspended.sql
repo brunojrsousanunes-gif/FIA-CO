@@ -3,6 +3,28 @@ begin;
 -- An active membership is not sufficient when the organization itself is
 -- suspended. Apply the same organization-state boundary to every operation
 -- access decision and to finance authorization.
+-- Treat organization membership as an authorization relationship only while
+-- the organization itself is active. This also closes suspended-company reads
+-- through organization, verification and provider-qualification RLS policies.
+create or replace function private.is_org_member(target_org uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+  select (select auth.uid()) is not null and exists (
+    select 1
+    from public.organizations org
+    join public.organization_members om
+      on om.organization_id = org.id
+    where org.id = target_org
+      and org.status = 'active'
+      and om.user_id = (select auth.uid())
+      and om.status = 'active'
+  );
+$function$;
+
 create or replace function private.can_access_operation(target_operation uuid)
 returns boolean
 language sql
