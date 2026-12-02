@@ -223,6 +223,15 @@ begin
   ) then
     raise exception 'TEST_PRECONDITION_MEMBERSHIP_NOT_ACTIVE';
   end if;
+  if private.is_org_member('72000000-0000-0000-0000-000000000001') then
+    raise exception 'SUSPENDED_COMPANY_RETAINED_ORG_MEMBER_AUTHORIZATION';
+  end if;
+  if exists (
+    select 1 from public.organizations
+    where id='72000000-0000-0000-0000-000000000001'
+  ) then
+    raise exception 'SUSPENDED_COMPANY_PROFILE_REMAINS_VISIBLE_TO_MEMBER';
+  end if;
   if private.can_access_operation('73000000-0000-0000-0000-000000000003') then
     raise exception 'SUSPENDED_COMPANY_RETAINED_OPERATION_READ_ACCESS';
   end if;
