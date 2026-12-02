@@ -39,7 +39,8 @@ const expectedNewMigrations = [
   '20261115070000_minimize_company_verification_column_visibility.sql',
   '20261115080000_authorize_carrier_logistics_quote_submission.sql',
   '20261115090000_precheck_inventory_authorization_before_item_locks.sql',
-  '20261115100000_restore_financial_recalculation_triggers.sql'
+  '20261115100000_restore_financial_recalculation_triggers.sql',
+  '20261202120000_revoke_access_when_organization_suspended.sql'
 ];
 const operationRpcHardening = fs.readFileSync(
   'supabase/migrations/20261115020000_harden_operation_rpc_idempotency.sql', 'utf8'
@@ -170,6 +171,18 @@ assert.deepEqual(availableMigrationFiles, [...expectedAppliedMigrations, ...expe
   'Tracked migrations must match the remote history plus the additive migrations');
 assert.deepEqual([...expectedAppliedMigrations].sort(), expectedAppliedMigrations,
   'Applied migration versions must remain chronological');
+
+const organizationSuspensionHardening = fs.readFileSync(
+  'supabase/migrations/20261202120000_revoke_access_when_organization_suspended.sql', 'utf8'
+);
+assert.match(organizationSuspensionHardening, /create or replace function private\\.can_access_operation[\\s\\S]*?join public\\.organizations org[\\s\\S]*?org\\.status = 'active'[\\s\\S]*?create or replace function private\\.can_manage_operation/i,
+  'operation reads must require an active owner or participant organization');
+assert.match(organizationSuspensionHardening, /create or replace function private\\.can_manage_operation[\\s\\S]*?org\\.status = 'active'[\\s\\S]*?create or replace function private\\.is_org_finance_manager/i,
+  'operation management must require an active owner organization');
+assert.match(organizationSuspensionHardening, /create or replace function private\\.is_org_finance_manager[\\s\\S]*?org\\.status = 'active'[\\s\\S]*?om\\.member_role in \\('admin','ceo'\\)/i,
+  'finance access must require an active organization and active finance manager');
+assert.match(organizationSuspensionHardening, /create or replace function public\\.accept_operation_invitation[\\s\\S]*?org\\.status = 'active'[\\s\\S]*?for share of org[\\s\\S]*?for update of op/i,
+  'invitation acceptance must revalidate and lock the active participant organization');
 
 const migration = fs.readFileSync(
   'supabase/migrations/20261113212739_company_inventory_mvp.sql', 'utf8'
