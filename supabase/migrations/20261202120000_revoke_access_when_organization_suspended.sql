@@ -364,4 +364,11 @@ begin
 end;
 $function$;
 
+-- transition_operation predates the repository-wide default EXECUTE hardening.
+-- Close its inherited PUBLIC/anon entry point and retain only the signed-in RPC.
+revoke all on function public.transition_operation(uuid,text,integer,uuid)
+  from public, anon;
+grant execute on function public.transition_operation(uuid,text,integer,uuid)
+  to authenticated;
+
 commit;
