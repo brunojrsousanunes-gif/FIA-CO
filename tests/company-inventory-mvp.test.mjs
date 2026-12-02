@@ -189,6 +189,8 @@ assert.match(organizationSuspensionHardening, /create or replace function privat
   'operation management must require an active owner organization');
 assert.match(organizationSuspensionHardening, /create or replace function private\.is_org_finance_manager[\s\S]*?org\.status = 'active'[\s\S]*?om\.member_role in \('admin','ceo'\)/i,
   'finance access must require an active organization and active finance manager');
+assert.match(organizationSuspensionHardening, /revoke all on function public\.transition_operation\(uuid,text,integer,uuid\)[\s\S]*?from public, anon[\s\S]*?grant execute on function public\.transition_operation\(uuid,text,integer,uuid\)[\s\S]*?to authenticated/i,
+  'transition_operation must be executable only by authenticated clients');
 assert.match(organizationSuspensionHardening, /create or replace function public\.accept_operation_invitation[\s\S]*?org\.status = 'active'[\s\S]*?for share of org[\s\S]*?for update of op/i,
   'invitation acceptance must revalidate and lock the active participant organization');
 
