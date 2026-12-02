@@ -226,6 +226,12 @@ begin
   if private.is_org_member('72000000-0000-0000-0000-000000000001') then
     raise exception 'SUSPENDED_COMPANY_RETAINED_ORG_MEMBER_AUTHORIZATION';
   end if;
+  if private.is_inventory_manager('72000000-0000-0000-0000-000000000001') then
+    raise exception 'SUSPENDED_COMPANY_RETAINED_INVENTORY_MANAGEMENT';
+  end if;
+  if private.organization_has_trust_level('72000000-0000-0000-0000-000000000001','L3_SHARED') then
+    raise exception 'SUSPENDED_COMPANY_RETAINED_SHARED_TRUST';
+  end if;
   if exists (
     select 1 from public.organizations
     where id='72000000-0000-0000-0000-000000000001'
