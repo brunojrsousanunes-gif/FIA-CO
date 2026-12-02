@@ -177,6 +177,12 @@ const organizationSuspensionHardening = fs.readFileSync(
 );
 assert.match(organizationSuspensionHardening, /create or replace function private\.is_org_member[\s\S]*?org\.status = 'active'[\s\S]*?create or replace function private\.can_access_operation/i,
   'organization-scoped reads must require an active organization');
+assert.match(organizationSuspensionHardening, /create or replace function private\.is_inventory_manager[\s\S]*?org\.status = 'active'[\s\S]*?create or replace function private\.organization_has_trust_level/i,
+  'inventory management must require an active organization');
+assert.match(organizationSuspensionHardening, /create or replace function private\.organization_has_trust_level[\s\S]*?org\.status='active'[\s\S]*?create or replace function private\.has_operation_role/i,
+  'shared trust must require an active organization');
+assert.match(organizationSuspensionHardening, /create or replace function private\.has_operation_role[\s\S]*?org\.status = 'active'[\s\S]*?create or replace function private\.is_org_member/i,
+  'operational role authorization must require an active organization');
 assert.match(organizationSuspensionHardening, /create or replace function private\.can_access_operation[\s\S]*?join public\.organizations org[\s\S]*?org\.status = 'active'[\s\S]*?create or replace function private\.can_manage_operation/i,
   'operation reads must require an active owner or participant organization');
 assert.match(organizationSuspensionHardening, /create or replace function private\.can_manage_operation[\s\S]*?org\.status = 'active'[\s\S]*?create or replace function private\.is_org_finance_manager/i,
