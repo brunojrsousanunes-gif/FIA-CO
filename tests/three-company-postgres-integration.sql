@@ -229,9 +229,6 @@ begin
   if private.is_inventory_manager('72000000-0000-0000-0000-000000000001') then
     raise exception 'SUSPENDED_COMPANY_RETAINED_INVENTORY_MANAGEMENT';
   end if;
-  if private.organization_has_trust_level('72000000-0000-0000-0000-000000000001','L3_SHARED') then
-    raise exception 'SUSPENDED_COMPANY_RETAINED_SHARED_TRUST';
-  end if;
   if exists (
     select 1 from public.organizations
     where id='72000000-0000-0000-0000-000000000001'
@@ -263,6 +260,14 @@ begin
 end
 $suspended_organization_revokes_operation_access$;
 reset role;
+
+do $suspended_company_loses_shared_trust$
+begin
+  if private.organization_has_trust_level('72000000-0000-0000-0000-000000000001','L3_SHARED') then
+    raise exception 'SUSPENDED_COMPANY_RETAINED_SHARED_TRUST';
+  end if;
+end
+$suspended_company_loses_shared_trust$;
 
 set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000001';
 set role authenticated;
