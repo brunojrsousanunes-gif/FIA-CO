@@ -224,7 +224,8 @@ Deno.serve(async (req: Request) => {
         target_owner_role: ownerRole,
         request_key: requestKey,
       });
-      if (error) throw new Error("SOLO_FIRST_DRAFT_CREATE_FAILED");
+      if (error) throw new Error(error.message?.includes("VERIFIED_CEO_OR_ZONE_MANAGER_REQUIRED")
+        ? "VERIFIED_CEO_OR_ZONE_MANAGER_REQUIRED" : "SOLO_FIRST_DRAFT_CREATE_FAILED");
       return json(201, { operation_id: data, request_key: requestKey }, origin, allowedOrigins);
     }
 
@@ -296,6 +297,7 @@ Deno.serve(async (req: Request) => {
     const status = message === "AUTH_REQUIRED" || message === "AUTH_INVALID" ? 401
       : message === "OWNER_MEMBERSHIP_REQUIRED" ? 403
       : message === "OPERATION_NOT_FOUND" ? 404
+      : message === "VERIFIED_CEO_OR_ZONE_MANAGER_REQUIRED" || message === "OWNER_MEMBERSHIP_REQUIRED" ? 403
       : message === "REQUEST_TOO_LARGE" ? 413 : 400;
     // Do not leak database error messages, credentials, or stack traces.
     return json(status, { error: message.startsWith("MISSING_ENV_") ? "SERVER_CONFIGURATION_ERROR" : message }, origin, allowedOrigins);
