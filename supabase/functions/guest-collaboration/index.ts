@@ -353,6 +353,7 @@ Deno.serve(async (req: Request) => {
       : message === "VERIFIED_CEO_OR_ZONE_MANAGER_REQUIRED" || message === "OWNER_MEMBERSHIP_REQUIRED"
         || message === "OWNER_ORGANIZATION_INACTIVE" || message === "OPERATION_NOT_MANAGEABLE" ? 403
       : message === "OPERATION_NOT_FOUND" ? 404
+      : message === "GUEST_EVENT_IDEMPOTENCY_KEY_REUSED" ? 409
       : message === "REQUEST_TOO_LARGE" ? 413
       : message.startsWith("INVALID_") || ["UNKNOWN_ACTION", "GUEST_ACTION_NOT_ALLOWED", "INVALID_JSON", "INVALID_JSON_OBJECT"].includes(message) ? 400
       : 500;
