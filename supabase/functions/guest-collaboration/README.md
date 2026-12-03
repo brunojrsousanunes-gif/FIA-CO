@@ -22,7 +22,7 @@ Supabase injects the standard project variables `SUPABASE_URL`, `SUPABASE_ANON_K
 Only these application-specific secrets need to be configured when deployment is explicitly authorized:
 
 - `GUEST_TOKEN_PEPPER` (at least 32 bytes of high-entropy random data)
-- `GUEST_INVITE_BASE_URL` (HTTPS application origin)
+- `GUEST_INVITE_BASE_URL` (HTTPS base URL of the public app, including its project path and ending in `/`, for example `https://host.example/FIA-CO/`)
 - `CORS_ALLOWED_ORIGINS` (comma-separated exact HTTPS origins)
 
 No secret values belong in this repository. Do not configure production secrets or deploy this function as part of this PR.
@@ -41,7 +41,7 @@ All actions use POST. JSON actions use `application/json`; `guest_upload` uses `
 - `revoke_invitation`: `invitation_id`; can revoke an unused invitation or a consumed invitation with an active guest session.
 - `list_guest_events`: `operation_id`, optional `limit` (maximum 100); available only to a currently verified CEO/zone manager in the owner organization.
 
-The URL carries the invite token in its fragment so it is not sent in the initial HTTP request or ordinary referrer headers. The PIN must be delivered separately. Revocation of an unused invite or an active session is performed transactionally in PostgreSQL.
+The URL carries the invite token in its fragment so it is not sent in the initial HTTP request or ordinary referrer headers. The public `guest-collaboration.html` page removes the fragment after reading it. The PIN must be delivered separately. After redemption, the short-lived session token is held in tab-scoped `sessionStorage` (not `localStorage`) so a reload in the same tab can resume; it is cleared when the guest closes the session or the token expires. Revocation of an unused invite or an active session is performed transactionally in PostgreSQL.
 
 ## Evidence uploads
 
