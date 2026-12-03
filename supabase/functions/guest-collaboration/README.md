@@ -13,7 +13,7 @@ Guest records are separate from `operation_participants`, `operation_confirmatio
 
 The function sets `verify_jwt = false` because invitation redemption and guest-session actions do not carry a Supabase user JWT. This does **not** make owner actions anonymous: `create_solo_first_draft`, `create_invitation` and `revoke_invitation` independently validate the supplied bearer token with Supabase Auth, and the draft RPC is called with that user's JWT (not the service-role client).
 
-Guest access is limited to the operation summary fields returned by `guest_view` and the role-specific event types. The Edge Function rechecks the operation and owner-organization status on every guest action; closing/blocking the operation or suspending the owner revokes the invitation and its sessions. Financial and other-company data are not returned. PIN attempts are counted under a row lock in PostgreSQL, and an invitation can be consumed only once.
+Guest access is limited to the operation summary fields returned by `guest_view` and the role-specific event types. The Edge Function rechecks the operation and owner-organization status on every guest action. A database trigger also revokes invitations and sessions in the same transaction when the owner organization is suspended or closed, preventing later reactivation from reviving old access. Financial and other-company data are not returned. PIN attempts are counted under a row lock in PostgreSQL, and an invitation can be consumed only once.
 
 ## Required Edge Function secrets
 
