@@ -451,6 +451,20 @@ Deno.serve(async (req: Request) => {
       return json(200, { evidence: items }, origin, allowedOrigins);
     }
 
+    if (action === "list_guest_invitations") {
+      const { user, client: userClient } = await authenticatedUserClient(req);
+      const operationId = uuid(body.operation_id, "operation_id");
+      const operation = await requireOwner(db, operationId, user.id, true);
+      await requireVerifiedAuthority(userClient, operation.owner_organization_id);
+      const { data: invitations, error } = await db.from("operation_guest_invitations")
+        .select("id,participant_role,status,expires_at,created_at,consumed_at,revoked_at")
+        .eq("operation_id", operationId)
+        .order("created_at", { ascending: false })
+        .limit(50);
+      if (error) throw new Error("GUEST_INVITATIONS_READ_FAILED");
+      return json(200, { invitations: invitations || [] }, origin, allowedOrigins);
+    }
+
     if (action === "list_guest_events") {
       const { user, client: userClient } = await authenticatedUserClient(req);
       const operationId = uuid(body.operation_id, "operation_id");
