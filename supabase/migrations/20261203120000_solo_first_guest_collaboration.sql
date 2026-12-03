@@ -36,6 +36,7 @@ create table if not exists public.operation_guest_sessions (
   created_at timestamptz not null default now(),
   expires_at timestamptz not null,
   last_seen_at timestamptz not null default now(),
+  resume_count integer not null default 0 check (resume_count between 0 and 5),
   revoked_at timestamptz,
   constraint guest_session_expiry_valid check (expires_at > created_at)
 );
@@ -391,6 +392,493 @@ $function$;
 revoke all on function public.redeem_operation_guest_invitation(text,text,text,integer) from public, anon, authenticated;
 grant execute on function public.redeem_operation_guest_invitation(text,text,text,integer) to service_role;
 
+
+create or replace function public.resume_operation_guest_invitation(
+  target_token_hash text,
+  target_pin_hash text,
+  target_session_hash text,
+  target_session_ttl_seconds integer default 900
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  invite public.operation_guest_invitations%rowtype;
+  guest_session public.operation_guest_sessions%rowtype;
+  safe_ttl integer;
+begin
+  if target_token_hash !~ '^[0-9a-f]{64}
+create or replace function public.revoke_operation_guest_invitation(
+  target_invitation uuid
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  invite public.operation_guest_invitations%rowtype;
+begin
+  select * into invite
+  from public.operation_guest_invitations
+  where id=target_invitation
+  for update;
+  if not found or invite.status not in ('pending','consumed') then
+    return false;
+  end if;
+
+  update public.operation_guest_invitations
+    set status='revoked', revoked_at=now()
+    where id=invite.id;
+
+  update public.operation_guest_sessions
+    set revoked_at=now()
+    where invitation_id=invite.id and revoked_at is null;
+  return true;
+end;
+$function$;
+revoke all on function public.revoke_operation_guest_invitation(uuid) from public, anon, authenticated;
+grant execute on function public.revoke_operation_guest_invitation(uuid) to service_role;
+
+
+-- Organization suspension/closure revokes all guest invitations and sessions
+-- in the same transaction, so reactivation cannot resurrect an old guest token.
+create or replace function private.revoke_guest_access_on_org_status_change()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  if old.status='active' and new.status <> 'active' then
+    update public.operation_guest_invitations i
+      set status='revoked', revoked_at=now()
+      where i.status in ('pending','consumed')
+        and i.operation_id in (
+          select o.id from public.operations o
+          where o.owner_organization_id=new.id
+        );
+
+    update public.operation_guest_sessions s
+      set revoked_at=now()
+      where s.revoked_at is null
+        and s.operation_id in (
+          select o.id from public.operations o
+          where o.owner_organization_id=new.id
+        );
+  end if;
+  return new;
+end;
+$function$;
+revoke all on function private.revoke_guest_access_on_org_status_change() from public, anon, authenticated;
+
+create trigger revoke_guest_collaboration_on_org_suspension
+after update of status on public.organizations
+for each row
+when (old.status='active' and new.status <> 'active')
+execute function private.revoke_guest_access_on_org_status_change();
+
+
+-- Also revoke the invitations issued by a CEO/zone manager when that issuer's
+-- active organization membership is removed, suspended or changed.
+create or replace function private.revoke_guest_access_on_issuer_membership_change()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  target_org uuid;
+  target_user uuid;
+begin
+  if tg_op='DELETE' then
+    target_org := old.organization_id;
+    target_user := old.user_id;
+  elsif old.status='active'
+     and (new.status <> 'active' or new.member_role is distinct from old.member_role) then
+    target_org := old.organization_id;
+    target_user := old.user_id;
+  else
+    return new;
+  end if;
+
+  update public.operation_guest_invitations i
+    set status='revoked', revoked_at=now()
+    where i.invited_by=target_user
+      and i.status in ('pending','consumed')
+      and i.operation_id in (
+        select o.id from public.operations o
+        where o.owner_organization_id=target_org
+      );
+
+  update public.operation_guest_sessions s
+    set revoked_at=now()
+    where s.revoked_at is null
+      and s.invitation_id in (
+        select i.id from public.operation_guest_invitations i
+        where i.invited_by=target_user
+          and i.operation_id in (
+            select o.id from public.operations o
+            where o.owner_organization_id=target_org
+          )
+      );
+
+  if tg_op='DELETE' then
+    return old;
+  end if;
+  return new;
+end;
+$function$;
+revoke all on function private.revoke_guest_access_on_issuer_membership_change() from public, anon, authenticated;
+
+create trigger revoke_guest_collaboration_on_issuer_membership_change
+after update of member_role, status or delete
+on public.organization_members
+for each row
+execute function private.revoke_guest_access_on_issuer_membership_change();
+
+commit;
+
+     or target_pin_hash !~ '^[0-9a-f]{64}
+create or replace function public.revoke_operation_guest_invitation(
+  target_invitation uuid
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  invite public.operation_guest_invitations%rowtype;
+begin
+  select * into invite
+  from public.operation_guest_invitations
+  where id=target_invitation
+  for update;
+  if not found or invite.status not in ('pending','consumed') then
+    return false;
+  end if;
+
+  update public.operation_guest_invitations
+    set status='revoked', revoked_at=now()
+    where id=invite.id;
+
+  update public.operation_guest_sessions
+    set revoked_at=now()
+    where invitation_id=invite.id and revoked_at is null;
+  return true;
+end;
+$function$;
+revoke all on function public.revoke_operation_guest_invitation(uuid) from public, anon, authenticated;
+grant execute on function public.revoke_operation_guest_invitation(uuid) to service_role;
+
+
+-- Organization suspension/closure revokes all guest invitations and sessions
+-- in the same transaction, so reactivation cannot resurrect an old guest token.
+create or replace function private.revoke_guest_access_on_org_status_change()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  if old.status='active' and new.status <> 'active' then
+    update public.operation_guest_invitations i
+      set status='revoked', revoked_at=now()
+      where i.status in ('pending','consumed')
+        and i.operation_id in (
+          select o.id from public.operations o
+          where o.owner_organization_id=new.id
+        );
+
+    update public.operation_guest_sessions s
+      set revoked_at=now()
+      where s.revoked_at is null
+        and s.operation_id in (
+          select o.id from public.operations o
+          where o.owner_organization_id=new.id
+        );
+  end if;
+  return new;
+end;
+$function$;
+revoke all on function private.revoke_guest_access_on_org_status_change() from public, anon, authenticated;
+
+create trigger revoke_guest_collaboration_on_org_suspension
+after update of status on public.organizations
+for each row
+when (old.status='active' and new.status <> 'active')
+execute function private.revoke_guest_access_on_org_status_change();
+
+
+-- Also revoke the invitations issued by a CEO/zone manager when that issuer's
+-- active organization membership is removed, suspended or changed.
+create or replace function private.revoke_guest_access_on_issuer_membership_change()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  target_org uuid;
+  target_user uuid;
+begin
+  if tg_op='DELETE' then
+    target_org := old.organization_id;
+    target_user := old.user_id;
+  elsif old.status='active'
+     and (new.status <> 'active' or new.member_role is distinct from old.member_role) then
+    target_org := old.organization_id;
+    target_user := old.user_id;
+  else
+    return new;
+  end if;
+
+  update public.operation_guest_invitations i
+    set status='revoked', revoked_at=now()
+    where i.invited_by=target_user
+      and i.status in ('pending','consumed')
+      and i.operation_id in (
+        select o.id from public.operations o
+        where o.owner_organization_id=target_org
+      );
+
+  update public.operation_guest_sessions s
+    set revoked_at=now()
+    where s.revoked_at is null
+      and s.invitation_id in (
+        select i.id from public.operation_guest_invitations i
+        where i.invited_by=target_user
+          and i.operation_id in (
+            select o.id from public.operations o
+            where o.owner_organization_id=target_org
+          )
+      );
+
+  if tg_op='DELETE' then
+    return old;
+  end if;
+  return new;
+end;
+$function$;
+revoke all on function private.revoke_guest_access_on_issuer_membership_change() from public, anon, authenticated;
+
+create trigger revoke_guest_collaboration_on_issuer_membership_change
+after update of member_role, status or delete
+on public.organization_members
+for each row
+execute function private.revoke_guest_access_on_issuer_membership_change();
+
+commit;
+
+     or target_session_hash !~ '^[0-9a-f]{64}
+create or replace function public.revoke_operation_guest_invitation(
+  target_invitation uuid
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  invite public.operation_guest_invitations%rowtype;
+begin
+  select * into invite
+  from public.operation_guest_invitations
+  where id=target_invitation
+  for update;
+  if not found or invite.status not in ('pending','consumed') then
+    return false;
+  end if;
+
+  update public.operation_guest_invitations
+    set status='revoked', revoked_at=now()
+    where id=invite.id;
+
+  update public.operation_guest_sessions
+    set revoked_at=now()
+    where invitation_id=invite.id and revoked_at is null;
+  return true;
+end;
+$function$;
+revoke all on function public.revoke_operation_guest_invitation(uuid) from public, anon, authenticated;
+grant execute on function public.revoke_operation_guest_invitation(uuid) to service_role;
+
+
+-- Organization suspension/closure revokes all guest invitations and sessions
+-- in the same transaction, so reactivation cannot resurrect an old guest token.
+create or replace function private.revoke_guest_access_on_org_status_change()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  if old.status='active' and new.status <> 'active' then
+    update public.operation_guest_invitations i
+      set status='revoked', revoked_at=now()
+      where i.status in ('pending','consumed')
+        and i.operation_id in (
+          select o.id from public.operations o
+          where o.owner_organization_id=new.id
+        );
+
+    update public.operation_guest_sessions s
+      set revoked_at=now()
+      where s.revoked_at is null
+        and s.operation_id in (
+          select o.id from public.operations o
+          where o.owner_organization_id=new.id
+        );
+  end if;
+  return new;
+end;
+$function$;
+revoke all on function private.revoke_guest_access_on_org_status_change() from public, anon, authenticated;
+
+create trigger revoke_guest_collaboration_on_org_suspension
+after update of status on public.organizations
+for each row
+when (old.status='active' and new.status <> 'active')
+execute function private.revoke_guest_access_on_org_status_change();
+
+
+-- Also revoke the invitations issued by a CEO/zone manager when that issuer's
+-- active organization membership is removed, suspended or changed.
+create or replace function private.revoke_guest_access_on_issuer_membership_change()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  target_org uuid;
+  target_user uuid;
+begin
+  if tg_op='DELETE' then
+    target_org := old.organization_id;
+    target_user := old.user_id;
+  elsif old.status='active'
+     and (new.status <> 'active' or new.member_role is distinct from old.member_role) then
+    target_org := old.organization_id;
+    target_user := old.user_id;
+  else
+    return new;
+  end if;
+
+  update public.operation_guest_invitations i
+    set status='revoked', revoked_at=now()
+    where i.invited_by=target_user
+      and i.status in ('pending','consumed')
+      and i.operation_id in (
+        select o.id from public.operations o
+        where o.owner_organization_id=target_org
+      );
+
+  update public.operation_guest_sessions s
+    set revoked_at=now()
+    where s.revoked_at is null
+      and s.invitation_id in (
+        select i.id from public.operation_guest_invitations i
+        where i.invited_by=target_user
+          and i.operation_id in (
+            select o.id from public.operations o
+            where o.owner_organization_id=target_org
+          )
+      );
+
+  if tg_op='DELETE' then
+    return old;
+  end if;
+  return new;
+end;
+$function$;
+revoke all on function private.revoke_guest_access_on_issuer_membership_change() from public, anon, authenticated;
+
+create trigger revoke_guest_collaboration_on_issuer_membership_change
+after update of member_role, status or delete
+on public.organization_members
+for each row
+execute function private.revoke_guest_access_on_issuer_membership_change();
+
+commit;
+ then
+    raise exception 'INVALID_GUEST_CREDENTIAL_FORMAT' using errcode='22023';
+  end if;
+
+  select * into invite
+  from public.operation_guest_invitations
+  where token_hash=target_token_hash
+  for update;
+
+  if not found or invite.status <> 'consumed' then
+    return jsonb_build_object('ok',false,'reason','INVITE_NOT_RESUMABLE');
+  end if;
+  if invite.pin_hash <> target_pin_hash then
+    return jsonb_build_object('ok',false,'reason','CREDENTIALS_INVALID');
+  end if;
+  if not public.is_guest_invitation_authority_current(invite.id) then
+    update public.operation_guest_invitations
+      set status='revoked', revoked_at=now()
+      where id=invite.id;
+    update public.operation_guest_sessions
+      set revoked_at=now()
+      where invitation_id=invite.id and revoked_at is null;
+    return jsonb_build_object('ok',false,'reason','INVITER_AUTHORITY_NOT_CURRENT');
+  end if;
+  if not exists (
+    select 1
+    from public.operations o
+    join public.organizations org on org.id=o.owner_organization_id
+    where o.id=invite.operation_id
+      and org.status='active'
+      and o.status in ('draft','invited','accepted')
+  ) then
+    update public.operation_guest_invitations
+      set status='revoked', revoked_at=now()
+      where id=invite.id;
+    update public.operation_guest_sessions
+      set revoked_at=now()
+      where invitation_id=invite.id and revoked_at is null;
+    return jsonb_build_object('ok',false,'reason','OPERATION_UNAVAILABLE');
+  end if;
+
+  select * into guest_session
+  from public.operation_guest_sessions
+  where invitation_id=invite.id
+    and revoked_at is null
+  order by created_at desc
+  limit 1
+  for update;
+
+  if not found or guest_session.expires_at <= now() then
+    return jsonb_build_object('ok',false,'reason','GUEST_SESSION_EXPIRED');
+  end if;
+  if guest_session.resume_count >= 5 then
+    return jsonb_build_object('ok',false,'reason','GUEST_SESSION_RESUME_LIMIT');
+  end if;
+
+  safe_ttl := greatest(300,least(coalesce(target_session_ttl_seconds,900),1800));
+  update public.operation_guest_sessions
+    set session_token_hash=target_session_hash,
+        expires_at=now() + make_interval(secs => safe_ttl),
+        last_seen_at=now(),
+        resume_count=resume_count+1
+    where id=guest_session.id;
+
+  return jsonb_build_object(
+    'ok',true,'session_id',guest_session.id,'operation_id',invite.operation_id,
+    'invitation_id',invite.id,'role',invite.participant_role,
+    'expires_at',now() + make_interval(secs => safe_ttl),
+    'resume_count',guest_session.resume_count+1
+  );
+end;
+$function$;
+
+revoke all on function public.resume_operation_guest_invitation(text,text,text,integer) from public, anon, authenticated;
+grant execute on function public.resume_operation_guest_invitation(text,text,text,integer) to service_role;
 
 -- Revoke the invitation and every session derived from it in one transaction.
 create or replace function public.revoke_operation_guest_invitation(
