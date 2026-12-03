@@ -332,10 +332,12 @@ Deno.serve(async (req: Request) => {
   } catch (error) {
     const message = error instanceof Error ? error.message : "INTERNAL_ERROR";
     const status = message === "AUTH_REQUIRED" || message === "AUTH_INVALID" ? 401
-      : message === "OWNER_MEMBERSHIP_REQUIRED" ? 403
+      : message === "VERIFIED_CEO_OR_ZONE_MANAGER_REQUIRED" || message === "OWNER_MEMBERSHIP_REQUIRED"
+        || message === "OWNER_ORGANIZATION_INACTIVE" || message === "OPERATION_NOT_MANAGEABLE" ? 403
       : message === "OPERATION_NOT_FOUND" ? 404
-      : message === "VERIFIED_CEO_OR_ZONE_MANAGER_REQUIRED" || message === "OWNER_MEMBERSHIP_REQUIRED" || message === "OWNER_ORGANIZATION_INACTIVE" || message === "OPERATION_NOT_MANAGEABLE" ? 403
-      : message === "REQUEST_TOO_LARGE" ? 413 : 400;
+      : message === "REQUEST_TOO_LARGE" ? 413
+      : message.startsWith("INVALID_") || ["UNKNOWN_ACTION", "GUEST_ACTION_NOT_ALLOWED"].includes(message) ? 400
+      : 500;
     // Do not leak database error messages, credentials, or stack traces.
     return json(status, { error: message.startsWith("MISSING_ENV_") ? "SERVER_CONFIGURATION_ERROR" : message }, origin, allowedOrigins);
   }
