@@ -28,6 +28,7 @@ assert.ok(migration.includes('revoke_operation_guest_invitation'));
 assert.ok(migration.includes('operation_guest_events_session_request_key'));
 assert.ok(edge.includes('request_key: requestKey'));
 assert.ok(edge.includes('replayed: true'));
+assert.ok(edge.includes('GUEST_EVENT_IDEMPOTENCY_KEY_REUSED'));
 assert.ok(migration.includes('revoke_guest_access_on_org_status_change'));
 assert.ok(migration.includes('revoke_guest_access_on_issuer_membership_change'));
 assert.ok(migration.includes('revoke_guest_collaboration_on_org_suspension'));
