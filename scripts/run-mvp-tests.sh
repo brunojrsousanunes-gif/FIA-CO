@@ -2,6 +2,7 @@
 set -euo pipefail
 
 # Current public surface
+node tests/solo-first-collaboration.test.mjs
 node tests/pages-public-private-boundary.test.mjs
 node tests/company-inventory-mvp.test.mjs
 node tests/private-operation-center-synthetic-isolation.test.mjs
