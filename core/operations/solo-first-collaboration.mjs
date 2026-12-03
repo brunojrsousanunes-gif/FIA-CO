@@ -80,6 +80,8 @@ export function createCollaborationInvitation(input = {}, options = {}) {
   if (parsedBase.protocol !== 'https:' && parsedBase.hostname !== 'localhost') {
     throw new Error('INVITE_BASE_URL_MUST_USE_HTTPS');
   }
+  const allowedOrigins = Array.isArray(options.allowedOrigins) ? options.allowedOrigins.map(value => new URL(value).origin) : [];
+  if (!allowedOrigins.includes(parsedBase.origin)) throw new Error('INVITE_BASE_URL_NOT_ALLOWED');
 
   const token = crypto.randomBytes(32).toString('base64url');
   const pin = String(crypto.randomInt(0, 100000000)).padStart(8, '0');
@@ -152,5 +154,5 @@ export function revokeCollaborationInvitation(invite, input = {}) {
   if (invite.status !== 'PENDING' && invite.status !== 'VERIFIED_PENDING_BINDING') {
     throw new Error('INVITE_CANNOT_BE_REVOKED');
   }
-  return Object.freeze({ ...invite, status: 'REVOKED', revokedAt: validDate(input.revokedAt || new Date().toISOString(), 'INVALID_REVOCATION_TIME').toISOString() });
+  return Object.freeze({ ...invite, status: 'REVOKED', revokedBy: String(input.actorId), revokedAt: validDate(input.revokedAt || new Date().toISOString(), 'INVALID_REVOCATION_TIME').toISOString() });
 }
