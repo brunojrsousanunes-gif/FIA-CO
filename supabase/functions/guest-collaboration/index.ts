@@ -291,6 +291,11 @@ Deno.serve(async (req: Request) => {
         .select("id,status").eq("operation_id", operationId).eq("participant_role", role)
         .in("status", ["accepted", "invited"]).maybeSingle();
       if (participant?.status === "accepted") return json(409, { error: "ROLE_ALREADY_ACCEPTED" }, origin, allowedOrigins);
+      const { data: activeGuestSession, error: activeSessionError } = await db.from("operation_guest_sessions")
+        .select("id").eq("operation_id", operationId).eq("participant_role", role)
+        .is("revoked_at", null).gt("expires_at", new Date().toISOString()).limit(1).maybeSingle();
+      if (activeSessionError) throw new Error("GUEST_SESSION_CHECK_FAILED");
+      if (activeGuestSession) return json(409, { error: "ROLE_ALREADY_HAS_ACTIVE_GUEST" }, origin, allowedOrigins);
       const inviteToken = base64url(randomBytes(32));
       const pin = String(Number(hex(randomBytes(4))) % 100000000).padStart(8, "0");
       const invitationId = crypto.randomUUID();
