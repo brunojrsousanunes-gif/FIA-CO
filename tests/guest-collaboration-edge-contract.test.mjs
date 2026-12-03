@@ -11,6 +11,22 @@ for (const table of ['operation_guest_invitations', 'operation_guest_sessions', 
 }
 assert.ok(migration.includes('revoke all on public.operation_guest_invitations,\n  public.operation_guest_sessions, public.operation_guest_events\n  from public, anon, authenticated'));
 assert.ok(migration.includes('grant select, insert on public.operation_guest_events to service_role'));
+assert.ok(migration.includes('create table if not exists public.operation_guest_evidence'));
+assert.ok(migration.includes('alter table public.operation_guest_evidence enable row level security'));
+assert.ok(migration.includes('operation-guest-evidence'));
+assert.ok(migration.includes("array['image/jpeg','image/png','application/pdf']::text[]"));
+assert.ok(migration.includes('10485760'));
+assert.ok(migration.includes('grant select, insert, update on public.operation_guest_evidence to service_role'));
+assert.ok(migration.includes('public.operation_guest_evidence'));
+assert.ok(edge.includes('MAX_UPLOADS_PER_SESSION = 5'));
+assert.ok(edge.includes('detectEvidenceMime(bytes)'));
+assert.ok(edge.includes('pending_scan'));
+assert.ok(edge.includes('metadata_status: "not_processed"'));
+assert.ok(edge.includes('createSignedUrl(item.object_path, 60, { download: true })'));
+assert.ok(edge.includes('action === "guest_upload"'));
+assert.ok(edge.includes('action === "list_guest_evidence"'));
+assert.ok(edge.includes('uploadFile.size > MAX_UPLOAD_BYTES'));
+assert.ok(edge.includes('EVIDENCE_CONTENT_MISMATCH'));
 assert.ok(migration.includes('grant select, insert, update on public.operation_guest_invitations'));
 assert.ok(migration.includes('to service_role'));
 assert.ok(migration.includes('for update;'), 'PIN attempts must be serialized by row lock');
