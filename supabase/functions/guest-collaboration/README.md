@@ -40,6 +40,7 @@ All actions use POST. JSON actions use `application/json`; `guest_upload` uses `
 - `list_guest_evidence`: `operation_id`, optional `limit` (maximum 100); available only to a currently verified CEO/zone manager in the owner organization, returning private 60-second download URLs.
 - `revoke_invitation`: `invitation_id`; can revoke an unused invitation or a consumed invitation with an active guest session.
 - `list_guest_events`: `operation_id`, optional `limit` (maximum 100); available only to a currently verified CEO/zone manager in the owner organization.
+- `list_guest_invitations`: `operation_id`; returns invitation status and expiry metadata without exposing token or PIN hashes.
 
 The URL carries the invite token in its fragment so it is not sent in the initial HTTP request or ordinary referrer headers. The public `guest-collaboration.html` page removes the fragment after reading it. The PIN must be delivered separately. After redemption, the short-lived session token is held in tab-scoped `sessionStorage` (not `localStorage`) so a reload in the same tab can resume; it is cleared when the guest closes the session or the token expires. Revocation of an unused invite or an active session is performed transactionally in PostgreSQL.
 
