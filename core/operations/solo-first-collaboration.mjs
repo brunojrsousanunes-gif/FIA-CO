@@ -68,7 +68,7 @@ export function createSoloFirstDraft(input = {}) {
     createdBy: actorId,
     collaborationMode: 'SOLO_FIRST',
     participants: Object.freeze([
-      Object.freeze({ role: ownerRole, organizationId: ownerOrganizationId, status: 'active', actorId })
+      Object.freeze({ role: ownerRole, organizationId: ownerOrganizationId, status: 'accepted', actorId })
     ]),
     pendingRoles: Object.freeze(ROLES.filter(role => role !== ownerRole)),
     createdAt,
@@ -137,6 +137,7 @@ function signGuestSession(payload, secret) {
 
 export function verifyCollaborationInvitation(invite, credentials = {}, options = {}) {
   if (!invite || invite.schemaVersion !== 'collaboration-invite.v1') throw new Error('INVALID_INVITE_RECORD');
+  normalizeRole(invite.role);
   const now = validDate(options.now || new Date().toISOString(), 'INVALID_INVITE_NOW');
   if (invite.status !== 'PENDING') return Object.freeze({ verified: false, reason: 'INVITE_NOT_PENDING', invite });
   if (Number(invite.attempts) >= Number(invite.maxAttempts || MAX_PIN_ATTEMPTS)) {
@@ -196,6 +197,10 @@ export function verifyGuestCollaborationSession(token, options = {}) {
   const parts = String(token || '').split('.');
   if (parts.length !== 3) throw new Error('INVALID_GUEST_SESSION_TOKEN');
   const [header, body, signature] = parts;
+  let headerPayload;
+  try { headerPayload = JSON.parse(Buffer.from(header, 'base64url').toString('utf8')); }
+  catch { throw new Error('INVALID_GUEST_SESSION_HEADER'); }
+  if (headerPayload.alg !== 'HS256' || headerPayload.typ !== 'FIA-GUEST') throw new Error('INVALID_GUEST_SESSION_HEADER');
   const data = `${header}.${body}`;
   const expected = crypto.createHmac('sha256', secretKey(options.secret)).update(data).digest('base64url');
   const a = Buffer.from(signature);
@@ -224,6 +229,7 @@ export function verifyGuestCollaborationSession(token, options = {}) {
 export function authorizeGuestCollaborationAction(session, action, options = {}) {
   if (!session || session.schemaVersion !== 'collaboration-guest-session.v1') throw new Error('INVALID_GUEST_SESSION');
   if (session.status === 'REVOKED' || options.revoked === true) throw new Error('GUEST_SESSION_REVOKED');
+  if (!GUEST_ACTIONS[session.role] || JSON.stringify(session.allowedActions) !== JSON.stringify(GUEST_ACTIONS[session.role])) throw new Error('GUEST_SESSION_SCOPE_INVALID');
   if (validDate(session.expiresAt, 'INVALID_GUEST_SESSION_EXPIRY') <= validDate(options.now || new Date().toISOString(), 'INVALID_GUEST_SESSION_NOW')) {
     throw new Error('GUEST_SESSION_EXPIRED');
   }
@@ -241,7 +247,7 @@ export function revokeGuestCollaborationSession(session, input = {}) {
 export function revokeCollaborationInvitation(invite, input = {}) {
   if (!invite || invite.schemaVersion !== 'collaboration-invite.v1') throw new Error('INVALID_INVITE_RECORD');
   required(input.actorId, 'REVOCATION_ACTOR_REQUIRED', 80);
-  if (invite.status !== 'PENDING' && invite.status !== 'VERIFIED_PENDING_BINDING') {
+  if (invite.status !== 'PENDING') {
     throw new Error('INVITE_CANNOT_BE_REVOKED');
   }
   return Object.freeze({ ...invite, status: 'REVOKED', revokedBy: String(input.actorId), revokedAt: validDate(input.revokedAt || new Date().toISOString(), 'INVALID_REVOCATION_TIME').toISOString() });
