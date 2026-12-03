@@ -288,7 +288,7 @@ Deno.serve(async (req: Request) => {
       if (inviteError || !invitation) return json(404, { error: "INVITATION_NOT_FOUND" }, origin, allowedOrigins);
       const operation = await requireOwner(db, invitation.operation_id, user.id);
       await requireVerifiedAuthority(userClient, operation.owner_organization_id);
-      if (invitation.status !== "pending") return json(409, { error: "INVITATION_NOT_PENDING" }, origin, allowedOrigins);
+      if (!["pending", "consumed"].includes(invitation.status)) return json(409, { error: "INVITATION_NOT_REVOCABLE" }, origin, allowedOrigins);
       const now = new Date().toISOString();
       const { error } = await db.from("operation_guest_invitations")
         .update({ status: "revoked", revoked_at: now }).eq("id", invitationId);
