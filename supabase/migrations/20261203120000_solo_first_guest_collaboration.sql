@@ -319,6 +319,16 @@ begin
     return jsonb_build_object('ok',false,'reason','OPERATION_UNAVAILABLE');
   end if;
 
+  if exists (
+    select 1 from public.operation_guest_sessions s
+    where s.operation_id=invite.operation_id
+      and s.participant_role=invite.participant_role
+      and s.revoked_at is null
+      and s.expires_at > now()
+  ) then
+    return jsonb_build_object('ok',false,'reason','ROLE_ALREADY_HAS_ACTIVE_GUEST');
+  end if;
+
   safe_ttl := greatest(300,least(coalesce(target_session_ttl_seconds,900),1800));
   insert into public.operation_guest_sessions(
     invitation_id,operation_id,participant_role,session_token_hash,expires_at
