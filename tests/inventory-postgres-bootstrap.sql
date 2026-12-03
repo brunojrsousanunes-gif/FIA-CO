@@ -1,6 +1,7 @@
 \set ON_ERROR_STOP on
 create role anon nologin;
 create role authenticated nologin;
+create role service_role nologin bypassrls;
 create schema auth;
 create schema extensions;
 create extension if not exists pgcrypto with schema extensions;
