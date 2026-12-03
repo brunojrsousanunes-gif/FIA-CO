@@ -224,6 +224,7 @@ Deno.serve(async (req: Request) => {
       } else {
         eventData.note = typeof body.note === "string" ? body.note.trim().slice(0, 500) : "";
       }
+      const requestKey = body.request_key ? uuid(body.request_key, "request_key") : crypto.randomUUID();
       const { error } = await db.from("operation_guest_events").insert({
         operation_id: session.operation_id,
         invitation_id: session.invitation_id,
@@ -231,9 +232,15 @@ Deno.serve(async (req: Request) => {
         participant_role: role,
         event_type: eventType,
         event_data: eventData,
+        request_key: requestKey,
       });
+      if (error?.code === "23505") {
+        const { data: existingEvent, error: lookupError } = await db.from("operation_guest_events")
+          .select("id").eq("session_id", session.id).eq("request_key", requestKey).maybeSingle();
+        if (!lookupError && existingEvent) return json(200, { recorded: true, replayed: true, request_key: requestKey }, origin, allowedOrigins);
+      }
       if (error) throw new Error("GUEST_EVENT_WRITE_FAILED");
-      return json(201, { recorded: true }, origin, allowedOrigins);
+      return json(201, { recorded: true, request_key: requestKey }, origin, allowedOrigins);
     }
 
     if (action === "create_solo_first_draft") {
