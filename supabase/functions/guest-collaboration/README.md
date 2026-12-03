@@ -5,7 +5,7 @@
 - PostgreSQL migration: isolated guest invitations, sessions and append-only event records.
 - PostgreSQL RPC: authenticated solo-first draft creation and atomic, single-use PIN redemption.
 - Supabase Edge Function: validates owner JWTs for privileged actions and validates short-lived guest sessions for guest actions.
-- Storage uploads are intentionally not enabled in this phase.
+- Private Supabase Storage bucket and server-mediated guest evidence uploads; no signed upload credential is exposed to guests.
 
 ## Security boundary
 
@@ -29,13 +29,15 @@ No secret values belong in this repository. Do not configure production secrets 
 
 ## API actions
 
-All calls use POST with JSON. Owner actions additionally require `Authorization: Bearer <Supabase access token>`.
+All actions use POST. JSON actions use `application/json`; `guest_upload` uses `multipart/form-data`. Owner actions additionally require `Authorization: Bearer <Supabase access token>`.
 
 - `create_solo_first_draft`: `owner_organization_id`, `owner_role`, `title`, optional `operation_type`, optional UUID `request_key`.
 - `create_invitation`: `operation_id`, `role`, optional `ttl_seconds`. Returns a one-time URL and an eight-digit PIN; share the PIN separately.
 - `redeem_invitation`: `token`, `pin`. Returns a short-lived guest session token.
 - `guest_view`: `session_token`. Returns only the permitted operation summary.
 - `guest_event`: `session_token`, role-permitted `event_type`, and an optional bounded note or issue description, plus an optional UUID `request_key` for idempotent retries.
+- `guest_upload`: multipart fields `session_token` and `file`; JPEG, PNG or PDF up to 10 MB, maximum five files per session.
+- `list_guest_evidence`: `operation_id`, optional `limit` (maximum 100); available only to a currently verified CEO/zone manager in the owner organization, returning private 60-second download URLs.
 - `revoke_invitation`: `invitation_id`; can revoke an unused invitation or a consumed invitation with an active guest session.
 - `list_guest_events`: `operation_id`, optional `limit` (maximum 100); available only to a currently verified CEO/zone manager in the owner organization.
 
