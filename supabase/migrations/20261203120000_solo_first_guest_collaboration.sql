@@ -50,7 +50,7 @@ create table if not exists public.operation_guest_events (
   participant_role text not null check (participant_role in ('seller','carrier','buyer')),
   event_type text not null check (event_type in (
     'milestone.confirmed','pickup.confirmed','delivery.confirmed',
-    'receipt.confirmed','issue.reported','evidence.uploaded'
+    'receipt.confirmed','issue.reported'
   )),
   event_data jsonb not null default '{}'::jsonb check (jsonb_typeof(event_data) = 'object'),
   request_key uuid not null,
@@ -70,7 +70,11 @@ values (
   10485760,
   array['image/jpeg','image/png','application/pdf']::text[]
 )
-on conflict (id) do nothing;
+on conflict (id) do update
+set name=excluded.name,
+    public=false,
+    file_size_limit=excluded.file_size_limit,
+    allowed_mime_types=excluded.allowed_mime_types;
 
 create table if not exists public.operation_guest_evidence (
   id uuid primary key default gen_random_uuid(),
