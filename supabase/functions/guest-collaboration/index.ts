@@ -491,7 +491,7 @@ Deno.serve(async (req: Request) => {
       : message === "GUEST_EVENT_IDEMPOTENCY_KEY_REUSED" ? 409
       : message === "REQUEST_TOO_LARGE" ? 413
       : message === "GUEST_EVIDENCE_LIMIT_REACHED" ? 429
-      : ["EVIDENCE_FILE_REQUIRED", "EVIDENCE_LIMIT_CHECK_FAILED"].includes(message) ? 400
+      : message === "EVIDENCE_FILE_REQUIRED" ? 400
       : message.startsWith("INVALID_") || ["UNKNOWN_ACTION", "GUEST_ACTION_NOT_ALLOWED", "INVALID_JSON", "INVALID_JSON_OBJECT"].includes(message) ? 400
       : 500;
     // Do not leak database error messages, credentials, or stack traces.
