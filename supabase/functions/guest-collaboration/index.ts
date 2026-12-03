@@ -175,11 +175,19 @@ Deno.serve(async (req: Request) => {
         .eq("id", session.operation_id).maybeSingle();
       if (operationError || !operation) return json(404, { error: "OPERATION_NOT_FOUND" }, origin, allowedOrigins);
       if (!["draft", "invited", "accepted"].includes(operation.status)) {
+        const { data: revoked, error: revokeError } = await db.rpc("revoke_operation_guest_invitation", {
+          target_invitation: session.invitation_id,
+        });
+        if (revokeError || revoked !== true) return json(503, { error: "GUEST_ACCESS_REVOCATION_FAILED" }, origin, allowedOrigins);
         return json(403, { error: "OPERATION_NOT_AVAILABLE" }, origin, allowedOrigins);
       }
       const { data: ownerOrganization, error: ownerOrganizationError } = await db.from("organizations")
         .select("id").eq("id", operation.owner_organization_id).eq("status", "active").maybeSingle();
       if (ownerOrganizationError || !ownerOrganization) {
+        const { data: revoked, error: revokeError } = await db.rpc("revoke_operation_guest_invitation", {
+          target_invitation: session.invitation_id,
+        });
+        if (revokeError || revoked !== true) return json(503, { error: "GUEST_ACCESS_REVOCATION_FAILED" }, origin, allowedOrigins);
         return json(403, { error: "OWNER_ORGANIZATION_INACTIVE" }, origin, allowedOrigins);
       }
 
