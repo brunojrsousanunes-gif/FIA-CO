@@ -36,7 +36,7 @@ All calls use POST with JSON. Owner actions additionally require `Authorization:
 - `create_invitation`: `operation_id`, `role`, optional `ttl_seconds`. Returns a one-time URL and an eight-digit PIN; share the PIN separately.
 - `redeem_invitation`: `token`, `pin`. Returns a short-lived guest session token.
 - `guest_view`: `session_token`. Returns only the permitted operation summary.
-- `guest_event`: `session_token`, role-permitted `event_type`, and an optional bounded note or issue description.
+- `guest_event`: `session_token`, role-permitted `event_type`, and an optional bounded note or issue description, plus an optional UUID `request_key` for idempotent retries.
 - `revoke_invitation`: `invitation_id`; can revoke an unused invitation or a consumed invitation with an active guest session.
 - `list_guest_events`: `operation_id`, optional `limit` (maximum 100); available only to a currently verified CEO/zone manager in the owner organization.
 
