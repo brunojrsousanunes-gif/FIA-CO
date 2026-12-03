@@ -29,6 +29,8 @@ assert.ok(migration.includes('is_guest_invitation_authority_current'));
 assert.ok(migration.includes('INVITER_AUTHORITY_NOT_CURRENT'));
 assert.ok(edge.includes('db.rpc("is_guest_invitation_authority_current"'));
 assert.ok(migration.includes('operation_guest_events_session_request_key'));
+assert.ok(migration.includes('references public.operations(id) on delete restrict'));
+assert.ok(migration.includes('references public.operation_guest_invitations(id) on delete restrict'));
 assert.ok(edge.includes('request_key: requestKey'));
 assert.ok(edge.includes('replayed: true'));
 assert.ok(edge.includes('GUEST_EVENT_IDEMPOTENCY_KEY_REUSED'));
