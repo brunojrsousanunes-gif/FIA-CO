@@ -15,18 +15,17 @@ The function sets `verify_jwt = false` because invitation redemption and guest-s
 
 Guest access is limited to the operation summary fields returned by `guest_view` and the role-specific event types. The Edge Function rechecks the operation, owner organization and inviter's current verified authority on every guest action. A database trigger also revokes invitations and sessions in the same transaction when the owner organization is suspended or closed, preventing later reactivation from reviving old access. Financial and other-company data are not returned. PIN attempts are counted under a row lock in PostgreSQL, and an invitation can be consumed only once.
 
-## Required Edge Function secrets
+## Edge Function environment and secrets
 
-Configure these only in the Supabase project's Edge Function secrets when deployment is explicitly authorized:
+Supabase injects the standard project variables `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` into Edge Functions. The service-role key is server-only and must never reach browser code. This implementation currently uses the legacy anon/service-role variables; migration to Supabase's newer publishable/secret key model remains a separate compatibility task before the legacy-key sunset at the end of 2026.
 
-- `SUPABASE_URL`
-- `SUPABASE_ANON_KEY`
-- `SUPABASE_SERVICE_ROLE_KEY` (server-side secret; never expose to browser code)
+Only these application-specific secrets need to be configured when deployment is explicitly authorized:
+
 - `GUEST_TOKEN_PEPPER` (at least 32 bytes of high-entropy random data)
 - `GUEST_INVITE_BASE_URL` (HTTPS application origin)
 - `CORS_ALLOWED_ORIGINS` (comma-separated exact HTTPS origins)
 
-No secret values belong in this repository.
+No secret values belong in this repository. Do not configure production secrets or deploy this function as part of this PR.
 
 ## API actions
 
@@ -42,12 +41,22 @@ All calls use POST with JSON. Owner actions additionally require `Authorization:
 
 The URL carries the invite token in its fragment so it is not sent in the initial HTTP request or ordinary referrer headers. The PIN must be delivered separately. Revocation of an unused invite or an active session is performed transactionally in PostgreSQL.
 
+## Evidence uploads
+
+The migration creates a private `operation-guest-evidence` bucket with a 10 MB per-file limit and an allowlist of JPEG, PNG and PDF. Guests upload through the Edge Function using multipart fields `action=guest_upload`, `session_token` and `file`; the function validates the active guest session, MIME declaration, file signature, size and a maximum of five files per session before writing with the server-side Storage client. No Storage key or signed upload URL is issued to guests.
+
+The owner can call `list_guest_evidence` with an authenticated JWT and verified CEO/zone-manager authority. Returned download links are private and expire after 60 seconds.
+
+Uploads are stored with `scan_status=pending_scan` and `metadata_status=not_processed`. No antivirus service is connected and EXIF/metadata is not stripped. Treat files as untrusted until a real scanning and metadata-cleaning pipeline is implemented.
+
 ## Not included yet
 
-- Private Storage bucket, signed upload flow, file signature validation, malware scanning and EXIF stripping.
 - Guest confirmation rendering in the app UI.
 - Notification delivery (email/WhatsApp).
 - Automated expiry cleanup and operational rate-limit monitoring.
 - Deno integration tests against a local Supabase stack.
+- Global storage quota enforcement and retention cleanup.
 
-Do not describe uploads, malware scanning, EXIF removal, production deployment or end-to-end operation as complete until those pieces exist and have been verified.
+Supabase documentation currently lists 1 GB of Storage quota on the Free plan; usage beyond plan quota can have billing implications depending on plan and spend-cap settings. The 10 MB file limit and five-file-per-session limit reduce exposure but do not impose a global project quota. Check project usage before production activation.
+
+Do not describe antivirus scanning, EXIF removal, production deployment or end-to-end operation as complete until those pieces exist and have been verified.
