@@ -91,7 +91,7 @@ async function requireOwner(db: ReturnType<typeof serviceClient>, operationId: s
     .from("operations").select("id, owner_organization_id, reference, title, status, origin_label, destination_label, item_description")
     .eq("id", operationId).maybeSingle();
   if (operationError || !operation) throw new Error("OPERATION_NOT_FOUND");
-  if (!["draft", "invited", "accepted", "blocked"].includes(operation.status)) {
+  if (!allowClosed && !["draft", "invited", "accepted"].includes(operation.status)) {
     throw new Error("OPERATION_NOT_MANAGEABLE");
   }
   const { data: organization, error: organizationError } = await db
@@ -170,12 +170,20 @@ Deno.serve(async (req: Request) => {
         return json(401, { error: "GUEST_SESSION_INVALID_OR_EXPIRED" }, origin, allowedOrigins);
       }
       await db.from("operation_guest_sessions").update({ last_seen_at: new Date().toISOString() }).eq("id", session.id);
+      const { data: operation, error: operationError } = await db.from("operations")
+        .select("reference, title, status, origin_label, destination_label, item_description, owner_organization_id")
+        .eq("id", session.operation_id).maybeSingle();
+      if (operationError || !operation) return json(404, { error: "OPERATION_NOT_FOUND" }, origin, allowedOrigins);
+      if (!["draft", "invited", "accepted"].includes(operation.status)) {
+        return json(403, { error: "OPERATION_NOT_AVAILABLE" }, origin, allowedOrigins);
+      }
+      const { data: ownerOrganization, error: ownerOrganizationError } = await db.from("organizations")
+        .select("id").eq("id", operation.owner_organization_id).eq("status", "active").maybeSingle();
+      if (ownerOrganizationError || !ownerOrganization) {
+        return json(403, { error: "OWNER_ORGANIZATION_INACTIVE" }, origin, allowedOrigins);
+      }
 
       if (action === "guest_view") {
-        const { data: operation, error } = await db.from("operations")
-          .select("reference, title, status, origin_label, destination_label, item_description")
-          .eq("id", session.operation_id).maybeSingle();
-        if (error || !operation) return json(404, { error: "OPERATION_NOT_FOUND" }, origin, allowedOrigins);
         return json(200, {
           operation: {
             reference: operation.reference,
@@ -286,7 +294,7 @@ Deno.serve(async (req: Request) => {
       const { data: invitation, error: inviteError } = await db.from("operation_guest_invitations")
         .select("id,operation_id,status").eq("id", invitationId).maybeSingle();
       if (inviteError || !invitation) return json(404, { error: "INVITATION_NOT_FOUND" }, origin, allowedOrigins);
-      const operation = await requireOwner(db, invitation.operation_id, user.id);
+      const operation = await requireOwner(db, invitation.operation_id, user.id, true);
       await requireVerifiedAuthority(userClient, operation.owner_organization_id);
       if (!["pending", "consumed"].includes(invitation.status)) return json(409, { error: "INVITATION_NOT_REVOCABLE" }, origin, allowedOrigins);
       const { data: revoked, error } = await db.rpc("revoke_operation_guest_invitation", {
