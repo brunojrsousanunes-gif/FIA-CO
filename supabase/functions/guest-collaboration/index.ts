@@ -246,6 +246,13 @@ Deno.serve(async (req: Request) => {
       const pinHash = await digest("invite-pin", pin);
       const ttl = Math.max(300, Math.min(Number(body.ttl_seconds) || 259200, 604800));
       const expiresAt = new Date(Date.now() + ttl * 1000).toISOString();
+      const nowIso = new Date().toISOString();
+      await db.from("operation_guest_invitations")
+        .update({ status: "expired" })
+        .eq("operation_id", operationId)
+        .eq("participant_role", role)
+        .eq("status", "pending")
+        .lte("expires_at", nowIso);
       const baseUrl = new URL(env("GUEST_INVITE_BASE_URL"));
       if (baseUrl.protocol !== "https:" || !allowedOrigins.includes(baseUrl.origin)) {
         throw new Error("INVITE_BASE_URL_NOT_ALLOWED");
@@ -256,6 +263,7 @@ Deno.serve(async (req: Request) => {
         id: invitationId, operation_id: operationId, participant_role: role,
         invited_by: user.id, token_hash: tokenHash, pin_hash: pinHash, expires_at: expiresAt,
       });
+      if (error?.code === "23505") return json(409, { error: "PENDING_INVITATION_ALREADY_EXISTS" }, origin, allowedOrigins);
       if (error) throw new Error("INVITATION_CREATE_FAILED");
       return json(201, {
         invitation_id: invitationId, role, expires_at: expiresAt,
