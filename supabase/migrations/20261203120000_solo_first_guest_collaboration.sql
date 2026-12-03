@@ -160,12 +160,18 @@ begin
   limit 1;
   if existing_operation_id is not null then
     if not exists (
-      select 1 from public.operation_audit_events e
+      select 1
+      from public.operation_audit_events e
+      join public.operations o on o.id=e.operation_id
       where e.operation_id=existing_operation_id
         and e.actor_id=caller
         and e.request_id=request_key
         and e.event_type='operation.created'
         and e.event_data->>'collaboration_mode'='SOLO_FIRST'
+        and e.event_data->>'owner_organization_id'=target_owner_organization::text
+        and e.event_data->>'owner_role'=target_owner_role
+        and e.event_data->>'operation_type'=target_operation_type
+        and o.title=btrim(target_title)
     ) then
       raise exception 'IDEMPOTENCY_KEY_REUSED' using errcode='22023';
     end if;
@@ -189,6 +195,7 @@ begin
     jsonb_build_object(
       'owner_organization_id',target_owner_organization,
       'owner_role',target_owner_role,
+      'operation_type',target_operation_type,
       'collaboration_mode','SOLO_FIRST'
     ),
     request_key
