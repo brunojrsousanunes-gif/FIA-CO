@@ -112,7 +112,7 @@ Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin");
   if (req.method === "OPTIONS") {
     if (origin && !allowedOrigins.includes(origin)) return json(403, { error: "ORIGIN_NOT_ALLOWED" }, origin, allowedOrigins);
-    return json(204, {}, origin, allowedOrigins);
+    return json(200, { ok: true }, origin, allowedOrigins);
   }
   if (req.method !== "POST") return json(405, { error: "METHOD_NOT_ALLOWED" }, origin, allowedOrigins);
   if (origin && !allowedOrigins.includes(origin)) return json(403, { error: "ORIGIN_NOT_ALLOWED" }, origin, allowedOrigins);
@@ -239,17 +239,17 @@ Deno.serve(async (req: Request) => {
       const pinHash = await digest("invite-pin", pin);
       const ttl = Math.max(300, Math.min(Number(body.ttl_seconds) || 259200, 604800));
       const expiresAt = new Date(Date.now() + ttl * 1000).toISOString();
-      const { error } = await db.from("operation_guest_invitations").insert({
-        id: invitationId, operation_id: operationId, participant_role: role,
-        invited_by: user.id, token_hash: tokenHash, pin_hash: pinHash, expires_at: expiresAt,
-      });
-      if (error) throw new Error("INVITATION_CREATE_FAILED");
       const baseUrl = new URL(env("GUEST_INVITE_BASE_URL"));
       if (baseUrl.protocol !== "https:" || !allowedOrigins.includes(baseUrl.origin)) {
         throw new Error("INVITE_BASE_URL_NOT_ALLOWED");
       }
       const inviteUrl = new URL("/collaborate", baseUrl);
       inviteUrl.hash = `invite=${encodeURIComponent(inviteToken)}`;
+      const { error } = await db.from("operation_guest_invitations").insert({
+        id: invitationId, operation_id: operationId, participant_role: role,
+        invited_by: user.id, token_hash: tokenHash, pin_hash: pinHash, expires_at: expiresAt,
+      });
+      if (error) throw new Error("INVITATION_CREATE_FAILED");
       return json(201, {
         invitation_id: invitationId, role, expires_at: expiresAt,
         invitation_url: inviteUrl.toString(), pin, pin_share_separately: true,
