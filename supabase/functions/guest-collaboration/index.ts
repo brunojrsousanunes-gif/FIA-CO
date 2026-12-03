@@ -10,6 +10,9 @@ const ACTIONS: Record<Role, string[]> = {
   buyer: ["receipt.confirmed", "issue.reported"],
 };
 const MAX_BODY_BYTES = 16_384;
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+const MAX_UPLOADS_PER_SESSION = 5;
+const GUEST_EVIDENCE_BUCKET = "operation-guest-evidence";
 
 function json(status: number, body: Json, origin: string | null, allowed: string[]) {
   const headers = new Headers({
@@ -52,6 +55,17 @@ async function digest(label: string, value: string): Promise<string> {
 }
 function validRole(value: unknown): value is Role {
   return typeof value === "string" && ROLES.includes(value as Role);
+}
+function allowedActions(role: Role): string[] {
+  return [...ACTIONS[role], "UPLOAD_DELIVERY_PHOTO"];
+}
+function detectEvidenceMime(bytes: Uint8Array): string | null {
+  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "image/jpeg";
+  if (bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e
+      && bytes[3] === 0x47 && bytes[4] === 0x0d && bytes[5] === 0x0a
+      && bytes[6] === 0x1a && bytes[7] === 0x0a) return "image/png";
+  if (bytes.length >= 5 && new TextDecoder().decode(bytes.subarray(0, 5)) === "%PDF-") return "application/pdf";
+  return null;
 }
 function requiredString(value: unknown, name: string, max = 180): string {
   if (typeof value !== "string" || !value.trim() || value.trim().length > max) {
@@ -124,6 +138,22 @@ async function readJson(req: Request): Promise<Json> {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("INVALID_JSON_OBJECT");
   return value as Json;
 }
+async function readRequest(req: Request): Promise<{ body: Json; uploadFile: File | null }> {
+  const contentType = req.headers.get("content-type") || "";
+  if (!contentType.toLowerCase().startsWith("multipart/form-data")) {
+    return { body: await readJson(req), uploadFile: null };
+  }
+  const length = Number(req.headers.get("content-length") || "0");
+  if (length > MAX_UPLOAD_BYTES + 65_536) throw new Error("REQUEST_TOO_LARGE");
+  const form = await req.formData();
+  const file = form.get("file");
+  if (!(file instanceof File)) throw new Error("EVIDENCE_FILE_REQUIRED");
+  const body: Json = {
+    action: form.get("action"),
+    session_token: form.get("session_token"),
+  };
+  return { body, uploadFile: file };
+}
 
 Deno.serve(async (req: Request) => {
   const allowedOrigins = (Deno.env.get("CORS_ALLOWED_ORIGINS") || "").split(",").map((x) => x.trim()).filter(Boolean);
@@ -136,7 +166,7 @@ Deno.serve(async (req: Request) => {
   if (origin && !allowedOrigins.includes(origin)) return json(403, { error: "ORIGIN_NOT_ALLOWED" }, origin, allowedOrigins);
 
   try {
-    const body = await readJson(req);
+    const { body, uploadFile } = await readRequest(req);
     const action = requiredString(body.action, "action", 40);
     const db = serviceClient();
 
@@ -164,7 +194,7 @@ Deno.serve(async (req: Request) => {
       }, origin, allowedOrigins);
     }
 
-    if (action === "guest_view" || action === "guest_event") {
+    if (action === "guest_view" || action === "guest_event" || action === "guest_upload") {
       const sessionToken = requiredString(body.session_token, "session_token", 128);
       const sessionHash = await digest("guest-session", sessionToken);
       const { data: session, error: sessionError } = await db
@@ -217,9 +247,65 @@ Deno.serve(async (req: Request) => {
             item_description: operation.item_description,
           },
           assigned_role: session.participant_role,
-          allowed_actions: ACTIONS[session.participant_role as Role],
+          allowed_actions: allowedActions(session.participant_role as Role),
           financial_data: null,
           other_company_data: null,
+        }, origin, allowedOrigins);
+      }
+
+      if (action === "guest_upload") {
+        const role = session.participant_role as Role;
+        if (!validRole(role) || !uploadFile) return json(400, { error: "EVIDENCE_FILE_REQUIRED" }, origin, allowedOrigins);
+        if (uploadFile.size < 1 || uploadFile.size > MAX_UPLOAD_BYTES) {
+          return json(413, { error: "EVIDENCE_SIZE_NOT_ALLOWED" }, origin, allowedOrigins);
+        }
+        const mimeType = uploadFile.type.toLowerCase();
+        if (!["image/jpeg", "image/png", "application/pdf"].includes(mimeType)) {
+          return json(415, { error: "EVIDENCE_MIME_NOT_ALLOWED" }, origin, allowedOrigins);
+        }
+        const { count, error: countError } = await db.from("operation_guest_evidence")
+          .select("id", { count: "exact", head: true }).eq("session_id", session.id);
+        if (countError) throw new Error("EVIDENCE_LIMIT_CHECK_FAILED");
+        if ((count || 0) >= MAX_UPLOADS_PER_SESSION) {
+          return json(429, { error: "GUEST_EVIDENCE_LIMIT_REACHED" }, origin, allowedOrigins);
+        }
+        const bytes = new Uint8Array(await uploadFile.arrayBuffer());
+        if (bytes.byteLength !== uploadFile.size || detectEvidenceMime(bytes) !== mimeType) {
+          return json(415, { error: "EVIDENCE_CONTENT_MISMATCH" }, origin, allowedOrigins);
+        }
+        const sha256 = hex(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)));
+        const extension = mimeType === "image/jpeg" ? "jpg" : mimeType === "image/png" ? "png" : "pdf";
+        const evidenceId = crypto.randomUUID();
+        const objectPath = `${session.operation_id}/${session.invitation_id}/${session.id}/${evidenceId}.${extension}`;
+        const { error: uploadError } = await db.storage.from(GUEST_EVIDENCE_BUCKET).upload(
+          objectPath,
+          new Blob([bytes], { type: mimeType }),
+          { contentType: mimeType, cacheControl: "0", upsert: false },
+        );
+        if (uploadError) throw new Error("EVIDENCE_STORAGE_UPLOAD_FAILED");
+        const { error: metadataError } = await db.from("operation_guest_evidence").insert({
+          id: evidenceId,
+          operation_id: session.operation_id,
+          invitation_id: session.invitation_id,
+          session_id: session.id,
+          participant_role: role,
+          object_path: objectPath,
+          mime_type: mimeType,
+          byte_size: bytes.byteLength,
+          sha256_hex: sha256,
+          scan_status: "pending_scan",
+          metadata_status: "not_processed",
+        });
+        if (metadataError) {
+          await db.storage.from(GUEST_EVIDENCE_BUCKET).remove([objectPath]);
+          if (metadataError.code === "23505") return json(409, { error: "DUPLICATE_EVIDENCE" }, origin, allowedOrigins);
+          throw new Error("EVIDENCE_METADATA_WRITE_FAILED");
+        }
+        return json(201, {
+          evidence_id: evidenceId,
+          recorded: true,
+          scan_status: "pending_scan",
+          metadata_status: "not_processed",
         }, origin, allowedOrigins);
       }
 
@@ -327,6 +413,37 @@ Deno.serve(async (req: Request) => {
         invitation_url: inviteUrl.toString(), pin, pin_share_separately: true,
         operation_reference: operation.reference,
       }, origin, allowedOrigins);
+    }
+
+    if (action === "list_guest_evidence") {
+      const { user, client: userClient } = await authenticatedUserClient(req);
+      const operationId = uuid(body.operation_id, "operation_id");
+      const operation = await requireOwner(db, operationId, user.id, true);
+      await requireVerifiedAuthority(userClient, operation.owner_organization_id);
+      const requestedLimit = Number(body.limit) || 50;
+      const limit = Math.max(1, Math.min(requestedLimit, 100));
+      const { data: evidence, error } = await db.from("operation_guest_evidence")
+        .select("id,participant_role,mime_type,byte_size,sha256_hex,scan_status,metadata_status,created_at,object_path")
+        .eq("operation_id", operationId)
+        .order("created_at", { ascending: false })
+        .limit(limit);
+      if (error) throw new Error("GUEST_EVIDENCE_READ_FAILED");
+      const items = await Promise.all((evidence || []).map(async (item) => {
+        const { data: signed, error: signedError } = await db.storage
+          .from(GUEST_EVIDENCE_BUCKET).createSignedUrl(item.object_path, 60, { download: true });
+        return {
+          id: item.id,
+          role: item.participant_role,
+          mime_type: item.mime_type,
+          byte_size: item.byte_size,
+          sha256: item.sha256_hex,
+          scan_status: item.scan_status,
+          metadata_status: item.metadata_status,
+          created_at: item.created_at,
+          download_url: signedError ? null : signed?.signedUrl || null,
+        };
+      }));
+      return json(200, { evidence: items }, origin, allowedOrigins);
     }
 
     if (action === "list_guest_events") {
