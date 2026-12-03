@@ -21,6 +21,7 @@ const draft = createSoloFirstDraft({
 });
 assert.equal(draft.collaborationMode, 'SOLO_FIRST');
 assert.equal(draft.participants.length, 1);
+assert.equal(draft.participants[0].status, 'accepted');
 assert.deepEqual(draft.pendingRoles, ['carrier', 'buyer']);
 assert.equal(draft.externalActionsTaken, false);
 assert.equal(draft.requiresServerAuthorization, true);
