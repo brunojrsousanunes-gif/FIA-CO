@@ -223,7 +223,7 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "create_invitation") {
-      const user = await authenticatedUser(req);
+      const { user } = await authenticatedUserClient(req);
       const operationId = uuid(body.operation_id, "operation_id");
       const operation = await requireOwner(db, operationId, user.id);
       const role = body.role;
@@ -258,7 +258,7 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "revoke_invitation") {
-      const user = await authenticatedUser(req);
+      const { user } = await authenticatedUserClient(req);
       const invitationId = uuid(body.invitation_id, "invitation_id");
       const { data: invitation, error: inviteError } = await db.from("operation_guest_invitations")
         .select("id,operation_id,status").eq("id", invitationId).maybeSingle();
