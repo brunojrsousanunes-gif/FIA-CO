@@ -5,6 +5,7 @@ set -euo pipefail
 node tests/solo-first-collaboration.test.mjs
 node tests/guest-collaboration-edge-contract.test.mjs
 node tests/guest-collaboration-page.test.mjs
+node tests/solo-first-owner-ui.test.mjs
 node tests/pages-public-private-boundary.test.mjs
 node tests/company-inventory-mvp.test.mjs
 node tests/private-operation-center-synthetic-isolation.test.mjs
