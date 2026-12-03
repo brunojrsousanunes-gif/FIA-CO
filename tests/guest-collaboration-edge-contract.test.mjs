@@ -90,6 +90,7 @@ assert.ok(edge.includes('VERIFIED_CEO_OR_ZONE_MANAGER_REQUIRED'));
 assert.ok(migration.includes('operation_guest_invitations_one_pending_role_idx'));
 assert.ok(edge.includes('lte("expires_at", nowIso)'));
 assert.ok(edge.includes('SUPABASE_SERVICE_ROLE_KEY'), 'Service role is server-only');
+assert.ok(edge.includes('npm:@supabase/supabase-js@2.120.0'));
 assert.ok(edge.includes('GUEST_TOKEN_PEPPER_TOO_SHORT'));
 assert.ok(edge.includes('redeem_operation_guest_invitation'));
 assert.ok(edge.includes('financial_data: null'));
