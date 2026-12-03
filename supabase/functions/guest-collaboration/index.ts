@@ -209,7 +209,7 @@ Deno.serve(async (req: Request) => {
       if (title.length < 3) return json(400, { error: "INVALID_TITLE" }, origin, allowedOrigins);
       const operationType = requiredString(body.operation_type || "standard", "operation_type", 40);
       const requestKey = body.request_key ? uuid(body.request_key, "request_key") : crypto.randomUUID();
-      const { data, error } = await db.rpc("create_solo_first_operation_draft", {
+      const { data, error } = await userClient.rpc("create_solo_first_operation_draft", {
         target_title: title,
         target_operation_type: operationType,
         target_owner_organization: ownerOrganizationId,
