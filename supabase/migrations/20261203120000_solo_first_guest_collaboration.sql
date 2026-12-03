@@ -66,8 +66,9 @@ alter table public.operation_guest_events enable row level security;
 revoke all on public.operation_guest_invitations,
   public.operation_guest_sessions, public.operation_guest_events
   from public, anon, authenticated;
-grant select, insert, update, delete on public.operation_guest_invitations,
-  public.operation_guest_sessions, public.operation_guest_events to service_role;
+grant select, insert, update on public.operation_guest_invitations,
+  public.operation_guest_sessions to service_role;
+grant select, insert on public.operation_guest_events to service_role;
 grant usage, select on sequence public.operation_guest_events_id_seq to service_role;
 
 -- Reuse the project's verified CEO/zone-manager attestation rather than
