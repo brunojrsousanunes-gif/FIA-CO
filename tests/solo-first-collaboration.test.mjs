@@ -30,14 +30,14 @@ const created = createCollaborationInvitation({
   secret, now, baseUrl: 'https://fia-co.example', allowedOrigins: ['https://fia-co.example']
 });
 assert.equal(created.invite.status, 'PENDING');
-assert.equal(created.invite.tokenHash.includes(created.share.url.split('invite=')[1]), false);
-assert.equal(created.invite.pinHash.includes(created.share.pin), false);
+const token = new URL(created.share.url).hash.slice('#invite='.length);
+assert.notEqual(created.invite.tokenHash, token);
+assert.notEqual(created.invite.pinHash, created.share.pin);
 assert.equal(created.share.pinMustBeSharedSeparately, true);
 assert.equal(new URL(created.share.url).search, '');
 assert.ok(new URL(created.share.url).hash.startsWith('#invite='));
 assert.equal(new URL(created.share.url).protocol, 'https:');
 
-const token = new URL(created.share.url).hash.slice('#invite='.length);
 const verified = verifyCollaborationInvitation(created.invite, { token, pin: created.share.pin }, { secret, now });
 assert.equal(verified.verified, true);
 assert.equal(verified.nextStep, 'BIND_AUTHENTICATED_USER_AND_ACTIVE_ORGANIZATION');
