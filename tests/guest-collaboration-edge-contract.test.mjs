@@ -41,6 +41,8 @@ assert.ok(edge.includes('PENDING_INVITATION_ALREADY_EXISTS'));
 assert.ok(edge.includes('OWNER_ORGANIZATION_INACTIVE'));
 assert.ok(edge.includes('OPERATION_NOT_AVAILABLE'));
 assert.ok(edge.includes('GUEST_ACCESS_REVOCATION_FAILED'));
+assert.ok(edge.includes('list_guest_events'));
+assert.ok(edge.includes('.limit(limit)'));
 assert.ok(edge.includes('["pending", "consumed"].includes(invitation.status)'), 'Owners must be able to revoke an active guest session');
 assert.ok(edge.includes('OWNER_ORGANIZATION_INACTIVE'));
 assert.ok(edge.includes('OPERATION_NOT_MANAGEABLE'));
