@@ -45,6 +45,7 @@ const verified = verifyCollaborationInvitation(created.invite, { token, pin: cre
 assert.equal(verified.verified, true);
 assert.equal(verified.nextStep, 'GUEST_SESSION_READY');
 assert.equal(verified.invite.status, 'CONSUMED');
+assert.equal(verifyCollaborationInvitation(verified.invite, { token, pin: created.share.pin }, { secret, now }).reason, 'INVITE_NOT_PENDING');
 assert.equal(verified.guestSession.accountRequired, false);
 assert.equal(verified.guestSession.organizationMembershipRequired, false);
 assert.equal(verified.guestSession.financialDataVisible, false);
