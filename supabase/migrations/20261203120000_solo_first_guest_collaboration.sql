@@ -310,4 +310,42 @@ $function$;
 revoke all on function public.revoke_operation_guest_invitation(uuid) from public, anon, authenticated;
 grant execute on function public.revoke_operation_guest_invitation(uuid) to service_role;
 
+
+-- Organization suspension/closure revokes all guest invitations and sessions
+-- in the same transaction, so reactivation cannot resurrect an old guest token.
+create or replace function private.revoke_guest_access_on_org_status_change()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  if old.status='active' and new.status <> 'active' then
+    update public.operation_guest_invitations i
+      set status='revoked', revoked_at=now()
+      where i.status in ('pending','consumed')
+        and i.operation_id in (
+          select o.id from public.operations o
+          where o.owner_organization_id=new.id
+        );
+
+    update public.operation_guest_sessions s
+      set revoked_at=now()
+      where s.revoked_at is null
+        and s.operation_id in (
+          select o.id from public.operations o
+          where o.owner_organization_id=new.id
+        );
+  end if;
+  return new;
+end;
+$function$;
+revoke all on function private.revoke_guest_access_on_org_status_change() from public, anon, authenticated;
+
+create trigger revoke_guest_collaboration_on_org_suspension
+after update of status on public.organizations
+for each row
+when (old.status='active' and new.status <> 'active')
+execute function private.revoke_guest_access_on_org_status_change();
+
 commit;
