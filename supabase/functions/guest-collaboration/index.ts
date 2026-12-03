@@ -1,0 +1,285 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+type Json = Record<string, unknown>;
+const encoder = new TextEncoder();
+const ROLES = ["seller", "carrier", "buyer"] as const;
+type Role = typeof ROLES[number];
+const ACTIONS: Record<Role, string[]> = {
+  seller: ["milestone.confirmed", "issue.reported"],
+  carrier: ["pickup.confirmed", "delivery.confirmed", "issue.reported"],
+  buyer: ["receipt.confirmed", "issue.reported"],
+};
+const MAX_BODY_BYTES = 16_384;
+
+function json(status: number, body: Json, origin: string | null, allowed: string[]) {
+  const headers = new Headers({
+    "content-type": "application/json; charset=utf-8",
+    "cache-control": "no-store",
+    "x-content-type-options": "nosniff",
+    "vary": "Origin",
+  });
+  if (origin && allowed.includes(origin)) {
+    headers.set("access-control-allow-origin", origin);
+    headers.set("access-control-allow-headers", "authorization, content-type");
+    headers.set("access-control-allow-methods", "POST, OPTIONS");
+  }
+  return new Response(JSON.stringify(body), { status, headers });
+}
+function env(name: string): string {
+  const value = Deno.env.get(name);
+  if (!value) throw new Error(`MISSING_ENV_${name}`);
+  return value;
+}
+function hex(bytes: Uint8Array): string {
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+function randomBytes(length: number): Uint8Array {
+  const value = new Uint8Array(length);
+  crypto.getRandomValues(value);
+  return value;
+}
+function base64url(bytes: Uint8Array): string {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
+}
+async function digest(label: string, value: string): Promise<string> {
+  const key = await crypto.subtle.importKey(
+    "raw", encoder.encode(env("GUEST_TOKEN_PEPPER")), { name: "HMAC", hash: "SHA-256" }, false, ["sign"],
+  );
+  return hex(new Uint8Array(await crypto.subtle.sign("HMAC", key, encoder.encode(`${label}:${value}`))));
+}
+function validRole(value: unknown): value is Role {
+  return typeof value === "string" && ROLES.includes(value as Role);
+}
+function requiredString(value: unknown, name: string, max = 180): string {
+  if (typeof value !== "string" || !value.trim() || value.trim().length > max) {
+    throw new Error(`INVALID_${name.toUpperCase()}`);
+  }
+  return value.trim();
+}
+function uuid(value: unknown, name: string): string {
+  const result = requiredString(value, name, 36);
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(result)) {
+    throw new Error(`INVALID_${name.toUpperCase()}`);
+  }
+  return result;
+}
+function bearer(req: Request): string {
+  const value = req.headers.get("authorization") || "";
+  if (!value.startsWith("Bearer ")) throw new Error("AUTH_REQUIRED");
+  return value.slice(7);
+}
+function serviceClient() {
+  return createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"), {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
+async function authenticatedUser(req: Request) {
+  const token = bearer(req);
+  const authClient = createClient(env("SUPABASE_URL"), env("SUPABASE_ANON_KEY"), {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { data, error } = await authClient.auth.getUser(token);
+  if (error || !data.user) throw new Error("AUTH_INVALID");
+  return data.user;
+}
+async function requireOwner(db: ReturnType<typeof serviceClient>, operationId: string, userId: string) {
+  const { data: operation, error: operationError } = await db
+    .from("operations").select("id, owner_organization_id, reference, title, status, origin_label, destination_label, item_description")
+    .eq("id", operationId).maybeSingle();
+  if (operationError || !operation) throw new Error("OPERATION_NOT_FOUND");
+  const { data: membership, error: membershipError } = await db
+    .from("organization_members").select("organization_id")
+    .eq("organization_id", operation.owner_organization_id).eq("user_id", userId).eq("status", "active").maybeSingle();
+  if (membershipError || !membership) throw new Error("OWNER_MEMBERSHIP_REQUIRED");
+  return operation;
+}
+async function readJson(req: Request): Promise<Json> {
+  const length = Number(req.headers.get("content-length") || "0");
+  if (length > MAX_BODY_BYTES) throw new Error("REQUEST_TOO_LARGE");
+  const raw = await req.text();
+  if (new TextEncoder().encode(raw).byteLength > MAX_BODY_BYTES) throw new Error("REQUEST_TOO_LARGE");
+  const value = JSON.parse(raw);
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("INVALID_JSON_OBJECT");
+  return value as Json;
+}
+
+Deno.serve(async (req: Request) => {
+  const allowedOrigins = (Deno.env.get("CORS_ALLOWED_ORIGINS") || "").split(",").map((x) => x.trim()).filter(Boolean);
+  const origin = req.headers.get("origin");
+  if (req.method === "OPTIONS") {
+    if (origin && !allowedOrigins.includes(origin)) return json(403, { error: "ORIGIN_NOT_ALLOWED" }, origin, allowedOrigins);
+    return json(204, {}, origin, allowedOrigins);
+  }
+  if (req.method !== "POST") return json(405, { error: "METHOD_NOT_ALLOWED" }, origin, allowedOrigins);
+  if (origin && !allowedOrigins.includes(origin)) return json(403, { error: "ORIGIN_NOT_ALLOWED" }, origin, allowedOrigins);
+
+  try {
+    const body = await readJson(req);
+    const action = requiredString(body.action, "action", 40);
+    const db = serviceClient();
+
+    if (action === "redeem_invitation") {
+      const token = requiredString(body.token, "token", 128);
+      const pin = requiredString(body.pin, "pin", 8);
+      if (!/^\d{8}$/.test(pin)) return json(400, { error: "INVALID_PIN" }, origin, allowedOrigins);
+      const tokenHash = await digest("invite-token", token);
+      const pinHash = await digest("invite-pin", pin);
+      const sessionToken = base64url(randomBytes(32));
+      const sessionHash = await digest("guest-session", sessionToken);
+      const { data, error } = await db.rpc("redeem_operation_guest_invitation", {
+        target_token_hash: tokenHash,
+        target_pin_hash: pinHash,
+        target_session_hash: sessionHash,
+        target_session_ttl_seconds: 900,
+      });
+      if (error) throw new Error("INVITATION_REDEMPTION_FAILED");
+      if (!data?.ok) return json(401, { error: data?.reason || "INVITATION_INVALID" }, origin, allowedOrigins);
+      return json(200, {
+        session_token: sessionToken,
+        expires_at: data.expires_at,
+        role: data.role,
+        operation_id: data.operation_id,
+      }, origin, allowedOrigins);
+    }
+
+    if (action === "guest_view" || action === "guest_event") {
+      const sessionToken = requiredString(body.session_token, "session_token", 128);
+      const sessionHash = await digest("guest-session", sessionToken);
+      const { data: session, error: sessionError } = await db
+        .from("operation_guest_sessions")
+        .select("id, invitation_id, operation_id, participant_role, expires_at, revoked_at")
+        .eq("session_token_hash", sessionHash).maybeSingle();
+      if (sessionError || !session || session.revoked_at || new Date(session.expires_at).getTime() <= Date.now()) {
+        return json(401, { error: "GUEST_SESSION_INVALID_OR_EXPIRED" }, origin, allowedOrigins);
+      }
+      await db.from("operation_guest_sessions").update({ last_seen_at: new Date().toISOString() }).eq("id", session.id);
+
+      if (action === "guest_view") {
+        const { data: operation, error } = await db.from("operations")
+          .select("reference, title, status, origin_label, destination_label, item_description")
+          .eq("id", session.operation_id).maybeSingle();
+        if (error || !operation) return json(404, { error: "OPERATION_NOT_FOUND" }, origin, allowedOrigins);
+        return json(200, {
+          operation: {
+            reference: operation.reference,
+            title: operation.title,
+            status: operation.status,
+            origin: operation.origin_label,
+            destination: operation.destination_label,
+            item_description: operation.item_description,
+          },
+          assigned_role: session.participant_role,
+          allowed_actions: ACTIONS[session.participant_role as Role],
+          financial_data: null,
+          other_company_data: null,
+        }, origin, allowedOrigins);
+      }
+
+      const eventType = requiredString(body.event_type, "event_type", 40);
+      const role = session.participant_role as Role;
+      if (!validRole(role) || !ACTIONS[role].includes(eventType)) {
+        return json(403, { error: "GUEST_ACTION_NOT_ALLOWED" }, origin, allowedOrigins);
+      }
+      const eventData: Json = {};
+      if (eventType === "issue.reported") {
+        eventData.description = requiredString(body.description, "description", 1000);
+      } else {
+        eventData.note = typeof body.note === "string" ? body.note.trim().slice(0, 500) : "";
+      }
+      const { error } = await db.from("operation_guest_events").insert({
+        operation_id: session.operation_id,
+        invitation_id: session.invitation_id,
+        session_id: session.id,
+        participant_role: role,
+        event_type: eventType,
+        event_data: eventData,
+      });
+      if (error) throw new Error("GUEST_EVENT_WRITE_FAILED");
+      return json(201, { recorded: true }, origin, allowedOrigins);
+    }
+
+    if (action === "create_solo_first_draft") {
+      const user = await authenticatedUser(req);
+      const ownerOrganizationId = uuid(body.owner_organization_id, "owner_organization_id");
+      const ownerRole = body.owner_role;
+      if (!validRole(ownerRole)) return json(400, { error: "INVALID_OWNER_ROLE" }, origin, allowedOrigins);
+      const title = requiredString(body.title, "title", 180);
+      if (title.length < 3) return json(400, { error: "INVALID_TITLE" }, origin, allowedOrigins);
+      const operationType = requiredString(body.operation_type || "standard", "operation_type", 40);
+      const requestKey = body.request_key ? uuid(body.request_key, "request_key") : crypto.randomUUID();
+      const { data, error } = await db.rpc("create_solo_first_operation_draft", {
+        target_title: title,
+        target_operation_type: operationType,
+        target_owner_organization: ownerOrganizationId,
+        target_owner_role: ownerRole,
+        request_key: requestKey,
+      });
+      if (error) throw new Error("SOLO_FIRST_DRAFT_CREATE_FAILED");
+      return json(201, { operation_id: data, request_key: requestKey }, origin, allowedOrigins);
+    }
+
+    if (action === "create_invitation") {
+      const user = await authenticatedUser(req);
+      const operationId = uuid(body.operation_id, "operation_id");
+      const operation = await requireOwner(db, operationId, user.id);
+      const role = body.role;
+      if (!validRole(role)) return json(400, { error: "INVALID_PARTICIPANT_ROLE" }, origin, allowedOrigins);
+      const { data: participant } = await db.from("operation_participants")
+        .select("id,status").eq("operation_id", operationId).eq("participant_role", role)
+        .in("status", ["accepted", "invited"]).maybeSingle();
+      if (participant?.status === "accepted") return json(409, { error: "ROLE_ALREADY_ACCEPTED" }, origin, allowedOrigins);
+      const inviteToken = base64url(randomBytes(32));
+      const pin = String(Number(hex(randomBytes(4))) % 100000000).padStart(8, "0");
+      const invitationId = crypto.randomUUID();
+      const tokenHash = await digest("invite-token", inviteToken);
+      const pinHash = await digest("invite-pin", pin);
+      const ttl = Math.max(300, Math.min(Number(body.ttl_seconds) || 259200, 604800));
+      const expiresAt = new Date(Date.now() + ttl * 1000).toISOString();
+      const { error } = await db.from("operation_guest_invitations").insert({
+        id: invitationId, operation_id: operationId, participant_role: role,
+        invited_by: user.id, token_hash: tokenHash, pin_hash: pinHash, expires_at: expiresAt,
+      });
+      if (error) throw new Error("INVITATION_CREATE_FAILED");
+      const baseUrl = new URL(env("GUEST_INVITE_BASE_URL"));
+      if (baseUrl.protocol !== "https:" || !allowedOrigins.includes(baseUrl.origin)) {
+        throw new Error("INVITE_BASE_URL_NOT_ALLOWED");
+      }
+      const inviteUrl = new URL("/collaborate", baseUrl);
+      inviteUrl.hash = `invite=${encodeURIComponent(inviteToken)}`;
+      return json(201, {
+        invitation_id: invitationId, role, expires_at: expiresAt,
+        invitation_url: inviteUrl.toString(), pin, pin_share_separately: true,
+        operation_reference: operation.reference,
+      }, origin, allowedOrigins);
+    }
+
+    if (action === "revoke_invitation") {
+      const user = await authenticatedUser(req);
+      const invitationId = uuid(body.invitation_id, "invitation_id");
+      const { data: invitation, error: inviteError } = await db.from("operation_guest_invitations")
+        .select("id,operation_id,status").eq("id", invitationId).maybeSingle();
+      if (inviteError || !invitation) return json(404, { error: "INVITATION_NOT_FOUND" }, origin, allowedOrigins);
+      await requireOwner(db, invitation.operation_id, user.id);
+      if (invitation.status !== "pending") return json(409, { error: "INVITATION_NOT_PENDING" }, origin, allowedOrigins);
+      const now = new Date().toISOString();
+      const { error } = await db.from("operation_guest_invitations")
+        .update({ status: "revoked", revoked_at: now }).eq("id", invitationId);
+      if (error) throw new Error("INVITATION_REVOKE_FAILED");
+      await db.from("operation_guest_sessions").update({ revoked_at: now })
+        .eq("invitation_id", invitationId).is("revoked_at", null);
+      return json(200, { revoked: true }, origin, allowedOrigins);
+    }
+
+    return json(400, { error: "UNKNOWN_ACTION" }, origin, allowedOrigins);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "INTERNAL_ERROR";
+    const status = message === "AUTH_REQUIRED" || message === "AUTH_INVALID" ? 401
+      : message === "OWNER_MEMBERSHIP_REQUIRED" ? 403
+      : message === "OPERATION_NOT_FOUND" ? 404
+      : message === "REQUEST_TOO_LARGE" ? 413 : 400;
+    // Do not leak database error messages, credentials, or stack traces.
+    return json(status, { error: message.startsWith("MISSING_ENV_") ? "SERVER_CONFIGURATION_ERROR" : message }, origin, allowedOrigins);
+  }
+});
