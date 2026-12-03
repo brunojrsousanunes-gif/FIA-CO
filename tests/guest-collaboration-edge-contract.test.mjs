@@ -10,6 +10,8 @@ for (const table of ['operation_guest_invitations', 'operation_guest_sessions', 
   assert.ok(migration.includes(`alter table public.${table} enable row level security`));
 }
 assert.ok(migration.includes('revoke all on public.operation_guest_invitations,\n  public.operation_guest_sessions, public.operation_guest_events\n  from public, anon, authenticated'));
+assert.ok(migration.includes('grant select, insert on public.operation_guest_events to service_role'));
+assert.ok(migration.includes('grant select, insert, update on public.operation_guest_invitations'));
 assert.ok(migration.includes('to service_role'));
 assert.ok(migration.includes('for update;'), 'PIN attempts must be serialized by row lock');
 assert.ok(migration.includes('failed_attempts=failed_attempts+1'));
@@ -22,6 +24,7 @@ assert.ok(migration.includes('create_solo_first_operation_draft'));
 assert.ok(migration.includes('redeem_operation_guest_invitation'));
 assert.ok(migration.includes('revoke_operation_guest_invitation'));
 assert.ok(migration.includes('revoke_guest_access_on_org_status_change'));
+assert.ok(migration.includes('revoke_guest_access_on_issuer_membership_change'));
 assert.ok(migration.includes('revoke_guest_collaboration_on_org_suspension'));
 assert.ok(migration.includes("org.status='active'"));
 assert.ok(migration.includes("o.status in ('draft','invited','accepted')"));
