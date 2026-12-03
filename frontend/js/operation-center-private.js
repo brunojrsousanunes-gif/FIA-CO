@@ -106,7 +106,8 @@ async function loadSoloFirstWorkspace(){
   ]);
   const seen=new Set();
   state.soloFirstOrganizations=memberships.filter(item=>item.status==='active'&&!seen.has(item.organization_id)&&seen.add(item.organization_id));
-  const ownedOrganizationIds=new Set(state.soloFirstOrganizations.map(item=>item.organization_id));\n  state.soloFirstOperations=operations.filter(item=>item.is_synthetic===false&&ownedOrganizationIds.has(item.owner_organization_id));
+  const ownedOrganizationIds=new Set(state.soloFirstOrganizations.map(item=>item.organization_id));
+  state.soloFirstOperations=operations.filter(item=>item.is_synthetic===false&&ownedOrganizationIds.has(item.owner_organization_id));
   renderSoloFirstWorkspace();
  }catch(error){
   state.soloFirstOrganizations=[];state.soloFirstOperations=[];
