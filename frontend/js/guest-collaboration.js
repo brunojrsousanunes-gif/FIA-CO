@@ -212,6 +212,7 @@ async function submitEvent(event) {
       request_key: pendingEventRequest.key,
     });
     ui.note.value = "";
+    pendingEventRequest = null;
     setStatus(ui.workspaceStatus, "Acción registrada correctamente en el expediente.", "success");
   } catch (error) {
     if (error.status === 401 || error.status === 403) {
