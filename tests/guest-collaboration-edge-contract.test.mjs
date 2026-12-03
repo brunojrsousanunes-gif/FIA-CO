@@ -21,6 +21,8 @@ assert.ok(migration.includes('VERIFIED_CEO_OR_ZONE_MANAGER_REQUIRED'));
 assert.ok(migration.includes('create_solo_first_operation_draft'));
 assert.ok(migration.includes('redeem_operation_guest_invitation'));
 assert.ok(migration.includes('revoke_operation_guest_invitation'));
+assert.ok(migration.includes('revoke_guest_access_on_org_status_change'));
+assert.ok(migration.includes('revoke_guest_collaboration_on_org_suspension'));
 assert.ok(migration.includes("org.status='active'"));
 assert.ok(migration.includes("o.status in ('draft','invited','accepted')"));
 assert.ok(edge.includes('db.rpc("revoke_operation_guest_invitation"'));
