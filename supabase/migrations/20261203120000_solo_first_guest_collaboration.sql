@@ -262,4 +262,38 @@ $function$;
 revoke all on function public.redeem_operation_guest_invitation(text,text,text,integer) from public, anon, authenticated;
 grant execute on function public.redeem_operation_guest_invitation(text,text,text,integer) to service_role;
 
+
+-- Revoke the invitation and every session derived from it in one transaction.
+create or replace function public.revoke_operation_guest_invitation(
+  target_invitation uuid
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  invite public.operation_guest_invitations%rowtype;
+begin
+  select * into invite
+  from public.operation_guest_invitations
+  where id=target_invitation
+  for update;
+  if not found or invite.status not in ('pending','consumed') then
+    return false;
+  end if;
+
+  update public.operation_guest_invitations
+    set status='revoked', revoked_at=now()
+    where id=invite.id;
+
+  update public.operation_guest_sessions
+    set revoked_at=now()
+    where invitation_id=invite.id and revoked_at is null;
+  return true;
+end;
+$function$;
+revoke all on function public.revoke_operation_guest_invitation(uuid) from public, anon, authenticated;
+grant execute on function public.revoke_operation_guest_invitation(uuid) to service_role;
+
 commit;
