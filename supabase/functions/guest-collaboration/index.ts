@@ -86,7 +86,7 @@ async function authenticatedUserClient(req: Request) {
   if (error || !data.user) throw new Error("AUTH_INVALID");
   return { user: data.user, client: authClient };
 }
-async function requireOwner(db: ReturnType<typeof serviceClient>, operationId: string, userId: string) {
+async function requireOwner(db: ReturnType<typeof serviceClient>, operationId: string, userId: string, allowClosed = false) {
   const { data: operation, error: operationError } = await db
     .from("operations").select("id, owner_organization_id, reference, title, status, origin_label, destination_label, item_description")
     .eq("id", operationId).maybeSingle();
