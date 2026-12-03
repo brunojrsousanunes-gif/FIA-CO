@@ -197,6 +197,35 @@ Deno.serve(async (req: Request) => {
       }, origin, allowedOrigins);
     }
 
+    if (action === "resume_invitation") {
+      const token = requiredString(body.token, "token", 128);
+      const pin = requiredString(body.pin, "pin", 8);
+      if (!/^\d{8}$/.test(pin)) return json(400, { error: "INVALID_PIN" }, origin, allowedOrigins);
+      const tokenHash = await digest("invite-token", token);
+      const pinHash = await digest("invite-pin", pin);
+      const sessionToken = base64url(randomBytes(32));
+      const sessionHash = await digest("guest-session", sessionToken);
+      const { data, error } = await db.rpc("resume_operation_guest_invitation", {
+        target_token_hash: tokenHash,
+        target_pin_hash: pinHash,
+        target_session_hash: sessionHash,
+        target_session_ttl_seconds: 900,
+      });
+      if (error) throw new Error("INVITATION_RESUME_FAILED");
+      if (!data?.ok) {
+        const status = data?.reason === "INVITE_LOCKED" || data?.reason === "GUEST_SESSION_RESUME_LIMIT" ? 429
+          : data?.reason === "INVITER_AUTHORITY_NOT_CURRENT" || data?.reason === "OPERATION_UNAVAILABLE" ? 403 : 401;
+        return json(status, { error: data?.reason || "INVITATION_NOT_RESUMABLE" }, origin, allowedOrigins);
+      }
+      return json(200, {
+        session_token: sessionToken,
+        expires_at: data.expires_at,
+        role: data.role,
+        operation_id: data.operation_id,
+        resumed: true,
+      }, origin, allowedOrigins);
+    }
+
     if (action === "guest_view" || action === "guest_event" || action === "guest_upload") {
       const sessionToken = requiredString(body.session_token, "session_token", 128);
       const sessionHash = await digest("guest-session", sessionToken);
