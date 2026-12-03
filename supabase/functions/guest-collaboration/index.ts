@@ -296,6 +296,22 @@ Deno.serve(async (req: Request) => {
       }, origin, allowedOrigins);
     }
 
+    if (action === "list_guest_events") {
+      const { user, client: userClient } = await authenticatedUserClient(req);
+      const operationId = uuid(body.operation_id, "operation_id");
+      const operation = await requireOwner(db, operationId, user.id, true);
+      await requireVerifiedAuthority(userClient, operation.owner_organization_id);
+      const requestedLimit = Number(body.limit) || 50;
+      const limit = Math.max(1, Math.min(requestedLimit, 100));
+      const { data: events, error } = await db.from("operation_guest_events")
+        .select("id,participant_role,event_type,event_data,created_at")
+        .eq("operation_id", operationId)
+        .order("created_at", { ascending: false })
+        .limit(limit);
+      if (error) throw new Error("GUEST_EVENTS_READ_FAILED");
+      return json(200, { events: events || [] }, origin, allowedOrigins);
+    }
+
     if (action === "revoke_invitation") {
       const { user, client: userClient } = await authenticatedUserClient(req);
       const invitationId = uuid(body.invitation_id, "invitation_id");
