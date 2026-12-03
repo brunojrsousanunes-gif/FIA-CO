@@ -239,6 +239,20 @@ begin
       case when invite.failed_attempts+1 >= invite.max_attempts then 'INVITE_LOCKED' else 'CREDENTIALS_INVALID' end);
   end if;
 
+  if not exists (
+    select 1
+    from public.operations o
+    join public.organizations org on org.id=o.owner_organization_id
+    where o.id=invite.operation_id
+      and org.status='active'
+      and o.status in ('draft','invited','accepted')
+  ) then
+    update public.operation_guest_invitations
+      set status='revoked', revoked_at=now()
+      where id=invite.id;
+    return jsonb_build_object('ok',false,'reason','OPERATION_UNAVAILABLE');
+  end if;
+
   safe_ttl := greatest(300,least(coalesce(target_session_ttl_seconds,900),1800));
   insert into public.operation_guest_sessions(
     invitation_id,operation_id,participant_role,session_token_hash,expires_at
