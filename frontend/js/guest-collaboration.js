@@ -169,7 +169,9 @@ async function redeem(event) {
     await loadGuestView();
   } catch (error) {
     setStatus(ui.entryStatus,
-      error.status === 401 ? "El enlace o el PIN no son válidos, ya se utilizaron o han caducado."
+      error.status === 429 ? "Se alcanzó el límite de intentos o reanudaciones. Solicita una nueva invitación."
+        : error.status === 403 ? "La invitación ya no tiene autorización o la operación dejó de estar disponible."
+        : error.status === 401 ? "El enlace o el PIN no son válidos, ya se utilizaron o han caducado."
         : "No se pudo validar la invitación. Comprueba el PIN e inténtalo de nuevo.",
       "error");
   } finally {
