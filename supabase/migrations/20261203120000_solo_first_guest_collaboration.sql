@@ -816,7 +816,20 @@ commit;
   if not found or invite.status <> 'consumed' then
     return jsonb_build_object('ok',false,'reason','INVITE_NOT_RESUMABLE');
   end if;
+  if invite.failed_attempts >= invite.max_attempts then
+    return jsonb_build_object('ok',false,'reason','INVITE_LOCKED');
+  end if;
   if invite.pin_hash <> target_pin_hash then
+    update public.operation_guest_invitations
+      set failed_attempts=failed_attempts+1,
+          status=case when failed_attempts+1 >= max_attempts then 'locked' else 'consumed' end
+      where id=invite.id;
+    if invite.failed_attempts+1 >= invite.max_attempts then
+      update public.operation_guest_sessions
+        set revoked_at=now()
+        where invitation_id=invite.id and revoked_at is null;
+      return jsonb_build_object('ok',false,'reason','INVITE_LOCKED');
+    end if;
     return jsonb_build_object('ok',false,'reason','CREDENTIALS_INVALID');
   end if;
   if not public.is_guest_invitation_authority_current(invite.id) then
