@@ -29,6 +29,40 @@ No marcar como VERIFICADO por haber editado un archivo o creado un commit.
 | W-008 | Media | Verificar la arquitectura de recuperación y distinguir módulos demo de capacidades integradas | PENDIENTE | Mapa de imports, llamadas reales, pruebas y límites de producto documentados |
 | W-009 | Media | Crear navegación maestra y comprobar enlaces de continuidad documental | VERIFICADO | README, mapa maestro, catálogo, traspaso y registros revisados; 98 documentos Markdown de docs y 135 enlaces del mapa comprobados contra el árbol; cero documentos sin clasificar y cero enlaces rotos |
 
+
+| W-010 | Alta | Implementar colaboración solo-first sin cuenta, evidencias privadas y panel de propietario | EN CURSO | PR #196; CI 47092616808 verde en PostgreSQL 16/17.6. Cerrar solo tras Deno type-check, lockfile, validación con Supabase CLI y prueba de integración real autorizada |
+| W-011 | Alta | Validar la Edge Function y el flujo de invitados en entorno Supabase local | PENDIENTE | Deno check, deno.lock, pruebas de redención/reanudación/revocación/carga y permisos; sin tocar el proyecto remoto |
+| W-012 | Alta antes de piloto | Probar el flujo con tres identidades y organizaciones independientes | PENDIENTE | Evidencia de permisos permitidos/denegados, invitaciones, confirmaciones, evidencias y revocación |
+| W-013 | Media | Completar avisos inteligentes configurables por empresa/usuario | PENDIENTE | Inspeccionar módulos existentes antes de ampliar; reglas deterministas, avisos informativos y no intrusivos |
+| W-014 | Media | Integrar búsqueda federada de empresas, proveedores y productos públicos | PENDIENTE | Búsqueda pública separada de solicitudes comerciales autorizadas; conectores y límites de coste documentados |
+| W-015 | Media | Implementar la IA secundaria como escudo entre IA local e Internet | PENDIENTE | Política determinista, permisos, filtrado de datos y trazabilidad; no conectar servicios externos sin autorización |
+
+### W-010 — Implementación solo-first y colaboración temporal
+
+- Prioridad: Alta.
+- Estado: EN CURSO.
+- Objetivo: permitir que una empresa cree una operación y colabore con terceros sin exigirles una cuenta FIA&CO.
+- Alcance incorporado en la PR #196:
+  - RPC y migración para borradores solo-first, invitaciones, sesiones, eventos y evidencias de invitados.
+  - Edge Function `guest-collaboration`.
+  - Bucket privado de evidencias, carga mediada por servidor, límites por archivo/sesión, validación de firma y SHA-256.
+  - Página pública de invitado y panel privado del propietario.
+  - Reanudación de sesión con enlace original + PIN, rotando el token anterior; token solo en memoria del navegador.
+- Archivos principales:
+  - `supabase/migrations/20261203120000_solo_first_guest_collaboration.sql`
+  - `supabase/functions/guest-collaboration/index.ts`
+  - `supabase/functions/guest-collaboration/README.md`
+  - `frontend/guest-collaboration.html`, `frontend/js/guest-collaboration.js`, `frontend/css/guest-collaboration.css`
+  - `frontend/operation-center-private.html`, `frontend/js/operation-center-private.js`, `frontend/css/operation-center-private.css`
+  - `tests/guest-collaboration-edge-contract.test.mjs`
+  - `tests/guest-collaboration-page.test.mjs`
+  - `tests/solo-first-owner-ui.test.mjs`
+- Commit / PR: `09dd5f160d7c7a2d18c3ffe00ddc0c2d5ac28a63` / [PR #196](https://github.com/brunojrsousanunes-gif/FIA-CO/pull/196), abierta y en borrador, apilada sobre la rama de #192.
+- Pruebas: GitHub Actions [47092616808](https://github.com/brunojrsousanunes-gif/FIA-CO/actions/runs/47092616808), success en PostgreSQL 16 y 17.6; batería, contrato público Pages y cadena completa de migraciones/inventario.
+- Riesgos y pendientes: no hay Deno CLI, Supabase CLI ni `deno.lock`; no se ha hecho type-check de Edge Function ni prueba de integración local; no se ha aplicado migración ni desplegado función en Supabase remoto; antivirus, eliminación EXIF, retención/cuota global y notificaciones quedan pendientes.
+- Seguridad de evidencias: los archivos quedan `pending_scan` y `not_processed`; no afirmar que están limpios ni que se ha eliminado EXIF.
+- Siguiente paso: preparar entorno Deno/Supabase local y verificar la Edge Function sin usar credenciales ni modificar el proyecto remoto.
+
 ## Reglas de ejecución
 
 1. Resolver primero tareas de alta prioridad y dependencias.
