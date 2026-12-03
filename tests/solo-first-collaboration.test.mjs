@@ -27,12 +27,14 @@ assert.throws(() => createSoloFirstDraft({ ...draft, title: 'ab' }), /INVALID_OP
 const created = createCollaborationInvitation({
   inviteId: 'invite-1', operationId: 'op-1', invitedBy: 'user-1', role: 'carrier'
 }, {
-  secret, now, baseUrl: 'https://fia-co.example'
+  secret, now, baseUrl: 'https://fia-co.example', allowedOrigins: ['https://fia-co.example']
 });
 assert.equal(created.invite.status, 'PENDING');
 assert.equal(created.invite.tokenHash.includes(created.share.url.split('invite=')[1]), false);
 assert.equal(created.invite.pinHash.includes(created.share.pin), false);
 assert.equal(created.share.pinMustBeSharedSeparately, true);
+assert.equal(new URL(created.share.url).search, '');
+assert.ok(new URL(created.share.url).hash.startsWith('#invite='));
 assert.equal(new URL(created.share.url).protocol, 'https:');
 
 const token = new URL(created.share.url).hash.slice('#invite='.length);
@@ -61,12 +63,13 @@ assert.equal(expired.invite.status, 'EXPIRED');
 
 const revoked = revokeCollaborationInvitation(created.invite, { actorId: 'user-1', revokedAt: now });
 assert.equal(revoked.status, 'REVOKED');
+assert.equal(revoked.revokedBy, 'user-1');
 assert.throws(() => revokeCollaborationInvitation(revoked, { actorId: 'user-1' }), /INVITE_CANNOT_BE_REVOKED/);
 assert.throws(() => createCollaborationInvitation({ inviteId: 'x', operationId: 'op', invitedBy: 'u', role: 'buyer' }, {
-  secret, now, baseUrl: 'http://example.test'
+  secret, now, baseUrl: 'http://example.test', allowedOrigins: ['http://example.test']
 }), /INVITE_BASE_URL_MUST_USE_HTTPS/);
 assert.throws(() => createCollaborationInvitation({ inviteId: 'x', operationId: 'op', invitedBy: 'u', role: 'buyer' }, {
-  secret: 'short', now, baseUrl: 'https://fia-co.example'
+  secret: 'short', now, baseUrl: 'https://fia-co.example', allowedOrigins: ['https://fia-co.example']
 }), /COLLABORATION_SECRET_TOO_SHORT/);
 
 console.log('solo-first-collaboration: PASS');
