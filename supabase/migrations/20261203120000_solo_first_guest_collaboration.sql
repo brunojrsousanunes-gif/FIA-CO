@@ -200,6 +200,46 @@ $function$;
 revoke all on function public.create_solo_first_operation_draft(text,text,uuid,text,uuid) from public, anon;
 grant execute on function public.create_solo_first_operation_draft(text,text,uuid,text,uuid) to authenticated;
 
+-- Check the inviter's current verified authority whenever a guest session
+-- is redeemed or used. Expired/revoked authority must not leave a live guest token.
+create or replace function public.is_guest_invitation_authority_current(
+  target_invitation uuid
+)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+  select exists (
+    select 1
+    from public.operation_guest_invitations i
+    join public.operations o on o.id=i.operation_id
+    join public.organizations org on org.id=o.owner_organization_id
+    join public.organization_members om
+      on om.organization_id=org.id
+     and om.user_id=i.invited_by
+     and om.status='active'
+    join lateral (
+      select v.authority_type, v.verification_status, v.verified_at, v.valid_until
+      from private.organization_l3_authority_verifications v
+      where v.organization_id=org.id and v.user_id=i.invited_by
+      order by v.created_at desc, v.id desc
+      limit 1
+    ) latest on true
+    where i.id=target_invitation
+      and i.status in ('pending','consumed')
+      and org.status='active'
+      and o.status in ('draft','invited','accepted')
+      and latest.authority_type in ('ceo','zone_manager')
+      and latest.verification_status='verified'
+      and latest.verified_at <= statement_timestamp()
+      and latest.valid_until > statement_timestamp()
+  );
+$function$;
+revoke all on function public.is_guest_invitation_authority_current(uuid) from public, anon, authenticated;
+grant execute on function public.is_guest_invitation_authority_current(uuid) to service_role;
+
 -- Atomic PIN attempt accounting and single-use redemption. Only service_role
 -- may execute this RPC; it is never exposed to anon/authenticated clients.
 create or replace function public.redeem_operation_guest_invitation(
@@ -242,6 +282,12 @@ begin
   if invite.failed_attempts >= invite.max_attempts then
     update public.operation_guest_invitations set status='locked' where id=invite.id;
     return jsonb_build_object('ok',false,'reason','INVITE_LOCKED');
+  end if;
+  if not public.is_guest_invitation_authority_current(invite.id) then
+    update public.operation_guest_invitations
+      set status='revoked', revoked_at=now()
+      where id=invite.id;
+    return jsonb_build_object('ok',false,'reason','INVITER_AUTHORITY_NOT_CURRENT');
   end if;
   if invite.pin_hash <> target_pin_hash then
     update public.operation_guest_invitations
