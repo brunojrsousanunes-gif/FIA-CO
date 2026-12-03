@@ -3,6 +3,9 @@ import {
   createSoloFirstDraft,
   createCollaborationInvitation,
   verifyCollaborationInvitation,
+  verifyGuestCollaborationSession,
+  authorizeGuestCollaborationAction,
+  revokeGuestCollaborationSession,
   revokeCollaborationInvitation
 } from '../core/operations/solo-first-collaboration.mjs';
 
@@ -40,8 +43,21 @@ assert.equal(new URL(created.share.url).protocol, 'https:');
 
 const verified = verifyCollaborationInvitation(created.invite, { token, pin: created.share.pin }, { secret, now });
 assert.equal(verified.verified, true);
-assert.equal(verified.nextStep, 'BIND_AUTHENTICATED_USER_AND_ACTIVE_ORGANIZATION');
-assert.equal(verified.invite.status, 'VERIFIED_PENDING_BINDING');
+assert.equal(verified.nextStep, 'GUEST_SESSION_READY');
+assert.equal(verified.invite.status, 'CONSUMED');
+assert.equal(verified.guestSession.accountRequired, false);
+assert.equal(verified.guestSession.organizationMembershipRequired, false);
+assert.equal(verified.guestSession.financialDataVisible, false);
+assert.equal(verified.guestSession.otherCompanyDataVisible, false);
+assert.equal(verified.guestSession.accessBoundary, 'EDGE_FUNCTION_ONLY');
+assert.ok(verified.guestSession.allowedActions.includes('UPLOAD_DELIVERY_PHOTO'));
+const decodedSession = verifyGuestCollaborationSession(verified.sessionToken, { secret, now });
+assert.equal(decodedSession.operationId, 'op-1');
+assert.equal(authorizeGuestCollaborationAction(decodedSession, 'UPLOAD_DELIVERY_PHOTO', { now }).allowed, true);
+assert.throws(() => authorizeGuestCollaborationAction(decodedSession, 'VIEW_FINANCIALS', { now }), /GUEST_ACTION_NOT_ALLOWED/);
+const revokedSession = revokeGuestCollaborationSession(decodedSession, { actorId: 'owner-user', revokedAt: now });
+assert.throws(() => authorizeGuestCollaborationAction(revokedSession, 'CONFIRM_DELIVERY', { now }), /GUEST_SESSION_REVOKED/);
+assert.throws(() => verifyGuestCollaborationSession(verified.sessionToken, { secret, now: '2026-12-03T10:20:00.000Z' }), /GUEST_SESSION_EXPIRED/);
 
 const failed = verifyCollaborationInvitation(created.invite, { token, pin: '00000000' }, { secret, now });
 assert.equal(failed.verified, false);
