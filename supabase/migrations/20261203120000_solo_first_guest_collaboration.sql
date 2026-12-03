@@ -348,4 +348,63 @@ for each row
 when (old.status='active' and new.status <> 'active')
 execute function private.revoke_guest_access_on_org_status_change();
 
+
+-- Also revoke the invitations issued by a CEO/zone manager when that issuer's
+-- active organization membership is removed, suspended or changed.
+create or replace function private.revoke_guest_access_on_issuer_membership_change()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  target_org uuid;
+  target_user uuid;
+begin
+  if tg_op='DELETE' then
+    target_org := old.organization_id;
+    target_user := old.user_id;
+  elsif old.status='active'
+     and (new.status <> 'active' or new.member_role is distinct from old.member_role) then
+    target_org := old.organization_id;
+    target_user := old.user_id;
+  else
+    return new;
+  end if;
+
+  update public.operation_guest_invitations i
+    set status='revoked', revoked_at=now()
+    where i.invited_by=target_user
+      and i.status in ('pending','consumed')
+      and i.operation_id in (
+        select o.id from public.operations o
+        where o.owner_organization_id=target_org
+      );
+
+  update public.operation_guest_sessions s
+    set revoked_at=now()
+    where s.revoked_at is null
+      and s.invitation_id in (
+        select i.id from public.operation_guest_invitations i
+        where i.invited_by=target_user
+          and i.operation_id in (
+            select o.id from public.operations o
+            where o.owner_organization_id=target_org
+          )
+      );
+
+  if tg_op='DELETE' then
+    return old;
+  end if;
+  return new;
+end;
+$function$;
+revoke all on function private.revoke_guest_access_on_issuer_membership_change() from public, anon, authenticated;
+
+create trigger revoke_guest_collaboration_on_issuer_membership_change
+after update of member_role, status or delete
+on public.organization_members
+for each row
+execute function private.revoke_guest_access_on_issuer_membership_change();
+
 commit;
