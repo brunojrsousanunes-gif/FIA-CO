@@ -236,8 +236,14 @@ Deno.serve(async (req: Request) => {
       });
       if (error?.code === "23505") {
         const { data: existingEvent, error: lookupError } = await db.from("operation_guest_events")
-          .select("id").eq("session_id", session.id).eq("request_key", requestKey).maybeSingle();
-        if (!lookupError && existingEvent) return json(200, { recorded: true, replayed: true, request_key: requestKey }, origin, allowedOrigins);
+          .select("id,event_type,event_data").eq("session_id", session.id).eq("request_key", requestKey).maybeSingle();
+        if (!lookupError && existingEvent) {
+          if (existingEvent.event_type !== eventType
+              || JSON.stringify(existingEvent.event_data) !== JSON.stringify(eventData)) {
+            return json(409, { error: "GUEST_EVENT_IDEMPOTENCY_KEY_REUSED" }, origin, allowedOrigins);
+          }
+          return json(200, { recorded: true, replayed: true, request_key: requestKey }, origin, allowedOrigins);
+        }
       }
       if (error) throw new Error("GUEST_EVENT_WRITE_FAILED");
       return json(201, { recorded: true, request_key: requestKey }, origin, allowedOrigins);
