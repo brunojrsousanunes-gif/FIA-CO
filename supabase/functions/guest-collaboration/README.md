@@ -36,6 +36,7 @@ All actions use POST. JSON actions use `application/json`; `guest_upload` uses `
 - `create_solo_first_draft`: `owner_organization_id`, `owner_role`, `title`, optional `operation_type`, optional UUID `request_key`.
 - `create_invitation`: `operation_id`, `role`, optional `ttl_seconds`. Returns a one-time URL and an eight-digit PIN; share the PIN separately.
 - `redeem_invitation`: `token`, `pin`. Returns a short-lived guest session token.
+- `resume_invitation`: `token`, `pin`; rotates an existing active session after a reload, invalidating the previous token. Maximum five resumes.
 - `guest_view`: `session_token`. Returns only the permitted operation summary.
 - `guest_event`: `session_token`, role-permitted `event_type`, and an optional bounded note or issue description, plus an optional UUID `request_key` for idempotent retries.
 - `guest_upload`: multipart fields `session_token` and `file`; JPEG, PNG or PDF up to 10 MB, maximum five files per session.
@@ -44,7 +45,7 @@ All actions use POST. JSON actions use `application/json`; `guest_upload` uses `
 - `list_guest_events`: `operation_id`, optional `limit` (maximum 100); available only to a currently verified CEO/zone manager in the owner organization.
 - `list_guest_invitations`: `operation_id`; returns invitation status and expiry metadata without exposing token or PIN hashes.
 
-The URL carries the invite token in its fragment so it is not sent in the initial HTTP request or ordinary referrer headers. The public `guest-collaboration.html` page removes the fragment after reading it. The PIN must be delivered separately. After redemption, the short-lived session token is held in tab-scoped `sessionStorage` (not `localStorage`) so a reload in the same tab can resume; it is cleared when the guest closes the session or the token expires. Revocation of an unused invite or an active session is performed transactionally in PostgreSQL.
+The URL carries the invite token in its fragment so it is not sent in the initial HTTP request or ordinary referrer headers. The public `guest-collaboration.html` page removes the fragment after reading it. The PIN must be delivered separately. After redemption, the short-lived bearer token exists only in page memory and is never written to browser storage. If the page reloads, the guest reopens the original invitation link and enters the PIN again; the Edge Function rotates the active session token, invalidating the previous one. Resumption is limited to five times and only while the existing 15-minute session remains active. Revocation of an unused invite or an active session is performed transactionally in PostgreSQL.
 
 ## Evidence uploads
 
