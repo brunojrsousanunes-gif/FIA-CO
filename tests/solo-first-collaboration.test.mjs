@@ -35,7 +35,7 @@ assert.equal(created.invite.pinHash.includes(created.share.pin), false);
 assert.equal(created.share.pinMustBeSharedSeparately, true);
 assert.equal(new URL(created.share.url).protocol, 'https:');
 
-const token = new URL(created.share.url).searchParams.get('invite');
+const token = new URL(created.share.url).hash.slice('#invite='.length);
 const verified = verifyCollaborationInvitation(created.invite, { token, pin: created.share.pin }, { secret, now });
 assert.equal(verified.verified, true);
 assert.equal(verified.nextStep, 'BIND_AUTHENTICATED_USER_AND_ACTIVE_ORGANIZATION');
