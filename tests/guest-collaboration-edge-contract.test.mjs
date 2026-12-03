@@ -5,11 +5,11 @@ const migration = readFileSync(new URL('../supabase/migrations/20261203120000_so
 const edge = readFileSync(new URL('../supabase/functions/guest-collaboration/index.ts', import.meta.url), 'utf8');
 const config = readFileSync(new URL('../supabase/config.toml', import.meta.url), 'utf8');
 
-for (const table of ['operation_guest_invitations', 'operation_guest_sessions', 'operation_guest_events']) {
+for (const table of ['operation_guest_invitations', 'operation_guest_sessions', 'operation_guest_events', 'operation_guest_evidence']) {
   assert.ok(migration.includes(`create table if not exists public.${table}`));
   assert.ok(migration.includes(`alter table public.${table} enable row level security`));
 }
-assert.ok(migration.includes('revoke all on public.operation_guest_invitations,\n  public.operation_guest_sessions, public.operation_guest_events\n  from public, anon, authenticated'));
+assert.ok(migration.includes('revoke all on public.operation_guest_invitations,\n  public.operation_guest_sessions, public.operation_guest_events,\n  public.operation_guest_evidence\n  from public, anon, authenticated'));
 assert.ok(migration.includes('grant select, insert on public.operation_guest_events to service_role'));
 assert.ok(migration.includes('create table if not exists public.operation_guest_evidence'));
 assert.ok(migration.includes('alter table public.operation_guest_evidence enable row level security'));
