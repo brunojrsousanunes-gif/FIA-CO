@@ -143,8 +143,11 @@ async function readRequest(req: Request): Promise<{ body: Json; uploadFile: File
   if (!contentType.toLowerCase().startsWith("multipart/form-data")) {
     return { body: await readJson(req), uploadFile: null };
   }
-  const length = Number(req.headers.get("content-length") || "0");
-  if (length > MAX_UPLOAD_BYTES + 65_536) throw new Error("REQUEST_TOO_LARGE");
+  const rawLength = req.headers.get("content-length");
+  const length = Number(rawLength || "0");
+  if (!rawLength || !Number.isSafeInteger(length) || length < 1 || length > MAX_UPLOAD_BYTES + 65_536) {
+    throw new Error("REQUEST_TOO_LARGE");
+  }
   const form = await req.formData();
   const file = form.get("file");
   if (!(file instanceof File)) throw new Error("EVIDENCE_FILE_REQUIRED");
@@ -487,6 +490,8 @@ Deno.serve(async (req: Request) => {
       : message === "OPERATION_NOT_FOUND" ? 404
       : message === "GUEST_EVENT_IDEMPOTENCY_KEY_REUSED" ? 409
       : message === "REQUEST_TOO_LARGE" ? 413
+      : message === "GUEST_EVIDENCE_LIMIT_REACHED" ? 429
+      : ["EVIDENCE_FILE_REQUIRED", "EVIDENCE_LIMIT_CHECK_FAILED"].includes(message) ? 400
       : message.startsWith("INVALID_") || ["UNKNOWN_ACTION", "GUEST_ACTION_NOT_ALLOWED", "INVALID_JSON", "INVALID_JSON_OBJECT"].includes(message) ? 400
       : 500;
     // Do not leak database error messages, credentials, or stack traces.
