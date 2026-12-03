@@ -2,7 +2,6 @@ import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "./supabase-public-config
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const API_URL = `${SUPABASE_URL}/functions/v1/guest-collaboration`;
-const SESSION_KEY = "fia_guest_collaboration_session_v1";
 const ui = {
   entry: $("[data-entry]"),
   workspace: $("[data-workspace]"),
@@ -33,33 +32,14 @@ function setStatus(element, message, kind = "") {
   element.className = kind ? `status ${kind}` : "status";
 }
 function storeSession(value) {
+  // The bearer token exists only in this page's memory; it is never persisted.
   guestSession = value;
-  try {
-    sessionStorage.setItem(SESSION_KEY, JSON.stringify(value));
-  } catch {
-    guestSession = value;
-  }
 }
 function clearSession() {
   guestSession = null;
-  try { sessionStorage.removeItem(SESSION_KEY); } catch {}
+  pendingEventRequest = null;
   ui.workspace.hidden = true;
   ui.entry.hidden = false;
-}
-function restoreSession() {
-  try {
-    const raw = sessionStorage.getItem(SESSION_KEY);
-    if (!raw) return null;
-    const value = JSON.parse(raw);
-    if (!value || typeof value.token !== "string" || !value.expiresAt
-        || new Date(value.expiresAt).getTime() <= Date.now()) {
-      sessionStorage.removeItem(SESSION_KEY);
-      return null;
-    }
-    return value;
-  } catch {
-    return null;
-  }
 }
 async function request(action, payload = {}) {
   const response = await fetch(API_URL, {
@@ -169,7 +149,15 @@ async function redeem(event) {
   button.disabled = true;
   setStatus(ui.entryStatus, "Validando invitación…");
   try {
-    const data = await request("redeem_invitation", { token: inviteToken, pin });
+    let data;
+    try {
+      data = await request("redeem_invitation", { token: inviteToken, pin });
+    } catch (error) {
+      if (error.message !== "INVITE_NOT_PENDING") throw error;
+      // The original invitation link plus PIN rotates an active session after
+      // reload; the previous in-memory bearer token becomes invalid.
+      data = await request("resume_invitation", { token: inviteToken, pin });
+    }
     inviteToken = "";
     storeSession({
       token: data.session_token,
@@ -286,17 +274,9 @@ function initialize() {
   inviteToken = params.get("invite") || "";
   if (inviteToken) {
     history.replaceState(null, "", location.pathname + location.search);
-    try { sessionStorage.removeItem(SESSION_KEY); } catch {}
-    return;
-  }
-  const existing = restoreSession();
-  if (existing) {
-    guestSession = existing;
-    ui.entry.hidden = true;
-    ui.workspace.hidden = false;
-    void loadGuestView();
+    setStatus(ui.entryStatus, "Enlace reconocido. Introduce el PIN recibido por separado.");
   } else {
-    setStatus(ui.entryStatus, "Abre el enlace de invitación recibido y utiliza el PIN enviado por separado.");
+    setStatus(ui.entryStatus, "Abre el enlace original recibido y utiliza el PIN enviado por separado. Si ya accediste antes, podrás reanudar la sesión activa.");
   }
 }
 ui.redeemForm.addEventListener("submit", redeem);
