@@ -37,7 +37,7 @@ All calls use POST with JSON. Owner actions additionally require `Authorization:
 - `redeem_invitation`: `token`, `pin`. Returns a short-lived guest session token.
 - `guest_view`: `session_token`. Returns only the permitted operation summary.
 - `guest_event`: `session_token`, role-permitted `event_type`, and an optional bounded note or issue description.
-- `revoke_invitation`: `invitation_id`.
+- `revoke_invitation`: `invitation_id`; can revoke an unused invitation or a consumed invitation with an active guest session.
 
 The URL carries the invite token in its fragment so it is not sent in the initial HTTP request or ordinary referrer headers. The PIN must be delivered separately.
 
