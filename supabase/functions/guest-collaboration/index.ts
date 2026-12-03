@@ -174,6 +174,16 @@ Deno.serve(async (req: Request) => {
       if (sessionError || !session || session.revoked_at || new Date(session.expires_at).getTime() <= Date.now()) {
         return json(401, { error: "GUEST_SESSION_INVALID_OR_EXPIRED" }, origin, allowedOrigins);
       }
+      const { data: inviterAuthorityCurrent, error: authorityError } = await db.rpc("is_guest_invitation_authority_current", {
+        target_invitation: session.invitation_id,
+      });
+      if (authorityError || inviterAuthorityCurrent !== true) {
+        const { data: revoked, error: revokeError } = await db.rpc("revoke_operation_guest_invitation", {
+          target_invitation: session.invitation_id,
+        });
+        if (revokeError || revoked !== true) return json(503, { error: "GUEST_ACCESS_REVOCATION_FAILED" }, origin, allowedOrigins);
+        return json(403, { error: "INVITER_AUTHORITY_NOT_CURRENT" }, origin, allowedOrigins);
+      }
       await db.from("operation_guest_sessions").update({ last_seen_at: new Date().toISOString() }).eq("id", session.id);
       const { data: operation, error: operationError } = await db.from("operations")
         .select("reference, title, status, origin_label, destination_label, item_description, owner_organization_id")
@@ -351,7 +361,7 @@ Deno.serve(async (req: Request) => {
     const message = error instanceof Error ? error.message : "INTERNAL_ERROR";
     const status = message === "AUTH_REQUIRED" || message === "AUTH_INVALID" ? 401
       : message === "VERIFIED_CEO_OR_ZONE_MANAGER_REQUIRED" || message === "OWNER_MEMBERSHIP_REQUIRED"
-        || message === "OWNER_ORGANIZATION_INACTIVE" || message === "OPERATION_NOT_MANAGEABLE" ? 403
+        || message === "OWNER_ORGANIZATION_INACTIVE" || message === "OPERATION_NOT_MANAGEABLE" || message === "INVITER_AUTHORITY_NOT_CURRENT" ? 403
       : message === "OPERATION_NOT_FOUND" ? 404
       : message === "GUEST_EVENT_IDEMPOTENCY_KEY_REUSED" ? 409
       : message === "REQUEST_TOO_LARGE" ? 413
