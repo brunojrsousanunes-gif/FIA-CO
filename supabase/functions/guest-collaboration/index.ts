@@ -23,7 +23,7 @@ function json(status: number, body: Json, origin: string | null, allowed: string
   });
   if (origin && allowed.includes(origin)) {
     headers.set("access-control-allow-origin", origin);
-    headers.set("access-control-allow-headers", "authorization, content-type");
+    headers.set("access-control-allow-headers", "authorization, apikey, content-type");
     headers.set("access-control-allow-methods", "POST, OPTIONS");
   }
   return new Response(JSON.stringify(body), { status, headers });
