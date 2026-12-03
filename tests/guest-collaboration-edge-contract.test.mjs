@@ -51,6 +51,8 @@ assert.ok(edge.includes('new URL("guest-collaboration.html", baseUrl)'));
 assert.ok(edge.includes('guest-collaboration.html'));
 
 assert.ok(edge.includes('ROLE_ALREADY_HAS_ACTIVE_GUEST'));
+assert.ok(edge.includes('ROLE_ALREADY_INVITED'));
+assert.ok(edge.includes('PARTICIPANT_ROLE_CHECK_FAILED'));
 assert.ok(migration.includes('revoke_operation_guest_invitation'));
 assert.ok(migration.includes('is_guest_invitation_authority_current'));
 assert.ok(migration.includes('INVITER_AUTHORITY_NOT_CURRENT'));
