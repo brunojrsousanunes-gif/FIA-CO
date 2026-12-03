@@ -53,7 +53,9 @@ create table if not exists public.operation_guest_events (
     'receipt.confirmed','issue.reported'
   )),
   event_data jsonb not null default '{}'::jsonb check (jsonb_typeof(event_data) = 'object'),
-  created_at timestamptz not null default now()
+  request_key uuid not null,
+  created_at timestamptz not null default now(),
+  constraint operation_guest_events_session_request_key unique (session_id, request_key)
 );
 create index if not exists operation_guest_events_operation_idx
   on public.operation_guest_events(operation_id, created_at desc);
