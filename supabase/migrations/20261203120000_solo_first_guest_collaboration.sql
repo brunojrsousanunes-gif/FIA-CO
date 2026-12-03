@@ -409,7 +409,97 @@ declare
   guest_session public.operation_guest_sessions%rowtype;
   safe_ttl integer;
 begin
-  if target_token_hash !~ '^[0-9a-f]{64}
+  if target_token_hash !~ '^[0-9a-f]{64}$'
+     or target_pin_hash !~ '^[0-9a-f]{64}$'
+     or target_session_hash !~ '^[0-9a-f]{64}$' then
+    raise exception 'INVALID_GUEST_CREDENTIAL_FORMAT' using errcode='22023';
+  end if;
+
+  select * into invite
+  from public.operation_guest_invitations
+  where token_hash=target_token_hash
+  for update;
+
+  if not found or invite.status <> 'consumed' then
+    return jsonb_build_object('ok',false,'reason','INVITE_NOT_RESUMABLE');
+  end if;
+  if invite.failed_attempts >= invite.max_attempts then
+    return jsonb_build_object('ok',false,'reason','INVITE_LOCKED');
+  end if;
+  if invite.pin_hash <> target_pin_hash then
+    update public.operation_guest_invitations
+      set failed_attempts=failed_attempts+1,
+          status=case when failed_attempts+1 >= max_attempts then 'locked' else 'consumed' end
+      where id=invite.id;
+    if invite.failed_attempts+1 >= invite.max_attempts then
+      update public.operation_guest_sessions
+        set revoked_at=now()
+        where invitation_id=invite.id and revoked_at is null;
+      return jsonb_build_object('ok',false,'reason','INVITE_LOCKED');
+    end if;
+    return jsonb_build_object('ok',false,'reason','CREDENTIALS_INVALID');
+  end if;
+  if not public.is_guest_invitation_authority_current(invite.id) then
+    update public.operation_guest_invitations
+      set status='revoked', revoked_at=now()
+      where id=invite.id;
+    update public.operation_guest_sessions
+      set revoked_at=now()
+      where invitation_id=invite.id and revoked_at is null;
+    return jsonb_build_object('ok',false,'reason','INVITER_AUTHORITY_NOT_CURRENT');
+  end if;
+  if not exists (
+    select 1
+    from public.operations o
+    join public.organizations org on org.id=o.owner_organization_id
+    where o.id=invite.operation_id
+      and org.status='active'
+      and o.status in ('draft','invited','accepted')
+  ) then
+    update public.operation_guest_invitations
+      set status='revoked', revoked_at=now()
+      where id=invite.id;
+    update public.operation_guest_sessions
+      set revoked_at=now()
+      where invitation_id=invite.id and revoked_at is null;
+    return jsonb_build_object('ok',false,'reason','OPERATION_UNAVAILABLE');
+  end if;
+
+  select * into guest_session
+  from public.operation_guest_sessions
+  where invitation_id=invite.id
+    and revoked_at is null
+  order by created_at desc
+  limit 1
+  for update;
+
+  if not found or guest_session.expires_at <= now() then
+    return jsonb_build_object('ok',false,'reason','GUEST_SESSION_EXPIRED');
+  end if;
+  if guest_session.resume_count >= 5 then
+    return jsonb_build_object('ok',false,'reason','GUEST_SESSION_RESUME_LIMIT');
+  end if;
+
+  safe_ttl := greatest(300,least(coalesce(target_session_ttl_seconds,900),1800));
+  update public.operation_guest_sessions
+    set session_token_hash=target_session_hash,
+        expires_at=now() + make_interval(secs => safe_ttl),
+        last_seen_at=now(),
+        resume_count=resume_count+1
+    where id=guest_session.id;
+
+  return jsonb_build_object(
+    'ok',true,'session_id',guest_session.id,'operation_id',invite.operation_id,
+    'invitation_id',invite.id,'role',invite.participant_role,
+    'expires_at',now() + make_interval(secs => safe_ttl),
+    'resume_count',guest_session.resume_count+1
+  );
+end;
+$function$;
+
+revoke all on function public.resume_operation_guest_invitation(text,text,text,integer) from public, anon, authenticated;
+grant execute on function public.resume_operation_guest_invitation(text,text,text,integer) to service_role;
+
 create or replace function public.revoke_operation_guest_invitation(
   target_invitation uuid
 )
