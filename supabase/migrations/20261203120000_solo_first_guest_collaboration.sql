@@ -157,6 +157,16 @@ begin
   where e.actor_id=caller and e.request_id=request_key and e.event_type='operation.created'
   limit 1;
   if existing_operation_id is not null then
+    if not exists (
+      select 1 from public.operation_audit_events e
+      where e.operation_id=existing_operation_id
+        and e.actor_id=caller
+        and e.request_id=request_key
+        and e.event_type='operation.created'
+        and e.event_data->>'collaboration_mode'='SOLO_FIRST'
+    ) then
+      raise exception 'IDEMPOTENCY_KEY_REUSED' using errcode='22023';
+    end if;
     return existing_operation_id;
   end if;
 
