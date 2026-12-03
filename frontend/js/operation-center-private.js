@@ -129,12 +129,13 @@ function renderSoloFirstWorkspace(){
  });
  if(state.selectedSoloOperation){
   const current=state.soloFirstOperations.find(item=>item.id===state.selectedSoloOperation.id);
-  if(!current){state.selectedSoloOperation=null;ui.soloWorkspace.hidden=true;}
- }
+  if(!current){state.selectedSoloOperation=null;ui.soloWorkspace.hidden=true;}else state.selectedSoloOperation=current;
+ }else ui.soloWorkspace.hidden=true;
 }
 async function createSoloFirstDraft(event){
  event.preventDefault();
- const form=new FormData(event.currentTarget);
+ const formElement=event.currentTarget;
+ const form=new FormData(formElement);
  const payload={owner_organization_id:String(form.get('owner_organization_id')||''),owner_role:String(form.get('owner_role')||''),title:String(form.get('title')||'').trim(),operation_type:String(form.get('operation_type')||'standard')};
  if(!payload.owner_organization_id||payload.title.length<3){setSoloMessage('Selecciona una empresa y escribe un título válido.','error');return;}
  const pending=await getPendingRequestKey('create_solo_first_draft',payload);
@@ -202,7 +203,7 @@ async function createSoloFirstInvitation(event){
   const result=await callGuestCollaboration('create_invitation',{operation_id:state.selectedSoloOperation.id,role});
   ui.soloInviteUrl.value=result.invitation_url;ui.soloInvitePin.value=result.pin;ui.soloInviteOutput.hidden=false;
   setSoloMessage('Invitación creada. Copia el enlace y comparte el PIN por un canal separado. No se ha enviado nada automáticamente.','success');
-  await selectSoloFirstOperation(state.selectedSoloOperation);
+  await selectSoloFirstOperation(state.selectedSoloOperation);ui.soloInviteOutput.hidden=false;
  }catch(error){setSoloMessage(`No se pudo generar la invitación: ${error.message||'error de permisos'}.`,'error');}
  finally{button.disabled=false;}
 }
