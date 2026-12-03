@@ -81,9 +81,21 @@ create table if not exists public.operation_guest_evidence (
   object_path text not null unique,
   mime_type text not null check (mime_type in ('image/jpeg','image/png','application/pdf')),
   byte_size bigint not null check (byte_size between 1 and 10485760),
-  sha256_hex text not null check (sha256_hex ~ '^[0-9a-f]{64}
+  sha256_hex text not null check (sha256_hex ~ '^[0-9a-f]{64}$'),
+  scan_status text not null default 'pending_scan'
+    check (scan_status in ('pending_scan','clean','rejected')),
+  metadata_status text not null default 'not_processed'
+    check (metadata_status in ('not_processed','processed','stripped')),
+  created_at timestamptz not null default now(),
+  constraint operation_guest_evidence_operation_hash_unique unique (operation_id, sha256_hex)
+);
+create index if not exists operation_guest_evidence_operation_idx
+  on public.operation_guest_evidence(operation_id, created_at desc);
+
+alter table public.operation_guest_invitations enable row level security;
 alter table public.operation_guest_sessions enable row level security;
 alter table public.operation_guest_events enable row level security;
+alter table public.operation_guest_evidence enable row level security;
 
 -- Deny browser roles. The Edge Function uses the server-only service role.
 revoke all on public.operation_guest_invitations,
