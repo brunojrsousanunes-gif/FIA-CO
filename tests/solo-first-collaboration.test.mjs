@@ -21,8 +21,8 @@ assert.equal(draft.participants.length, 1);
 assert.deepEqual(draft.pendingRoles, ['carrier', 'buyer']);
 assert.equal(draft.externalActionsTaken, false);
 assert.equal(draft.requiresServerAuthorization, true);
-assert.throws(() => createSoloFirstDraft({ ...draft, ownerRole: 'admin' }), /INVALID_PARTICIPANT_ROLE/);
-assert.throws(() => createSoloFirstDraft({ ...draft, title: 'ab' }), /INVALID_OPERATION_TITLE/);
+assert.throws(() => createSoloFirstDraft({ ...draft, actorId: 'user-1', ownerRole: 'admin' }), /INVALID_PARTICIPANT_ROLE/);
+assert.throws(() => createSoloFirstDraft({ ...draft, actorId: 'user-1', title: 'ab' }), /INVALID_OPERATION_TITLE/);
 
 const created = createCollaborationInvitation({
   inviteId: 'invite-1', operationId: 'op-1', invitedBy: 'user-1', role: 'carrier'
