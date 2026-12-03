@@ -20,6 +20,8 @@ assert.ok(migration.includes('target_owner_role is null or target_owner_role not
 assert.ok(migration.includes('VERIFIED_CEO_OR_ZONE_MANAGER_REQUIRED'));
 assert.ok(migration.includes('create_solo_first_operation_draft'));
 assert.ok(migration.includes('redeem_operation_guest_invitation'));
+assert.ok(migration.includes('revoke_operation_guest_invitation'));
+assert.ok(edge.includes('db.rpc("revoke_operation_guest_invitation"'));
 
 assert.ok(config.includes('[functions.guest-collaboration]'));
 assert.ok(config.includes('verify_jwt = false'));
