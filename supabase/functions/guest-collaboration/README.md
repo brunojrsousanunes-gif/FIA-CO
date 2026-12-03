@@ -2,6 +2,8 @@
 
 ## Implementation type
 
+The Edge Function imports the exact `@supabase/supabase-js` version `2.120.0` to avoid an unbounded dependency version.
+
 - PostgreSQL migration: isolated guest invitations, sessions and append-only event records.
 - PostgreSQL RPC: authenticated solo-first draft creation and atomic, single-use PIN redemption.
 - Supabase Edge Function: validates owner JWTs for privileged actions and validates short-lived guest sessions for guest actions.
