@@ -87,7 +87,7 @@ export function createCollaborationInvitation(input = {}, options = {}) {
   const tokenHash = digest(`token:${inviteId}:${token}`, secret);
   const pinHash = digest(`pin:${inviteId}:${pin}`, secret);
   const url = new URL('/collaborate', parsedBase);
-  url.searchParams.set('invite', token);
+  url.hash = `invite=${encodeURIComponent(token)}`;
 
   return Object.freeze({
     invite: Object.freeze({
