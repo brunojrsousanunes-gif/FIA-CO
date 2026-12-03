@@ -28,6 +28,7 @@ function json(status: number, body: Json, origin: string | null, allowed: string
 function env(name: string): string {
   const value = Deno.env.get(name);
   if (!value) throw new Error(`MISSING_ENV_${name}`);
+  if (name === "GUEST_TOKEN_PEPPER" && new TextEncoder().encode(value).byteLength < 32) throw new Error("GUEST_TOKEN_PEPPER_TOO_SHORT");
   return value;
 }
 function hex(bytes: Uint8Array): string {
@@ -75,14 +76,15 @@ function serviceClient() {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 }
-async function authenticatedUser(req: Request) {
+async function authenticatedUserClient(req: Request) {
   const token = bearer(req);
   const authClient = createClient(env("SUPABASE_URL"), env("SUPABASE_ANON_KEY"), {
     auth: { persistSession: false, autoRefreshToken: false },
+    global: { headers: { Authorization: `Bearer ${token}` } },
   });
   const { data, error } = await authClient.auth.getUser(token);
   if (error || !data.user) throw new Error("AUTH_INVALID");
-  return data.user;
+  return { user: data.user, client: authClient };
 }
 async function requireOwner(db: ReturnType<typeof serviceClient>, operationId: string, userId: string) {
   const { data: operation, error: operationError } = await db
@@ -201,7 +203,7 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "create_solo_first_draft") {
-      const user = await authenticatedUser(req);
+      const { user, client: userClient } = await authenticatedUserClient(req);
       const ownerOrganizationId = uuid(body.owner_organization_id, "owner_organization_id");
       const ownerRole = body.owner_role;
       if (!validRole(ownerRole)) return json(400, { error: "INVALID_OWNER_ROLE" }, origin, allowedOrigins);
