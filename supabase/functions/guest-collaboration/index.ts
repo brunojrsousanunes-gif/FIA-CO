@@ -400,10 +400,12 @@ Deno.serve(async (req: Request) => {
         .eq("status", "pending")
         .lte("expires_at", nowIso);
       const baseUrl = new URL(env("GUEST_INVITE_BASE_URL"));
-      if (baseUrl.protocol !== "https:" || !allowedOrigins.includes(baseUrl.origin)) {
+      if (baseUrl.protocol !== "https:" || !allowedOrigins.includes(baseUrl.origin)
+          || baseUrl.search || baseUrl.hash) {
         throw new Error("INVITE_BASE_URL_NOT_ALLOWED");
       }
-      const inviteUrl = new URL("/collaborate", baseUrl);
+      if (!baseUrl.pathname.endsWith("/")) baseUrl.pathname += "/";
+      const inviteUrl = new URL("guest-collaboration.html", baseUrl);
       inviteUrl.hash = `invite=${encodeURIComponent(inviteToken)}`;
       const { error } = await db.from("operation_guest_invitations").insert({
         id: invitationId, operation_id: operationId, participant_role: role,
