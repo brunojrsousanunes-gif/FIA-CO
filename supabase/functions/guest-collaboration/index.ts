@@ -115,7 +115,12 @@ async function readJson(req: Request): Promise<Json> {
   if (length > MAX_BODY_BYTES) throw new Error("REQUEST_TOO_LARGE");
   const raw = await req.text();
   if (new TextEncoder().encode(raw).byteLength > MAX_BODY_BYTES) throw new Error("REQUEST_TOO_LARGE");
-  const value = JSON.parse(raw);
+  let value: unknown;
+  try {
+    value = JSON.parse(raw);
+  } catch {
+    throw new Error("INVALID_JSON");
+  }
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("INVALID_JSON_OBJECT");
   return value as Json;
 }
@@ -336,7 +341,7 @@ Deno.serve(async (req: Request) => {
         || message === "OWNER_ORGANIZATION_INACTIVE" || message === "OPERATION_NOT_MANAGEABLE" ? 403
       : message === "OPERATION_NOT_FOUND" ? 404
       : message === "REQUEST_TOO_LARGE" ? 413
-      : message.startsWith("INVALID_") || ["UNKNOWN_ACTION", "GUEST_ACTION_NOT_ALLOWED"].includes(message) ? 400
+      : message.startsWith("INVALID_") || ["UNKNOWN_ACTION", "GUEST_ACTION_NOT_ALLOWED", "INVALID_JSON", "INVALID_JSON_OBJECT"].includes(message) ? 400
       : 500;
     // Do not leak database error messages, credentials, or stack traces.
     return json(status, { error: message.startsWith("MISSING_ENV_") ? "SERVER_CONFIGURATION_ERROR" : message }, origin, allowedOrigins);
