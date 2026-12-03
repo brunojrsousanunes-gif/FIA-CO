@@ -4,6 +4,17 @@ const ROLES = Object.freeze(['seller', 'carrier', 'buyer']);
 const MAX_INVITE_TTL_SECONDS = 7 * 24 * 60 * 60;
 const DEFAULT_INVITE_TTL_SECONDS = 72 * 60 * 60;
 const MAX_PIN_ATTEMPTS = 5;
+const GUEST_SESSION_TTL_SECONDS = 900;
+const MAX_GUEST_SESSION_TTL_SECONDS = 1800;
+const GUEST_ACTIONS = Object.freeze({
+  seller: Object.freeze(['VIEW_ASSIGNED_OPERATION', 'CONFIRM_ASSIGNED_MILESTONE', 'UPLOAD_DELIVERY_PHOTO', 'REPORT_OPERATION_ISSUE']),
+  carrier: Object.freeze(['VIEW_ASSIGNED_OPERATION', 'CONFIRM_PICKUP', 'UPLOAD_DELIVERY_PHOTO', 'CONFIRM_DELIVERY', 'REPORT_OPERATION_ISSUE']),
+  buyer: Object.freeze(['VIEW_ASSIGNED_OPERATION', 'CONFIRM_RECEIPT', 'UPLOAD_DELIVERY_PHOTO', 'REPORT_OPERATION_ISSUE'])
+});
+const GUEST_VISIBLE_FIELDS = Object.freeze([
+  'operation_reference', 'assigned_role', 'assigned_milestone',
+  'delivery_status', 'delivery_location', 'delivery_instructions'
+]);
 
 function required(value, code, max = 180) {
   const result = String(value ?? '').trim();
@@ -116,6 +127,14 @@ export function createCollaborationInvitation(input = {}, options = {}) {
   });
 }
 
+function signGuestSession(payload, secret) {
+  const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'FIA-GUEST' })).toString('base64url');
+  const body = Buffer.from(JSON.stringify(payload)).toString('base64url');
+  const data = `${header}.${body}`;
+  const signature = crypto.createHmac('sha256', secretKey(secret)).update(data).digest('base64url');
+  return `${data}.${signature}`;
+}
+
 export function verifyCollaborationInvitation(invite, credentials = {}, options = {}) {
   if (!invite || invite.schemaVersion !== 'collaboration-invite.v1') throw new Error('INVALID_INVITE_RECORD');
   const now = validDate(options.now || new Date().toISOString(), 'INVALID_INVITE_NOW');
@@ -140,12 +159,83 @@ export function verifyCollaborationInvitation(invite, credentials = {}, options 
     });
   }
 
+  const sessionId = required(options.sessionId || crypto.randomUUID(), 'GUEST_SESSION_ID_REQUIRED', 80);
+  const requestedTtl = Number(options.sessionTtlSeconds) || GUEST_SESSION_TTL_SECONDS;
+  const ttlSeconds = Math.max(300, Math.min(requestedTtl, MAX_GUEST_SESSION_TTL_SECONDS));
+  const expiresAt = new Date(now.getTime() + ttlSeconds * 1000).toISOString();
+  const guestSession = Object.freeze({
+    schemaVersion: 'collaboration-guest-session.v1',
+    sessionId,
+    inviteId: invite.inviteId,
+    operationId: invite.operationId,
+    role: invite.role,
+    guestActorReference: `guest:${invite.inviteId}:${sessionId}`,
+    issuedAt: now.toISOString(),
+    expiresAt,
+    allowedActions: GUEST_ACTIONS[invite.role],
+    visibleFields: GUEST_VISIBLE_FIELDS,
+    accountRequired: false,
+    organizationMembershipRequired: false,
+    financialDataVisible: false,
+    otherCompanyDataVisible: false,
+    accessBoundary: 'EDGE_FUNCTION_ONLY',
+    storageAccess: 'SCOPED_PRIVATE_UPLOAD_ONLY'
+  });
+  const sessionToken = signGuestSession(guestSession, secret);
   return Object.freeze({
     verified: true,
     reason: 'INVITE_VERIFIED',
-    nextStep: 'BIND_AUTHENTICATED_USER_AND_ACTIVE_ORGANIZATION',
-    invite: Object.freeze({ ...invite, status: 'VERIFIED_PENDING_BINDING' })
+    nextStep: 'GUEST_SESSION_READY',
+    guestSession,
+    sessionToken,
+    invite: Object.freeze({ ...invite, status: 'CONSUMED', consumedAt: now.toISOString(), activeSessionId: sessionId })
   });
+}
+
+export function verifyGuestCollaborationSession(token, options = {}) {
+  const parts = String(token || '').split('.');
+  if (parts.length !== 3) throw new Error('INVALID_GUEST_SESSION_TOKEN');
+  const [header, body, signature] = parts;
+  const data = `${header}.${body}`;
+  const expected = crypto.createHmac('sha256', secretKey(options.secret)).update(data).digest('base64url');
+  const a = Buffer.from(signature);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) throw new Error('INVALID_GUEST_SESSION_SIGNATURE');
+  let payload;
+  try {
+    payload = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'));
+  } catch {
+    throw new Error('INVALID_GUEST_SESSION_PAYLOAD');
+  }
+  if (payload.schemaVersion !== 'collaboration-guest-session.v1') throw new Error('INVALID_GUEST_SESSION_VERSION');
+  const now = validDate(options.now || new Date().toISOString(), 'INVALID_GUEST_SESSION_NOW');
+  if (validDate(payload.expiresAt, 'INVALID_GUEST_SESSION_EXPIRY') <= now) throw new Error('GUEST_SESSION_EXPIRED');
+  if (!GUEST_ACTIONS[payload.role] || JSON.stringify(payload.allowedActions) !== JSON.stringify(GUEST_ACTIONS[payload.role])) {
+    throw new Error('GUEST_SESSION_SCOPE_INVALID');
+  }
+  if (payload.accountRequired !== false || payload.organizationMembershipRequired !== false
+      || payload.financialDataVisible !== false || payload.otherCompanyDataVisible !== false
+      || payload.accessBoundary !== 'EDGE_FUNCTION_ONLY') {
+    throw new Error('GUEST_SESSION_BOUNDARY_INVALID');
+  }
+  return Object.freeze(payload);
+}
+
+export function authorizeGuestCollaborationAction(session, action, options = {}) {
+  if (!session || session.schemaVersion !== 'collaboration-guest-session.v1') throw new Error('INVALID_GUEST_SESSION');
+  if (session.status === 'REVOKED' || options.revoked === true) throw new Error('GUEST_SESSION_REVOKED');
+  if (validDate(session.expiresAt, 'INVALID_GUEST_SESSION_EXPIRY') <= validDate(options.now || new Date().toISOString(), 'INVALID_GUEST_SESSION_NOW')) {
+    throw new Error('GUEST_SESSION_EXPIRED');
+  }
+  const normalized = String(action || '').trim().toUpperCase();
+  if (!GUEST_ACTIONS[session.role]?.includes(normalized)) throw new Error('GUEST_ACTION_NOT_ALLOWED');
+  return Object.freeze({ allowed: true, operationId: session.operationId, role: session.role, action: normalized, accessBoundary: 'EDGE_FUNCTION_ONLY' });
+}
+
+export function revokeGuestCollaborationSession(session, input = {}) {
+  if (!session || session.schemaVersion !== 'collaboration-guest-session.v1') throw new Error('INVALID_GUEST_SESSION');
+  const revokedBy = required(input.actorId, 'REVOCATION_ACTOR_REQUIRED', 80);
+  return Object.freeze({ ...session, status: 'REVOKED', revokedBy, revokedAt: validDate(input.revokedAt || new Date().toISOString(), 'INVALID_REVOCATION_TIME').toISOString() });
 }
 
 export function revokeCollaborationInvitation(invite, input = {}) {
