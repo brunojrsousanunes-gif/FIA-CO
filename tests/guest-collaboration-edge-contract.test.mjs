@@ -8,9 +8,9 @@ const config = readFileSync(new URL('../supabase/config.toml', import.meta.url),
 for (const table of ['operation_guest_invitations', 'operation_guest_sessions', 'operation_guest_events']) {
   assert.ok(migration.includes(`create table if not exists public.${table}`));
   assert.ok(migration.includes(`alter table public.${table} enable row level security`));
-  assert.ok(migration.includes(`revoke all on public.${table}`));
+  assert.ok(migration.includes(`alter table public.${table} enable row level security`));
 }
-assert.ok(migration.includes('from public, anon, authenticated'));
+assert.ok(migration.includes('revoke all on public.operation_guest_invitations,\n  public.operation_guest_sessions, public.operation_guest_events\n  from public, anon, authenticated'));
 assert.ok(migration.includes('to service_role'));
 assert.ok(migration.includes('for update;'), 'PIN attempts must be serialized by row lock');
 assert.ok(migration.includes('failed_attempts=failed_attempts+1'));
