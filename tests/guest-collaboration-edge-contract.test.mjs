@@ -19,6 +19,8 @@ assert.ok(migration.includes("status='consumed',consumed_at=now()"));
 assert.ok(migration.includes('has_solo_first_operation_authority'));
 assert.ok(migration.includes('operation_guest_invitations_one_pending_role_idx'));
 assert.ok(migration.includes('target_owner_role is null or target_owner_role not in'));
+assert.ok(migration.includes("e.event_data->>'collaboration_mode'='SOLO_FIRST'"));
+assert.ok(migration.includes('IDEMPOTENCY_KEY_REUSED'));
 assert.ok(migration.includes('VERIFIED_CEO_OR_ZONE_MANAGER_REQUIRED'));
 assert.ok(migration.includes('create_solo_first_operation_draft'));
 assert.ok(migration.includes('redeem_operation_guest_invitation'));
