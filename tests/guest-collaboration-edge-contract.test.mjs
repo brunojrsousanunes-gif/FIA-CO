@@ -15,6 +15,8 @@ assert.ok(migration.includes('for update;'), 'PIN attempts must be serialized by
 assert.ok(migration.includes('failed_attempts=failed_attempts+1'));
 assert.ok(migration.includes("status='consumed',consumed_at=now()"));
 assert.ok(migration.includes('has_solo_first_operation_authority'));
+assert.ok(migration.includes('operation_guest_invitations_one_pending_role_idx'));
+assert.ok(migration.includes('target_owner_role is null or target_owner_role not in'));
 assert.ok(migration.includes('VERIFIED_CEO_OR_ZONE_MANAGER_REQUIRED'));
 assert.ok(migration.includes('create_solo_first_operation_draft'));
 assert.ok(migration.includes('redeem_operation_guest_invitation'));
@@ -24,6 +26,8 @@ assert.ok(config.includes('verify_jwt = false'));
 assert.ok(edge.includes('authClient.auth.getUser(token)'), 'Owner JWT must be verified inside the Edge Function');
 assert.ok(edge.includes('userClient.rpc("create_solo_first_operation_draft"'), 'Draft RPC must run with the authenticated user JWT');
 assert.ok(edge.includes('has_solo_first_operation_authority'), 'Invitations and revocations require verified company authority');
+assert.ok(edge.includes('PENDING_INVITATION_ALREADY_EXISTS'));
+assert.ok(edge.includes('lte("expires_at", nowIso)'));
 assert.ok(edge.includes('SUPABASE_SERVICE_ROLE_KEY'), 'Service role is server-only');
 assert.ok(edge.includes('GUEST_TOKEN_PEPPER_TOO_SHORT'));
 assert.ok(edge.includes('redeem_operation_guest_invitation'));
