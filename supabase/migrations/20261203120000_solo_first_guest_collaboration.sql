@@ -4,7 +4,7 @@ begin;
 -- confirmation and evidence tables. No guest receives an auth.users identity.
 create table if not exists public.operation_guest_invitations (
   id uuid primary key default gen_random_uuid(),
-  operation_id uuid not null references public.operations(id) on delete cascade,
+  operation_id uuid not null references public.operations(id) on delete restrict,
   participant_role text not null check (participant_role in ('seller','carrier','buyer')),
   invited_by uuid not null references auth.users(id) on delete restrict,
   token_hash text not null check (token_hash ~ '^[0-9a-f]{64}$'),
@@ -29,8 +29,8 @@ create unique index if not exists operation_guest_invitations_one_pending_role_i
 
 create table if not exists public.operation_guest_sessions (
   id uuid primary key default gen_random_uuid(),
-  invitation_id uuid not null references public.operation_guest_invitations(id) on delete cascade,
-  operation_id uuid not null references public.operations(id) on delete cascade,
+  invitation_id uuid not null references public.operation_guest_invitations(id) on delete restrict,
+  operation_id uuid not null references public.operations(id) on delete restrict,
   participant_role text not null check (participant_role in ('seller','carrier','buyer')),
   session_token_hash text not null unique check (session_token_hash ~ '^[0-9a-f]{64}$'),
   created_at timestamptz not null default now(),
@@ -44,7 +44,7 @@ create index if not exists operation_guest_sessions_operation_idx
 
 create table if not exists public.operation_guest_events (
   id bigint generated always as identity primary key,
-  operation_id uuid not null references public.operations(id) on delete cascade,
+  operation_id uuid not null references public.operations(id) on delete restrict,
   invitation_id uuid not null references public.operation_guest_invitations(id) on delete restrict,
   session_id uuid not null references public.operation_guest_sessions(id) on delete restrict,
   participant_role text not null check (participant_role in ('seller','carrier','buyer')),
