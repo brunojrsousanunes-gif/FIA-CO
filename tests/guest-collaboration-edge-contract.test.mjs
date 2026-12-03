@@ -27,6 +27,10 @@ assert.ok(edge.includes('authClient.auth.getUser(token)'), 'Owner JWT must be ve
 assert.ok(edge.includes('userClient.rpc("create_solo_first_operation_draft"'), 'Draft RPC must run with the authenticated user JWT');
 assert.ok(edge.includes('has_solo_first_operation_authority'), 'Invitations and revocations require verified company authority');
 assert.ok(edge.includes('PENDING_INVITATION_ALREADY_EXISTS'));
+assert.ok(edge.includes('OWNER_ORGANIZATION_INACTIVE'));
+assert.ok(edge.includes('OPERATION_NOT_MANAGEABLE'));
+assert.ok(edge.includes('VERIFIED_CEO_OR_ZONE_MANAGER_REQUIRED'));
+assert.ok(migration.includes('operation_guest_invitations_one_pending_role_idx'));
 assert.ok(edge.includes('lte("expires_at", nowIso)'));
 assert.ok(edge.includes('SUPABASE_SERVICE_ROLE_KEY'), 'Service role is server-only');
 assert.ok(edge.includes('GUEST_TOKEN_PEPPER_TOO_SHORT'));
