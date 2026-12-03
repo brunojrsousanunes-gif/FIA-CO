@@ -93,6 +93,9 @@ assert.ok(edge.includes('SUPABASE_SERVICE_ROLE_KEY'), 'Service role is server-on
 assert.ok(edge.includes('npm:@supabase/supabase-js@2.120.0'));
 assert.ok(edge.includes('GUEST_TOKEN_PEPPER_TOO_SHORT'));
 assert.ok(edge.includes('redeem_operation_guest_invitation'));
+assert.ok(migration.includes('resume_operation_guest_invitation'));
+assert.ok(migration.includes('resume_count integer not null default 0 check (resume_count between 0 and 5)'));
+assert.ok(edge.includes('resume_invitation'));
 assert.ok(edge.includes('financial_data: null'));
 assert.ok(edge.includes('other_company_data: null'));
 assert.ok(!edge.includes('operation_confirmations') && !edge.includes('operation_evidence'),
