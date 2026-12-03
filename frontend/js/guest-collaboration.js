@@ -25,6 +25,7 @@ const ui = {
 
 let inviteToken = "";
 let guestSession = null;
+let pendingEventRequest = null;
 const ROLE_LABELS = { seller: "Vendedor", carrier: "Transportista", buyer: "Comprador" };
 
 function setStatus(element, message, kind = "") {
@@ -192,6 +193,10 @@ async function submitEvent(event) {
   if (!guestSession) return;
   const eventType = ui.eventType.value;
   const note = ui.note.value.trim();
+  const fingerprint = JSON.stringify({ eventType, note });
+  if (!pendingEventRequest || pendingEventRequest.fingerprint !== fingerprint) {
+    pendingEventRequest = { fingerprint, key: crypto.randomUUID() };
+  }
   if (eventType === "issue.reported" && !note) {
     setStatus(ui.workspaceStatus, "Describe la incidencia antes de enviarla.", "error");
     return;
@@ -204,7 +209,7 @@ async function submitEvent(event) {
       session_token: guestSession.token,
       event_type: eventType,
       ...(eventType === "issue.reported" ? { description: note } : { note }),
-      request_key: crypto.randomUUID(),
+      request_key: pendingEventRequest.key,
     });
     ui.note.value = "";
     setStatus(ui.workspaceStatus, "Acción registrada correctamente en el expediente.", "success");
@@ -263,6 +268,9 @@ async function uploadEvidence(event) {
     if (error.status === 401 || error.status === 403) {
       clearSession();
       setStatus(ui.entryStatus, "La sesión ya no tiene acceso a esta operación.", "error");
+    } else if (error.message === "DUPLICATE_EVIDENCE") {
+      ui.uploadForm.reset();
+      setStatus(ui.workspaceStatus, "Este mismo archivo ya estaba registrado en la operación.", "success");
     } else if (error.status === 429) {
       setStatus(ui.workspaceStatus, "Se ha alcanzado el límite de archivos de esta sesión.", "error");
     } else {
