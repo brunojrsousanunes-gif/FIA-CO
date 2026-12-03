@@ -91,6 +91,13 @@ async function requireOwner(db: ReturnType<typeof serviceClient>, operationId: s
     .from("operations").select("id, owner_organization_id, reference, title, status, origin_label, destination_label, item_description")
     .eq("id", operationId).maybeSingle();
   if (operationError || !operation) throw new Error("OPERATION_NOT_FOUND");
+  if (!["draft", "invited", "accepted", "blocked"].includes(operation.status)) {
+    throw new Error("OPERATION_NOT_MANAGEABLE");
+  }
+  const { data: organization, error: organizationError } = await db
+    .from("organizations").select("id")
+    .eq("id", operation.owner_organization_id).eq("status", "active").maybeSingle();
+  if (organizationError || !organization) throw new Error("OWNER_ORGANIZATION_INACTIVE");
   const { data: membership, error: membershipError } = await db
     .from("organization_members").select("organization_id")
     .eq("organization_id", operation.owner_organization_id).eq("user_id", userId).eq("status", "active").maybeSingle();
@@ -297,7 +304,7 @@ Deno.serve(async (req: Request) => {
     const status = message === "AUTH_REQUIRED" || message === "AUTH_INVALID" ? 401
       : message === "OWNER_MEMBERSHIP_REQUIRED" ? 403
       : message === "OPERATION_NOT_FOUND" ? 404
-      : message === "VERIFIED_CEO_OR_ZONE_MANAGER_REQUIRED" || message === "OWNER_MEMBERSHIP_REQUIRED" ? 403
+      : message === "VERIFIED_CEO_OR_ZONE_MANAGER_REQUIRED" || message === "OWNER_MEMBERSHIP_REQUIRED" || message === "OWNER_ORGANIZATION_INACTIVE" || message === "OPERATION_NOT_MANAGEABLE" ? 403
       : message === "REQUEST_TOO_LARGE" ? 413 : 400;
     // Do not leak database error messages, credentials, or stack traces.
     return json(status, { error: message.startsWith("MISSING_ENV_") ? "SERVER_CONFIGURATION_ERROR" : message }, origin, allowedOrigins);
