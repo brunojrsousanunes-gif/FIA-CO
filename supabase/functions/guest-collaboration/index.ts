@@ -97,6 +97,12 @@ async function requireOwner(db: ReturnType<typeof serviceClient>, operationId: s
   if (membershipError || !membership) throw new Error("OWNER_MEMBERSHIP_REQUIRED");
   return operation;
 }
+async function requireVerifiedAuthority(userClient: ReturnType<typeof createClient>, organizationId: string) {
+  const { data, error } = await userClient.rpc("has_solo_first_operation_authority", {
+    target_organization: organizationId,
+  });
+  if (error || data !== true) throw new Error("VERIFIED_CEO_OR_ZONE_MANAGER_REQUIRED");
+}
 async function readJson(req: Request): Promise<Json> {
   const length = Number(req.headers.get("content-length") || "0");
   if (length > MAX_BODY_BYTES) throw new Error("REQUEST_TOO_LARGE");
@@ -223,9 +229,10 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "create_invitation") {
-      const { user } = await authenticatedUserClient(req);
+      const { user, client: userClient } = await authenticatedUserClient(req);
       const operationId = uuid(body.operation_id, "operation_id");
       const operation = await requireOwner(db, operationId, user.id);
+      await requireVerifiedAuthority(userClient, operation.owner_organization_id);
       const role = body.role;
       if (!validRole(role)) return json(400, { error: "INVALID_PARTICIPANT_ROLE" }, origin, allowedOrigins);
       const { data: participant } = await db.from("operation_participants")
@@ -258,12 +265,13 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "revoke_invitation") {
-      const { user } = await authenticatedUserClient(req);
+      const { user, client: userClient } = await authenticatedUserClient(req);
       const invitationId = uuid(body.invitation_id, "invitation_id");
       const { data: invitation, error: inviteError } = await db.from("operation_guest_invitations")
         .select("id,operation_id,status").eq("id", invitationId).maybeSingle();
       if (inviteError || !invitation) return json(404, { error: "INVITATION_NOT_FOUND" }, origin, allowedOrigins);
-      await requireOwner(db, invitation.operation_id, user.id);
+      const operation = await requireOwner(db, invitation.operation_id, user.id);
+      await requireVerifiedAuthority(userClient, operation.owner_organization_id);
       if (invitation.status !== "pending") return json(409, { error: "INVITATION_NOT_PENDING" }, origin, allowedOrigins);
       const now = new Date().toISOString();
       const { error } = await db.from("operation_guest_invitations")
