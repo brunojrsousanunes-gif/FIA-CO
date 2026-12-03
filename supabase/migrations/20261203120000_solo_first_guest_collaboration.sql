@@ -67,6 +67,43 @@ grant select, insert, update, delete on public.operation_guest_invitations,
   public.operation_guest_sessions, public.operation_guest_events to service_role;
 grant usage, select on sequence public.operation_guest_events_id_seq to service_role;
 
+-- Reuse the project's verified CEO/zone-manager attestation rather than
+-- treating any active organization member as an authorized operator.
+create or replace function public.has_solo_first_operation_authority(
+  target_organization uuid
+)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+  select (select auth.uid()) is not null and exists (
+    select 1
+    from public.organization_members om
+    where om.organization_id=target_organization
+      and om.user_id=(select auth.uid())
+      and om.status='active'
+      and exists (
+        select 1
+        from (
+          select v.authority_type, v.verification_status, v.verified_at, v.valid_until
+          from private.organization_l3_authority_verifications v
+          where v.organization_id=target_organization
+            and v.user_id=(select auth.uid())
+          order by v.created_at desc, v.id desc
+          limit 1
+        ) latest
+        where latest.authority_type in ('ceo','zone_manager')
+          and latest.verification_status='verified'
+          and latest.verified_at <= statement_timestamp()
+          and latest.valid_until > statement_timestamp()
+      )
+  );
+$function$;
+revoke all on function public.has_solo_first_operation_authority(uuid) from public, anon;
+grant execute on function public.has_solo_first_operation_authority(uuid) to authenticated;
+
 create or replace function public.create_solo_first_operation_draft(
   target_title text,
   target_operation_type text,
@@ -100,12 +137,8 @@ begin
   if target_owner_role not in ('seller','carrier','buyer') then
     raise exception 'INVALID_OWNER_ROLE' using errcode='22023';
   end if;
-  if not exists (
-    select 1 from public.organization_members om
-    where om.organization_id=target_owner_organization
-      and om.user_id=caller and om.status='active'
-  ) then
-    raise exception 'ACTIVE_OWNER_ORGANIZATION_MEMBERSHIP_REQUIRED' using errcode='42501';
+  if not public.has_solo_first_operation_authority(target_owner_organization) then
+    raise exception 'VERIFIED_CEO_OR_ZONE_MANAGER_REQUIRED' using errcode='42501';
   end if;
   if not exists (
     select 1 from public.organizations o
