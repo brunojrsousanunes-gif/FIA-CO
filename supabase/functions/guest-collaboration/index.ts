@@ -289,12 +289,10 @@ Deno.serve(async (req: Request) => {
       const operation = await requireOwner(db, invitation.operation_id, user.id);
       await requireVerifiedAuthority(userClient, operation.owner_organization_id);
       if (!["pending", "consumed"].includes(invitation.status)) return json(409, { error: "INVITATION_NOT_REVOCABLE" }, origin, allowedOrigins);
-      const now = new Date().toISOString();
-      const { error } = await db.from("operation_guest_invitations")
-        .update({ status: "revoked", revoked_at: now }).eq("id", invitationId);
-      if (error) throw new Error("INVITATION_REVOKE_FAILED");
-      await db.from("operation_guest_sessions").update({ revoked_at: now })
-        .eq("invitation_id", invitationId).is("revoked_at", null);
+      const { data: revoked, error } = await db.rpc("revoke_operation_guest_invitation", {
+        target_invitation: invitationId,
+      });
+      if (error || revoked !== true) throw new Error("INVITATION_REVOKE_FAILED");
       return json(200, { revoked: true }, origin, allowedOrigins);
     }
 
