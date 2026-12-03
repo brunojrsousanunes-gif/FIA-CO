@@ -203,7 +203,7 @@ async function createSoloFirstInvitation(event){
   const result=await callGuestCollaboration('create_invitation',{operation_id:state.selectedSoloOperation.id,role});
   ui.soloInviteUrl.value=result.invitation_url;ui.soloInvitePin.value=result.pin;ui.soloInviteOutput.hidden=false;
   setSoloMessage('Invitación creada. Copia el enlace y comparte el PIN por un canal separado. No se ha enviado nada automáticamente.','success');
-  await selectSoloFirstOperation(state.selectedSoloOperation);ui.soloInviteOutput.hidden=false;
+  await selectSoloFirstOperation(state.selectedSoloOperation);ui.soloInviteOutput.hidden=false;setSoloMessage('Invitación creada. Copia el enlace y comparte el PIN por un canal separado. No se ha enviado nada automáticamente.','success');
  }catch(error){setSoloMessage(`No se pudo generar la invitación: ${error.message||'error de permisos'}.`,'error');}
  finally{button.disabled=false;}
 }
