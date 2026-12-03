@@ -1,0 +1,229 @@
+begin;
+
+-- Guest collaboration is deliberately isolated from auth-bound participant,
+-- confirmation and evidence tables. No guest receives an auth.users identity.
+create table if not exists public.operation_guest_invitations (
+  id uuid primary key default gen_random_uuid(),
+  operation_id uuid not null references public.operations(id) on delete cascade,
+  participant_role text not null check (participant_role in ('seller','carrier','buyer')),
+  invited_by uuid not null references auth.users(id) on delete restrict,
+  token_hash text not null check (token_hash ~ '^[0-9a-f]{64}$'),
+  pin_hash text not null check (pin_hash ~ '^[0-9a-f]{64}$'),
+  status text not null default 'pending' check (status in ('pending','consumed','locked','expired','revoked')),
+  failed_attempts integer not null default 0 check (failed_attempts between 0 and 5),
+  max_attempts integer not null default 5 check (max_attempts = 5),
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null,
+  consumed_at timestamptz,
+  revoked_at timestamptz,
+  constraint guest_invite_expiry_valid check (expires_at > created_at)
+);
+create index if not exists operation_guest_invitations_operation_idx
+  on public.operation_guest_invitations(operation_id, created_at desc);
+create index if not exists operation_guest_invitations_pending_expiry_idx
+  on public.operation_guest_invitations(expires_at)
+  where status = 'pending';
+
+create table if not exists public.operation_guest_sessions (
+  id uuid primary key default gen_random_uuid(),
+  invitation_id uuid not null references public.operation_guest_invitations(id) on delete cascade,
+  operation_id uuid not null references public.operations(id) on delete cascade,
+  participant_role text not null check (participant_role in ('seller','carrier','buyer')),
+  session_token_hash text not null unique check (session_token_hash ~ '^[0-9a-f]{64}$'),
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null,
+  last_seen_at timestamptz not null default now(),
+  revoked_at timestamptz,
+  constraint guest_session_expiry_valid check (expires_at > created_at)
+);
+create index if not exists operation_guest_sessions_operation_idx
+  on public.operation_guest_sessions(operation_id, expires_at desc);
+
+create table if not exists public.operation_guest_events (
+  id bigint generated always as identity primary key,
+  operation_id uuid not null references public.operations(id) on delete cascade,
+  invitation_id uuid not null references public.operation_guest_invitations(id) on delete restrict,
+  session_id uuid not null references public.operation_guest_sessions(id) on delete restrict,
+  participant_role text not null check (participant_role in ('seller','carrier','buyer')),
+  event_type text not null check (event_type in (
+    'milestone.confirmed','pickup.confirmed','delivery.confirmed',
+    'receipt.confirmed','issue.reported'
+  )),
+  event_data jsonb not null default '{}'::jsonb check (jsonb_typeof(event_data) = 'object'),
+  created_at timestamptz not null default now()
+);
+create index if not exists operation_guest_events_operation_idx
+  on public.operation_guest_events(operation_id, created_at desc);
+
+alter table public.operation_guest_invitations enable row level security;
+alter table public.operation_guest_sessions enable row level security;
+alter table public.operation_guest_events enable row level security;
+
+-- Deny browser roles. The Edge Function uses the server-only service role.
+revoke all on public.operation_guest_invitations,
+  public.operation_guest_sessions, public.operation_guest_events
+  from public, anon, authenticated;
+grant select, insert, update, delete on public.operation_guest_invitations,
+  public.operation_guest_sessions, public.operation_guest_events to service_role;
+grant usage, select on sequence public.operation_guest_events_id_seq to service_role;
+
+create or replace function public.create_solo_first_operation_draft(
+  target_title text,
+  target_operation_type text,
+  target_owner_organization uuid,
+  target_owner_role text,
+  request_key uuid
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  caller uuid := (select auth.uid());
+  new_operation_id uuid;
+  existing_operation_id uuid;
+  generated_reference text;
+begin
+  if caller is null then
+    raise exception 'AUTH_REQUIRED' using errcode='42501';
+  end if;
+  if request_key is null or target_owner_organization is null then
+    raise exception 'OWNER_AND_REQUEST_KEY_REQUIRED' using errcode='22023';
+  end if;
+  if target_title is null or char_length(btrim(target_title)) not between 3 and 180 then
+    raise exception 'INVALID_OPERATION_TITLE' using errcode='22023';
+  end if;
+  if target_operation_type not in ('standard','machinery_purchase','goods_delivery','repair_part_delivery') then
+    raise exception 'INVALID_OPERATION_TYPE' using errcode='22023';
+  end if;
+  if target_owner_role not in ('seller','carrier','buyer') then
+    raise exception 'INVALID_OWNER_ROLE' using errcode='22023';
+  end if;
+  if not exists (
+    select 1 from public.organization_members om
+    where om.organization_id=target_owner_organization
+      and om.user_id=caller and om.status='active'
+  ) then
+    raise exception 'ACTIVE_OWNER_ORGANIZATION_MEMBERSHIP_REQUIRED' using errcode='42501';
+  end if;
+  if not exists (
+    select 1 from public.organizations o
+    where o.id=target_owner_organization and o.status='active' and not o.is_synthetic
+  ) then
+    raise exception 'ACTIVE_REAL_OWNER_ORGANIZATION_REQUIRED' using errcode='42501';
+  end if;
+
+  perform pg_advisory_xact_lock(hashtextextended(caller::text || ':' || request_key::text,0));
+  select e.operation_id into existing_operation_id
+  from public.operation_audit_events e
+  where e.actor_id=caller and e.request_id=request_key and e.event_type='operation.created'
+  limit 1;
+  if existing_operation_id is not null then
+    return existing_operation_id;
+  end if;
+
+  generated_reference := 'FIA-' || upper(substr(replace(gen_random_uuid()::text,'-',''),1,16));
+  insert into public.operations(reference,title,status,operation_type,created_by,owner_organization_id)
+  values(generated_reference,btrim(target_title),'draft',target_operation_type,caller,target_owner_organization)
+  returning id into new_operation_id;
+
+  insert into public.operation_participants(
+    operation_id,organization_id,participant_role,status,invited_by,accepted_by,accepted_at,responsibility
+  ) values (
+    new_operation_id,target_owner_organization,target_owner_role,'accepted',caller,caller,now(),
+    'Empresa propietaria de la operación'
+  );
+
+  perform private.append_operation_audit(
+    new_operation_id,'operation.created',caller,
+    jsonb_build_object(
+      'owner_organization_id',target_owner_organization,
+      'owner_role',target_owner_role,
+      'collaboration_mode','SOLO_FIRST'
+    ),
+    request_key
+  );
+  return new_operation_id;
+end;
+$function$;
+
+revoke all on function public.create_solo_first_operation_draft(text,text,uuid,text,uuid) from public, anon;
+grant execute on function public.create_solo_first_operation_draft(text,text,uuid,text,uuid) to authenticated;
+
+-- Atomic PIN attempt accounting and single-use redemption. Only service_role
+-- may execute this RPC; it is never exposed to anon/authenticated clients.
+create or replace function public.redeem_operation_guest_invitation(
+  target_token_hash text,
+  target_pin_hash text,
+  target_session_hash text,
+  target_session_ttl_seconds integer default 900
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  invite public.operation_guest_invitations%rowtype;
+  new_session_id uuid;
+  safe_ttl integer;
+begin
+  if target_token_hash !~ '^[0-9a-f]{64}$'
+     or target_pin_hash !~ '^[0-9a-f]{64}$'
+     or target_session_hash !~ '^[0-9a-f]{64}$' then
+    raise exception 'INVALID_GUEST_CREDENTIAL_FORMAT' using errcode='22023';
+  end if;
+
+  select * into invite
+  from public.operation_guest_invitations
+  where token_hash=target_token_hash
+  for update;
+
+  if not found then
+    return jsonb_build_object('ok',false,'reason','INVITE_INVALID');
+  end if;
+  if invite.status <> 'pending' then
+    return jsonb_build_object('ok',false,'reason','INVITE_NOT_PENDING');
+  end if;
+  if invite.expires_at <= now() then
+    update public.operation_guest_invitations set status='expired' where id=invite.id;
+    return jsonb_build_object('ok',false,'reason','INVITE_EXPIRED');
+  end if;
+  if invite.failed_attempts >= invite.max_attempts then
+    update public.operation_guest_invitations set status='locked' where id=invite.id;
+    return jsonb_build_object('ok',false,'reason','INVITE_LOCKED');
+  end if;
+  if invite.pin_hash <> target_pin_hash then
+    update public.operation_guest_invitations
+      set failed_attempts=failed_attempts+1,
+          status=case when failed_attempts+1 >= max_attempts then 'locked' else 'pending' end
+      where id=invite.id;
+    return jsonb_build_object('ok',false,'reason',
+      case when invite.failed_attempts+1 >= invite.max_attempts then 'INVITE_LOCKED' else 'CREDENTIALS_INVALID' end);
+  end if;
+
+  safe_ttl := greatest(300,least(coalesce(target_session_ttl_seconds,900),1800));
+  insert into public.operation_guest_sessions(
+    invitation_id,operation_id,participant_role,session_token_hash,expires_at
+  ) values (
+    invite.id,invite.operation_id,invite.participant_role,target_session_hash,
+    now() + make_interval(secs => safe_ttl)
+  ) returning id into new_session_id;
+
+  update public.operation_guest_invitations
+    set status='consumed',consumed_at=now()
+    where id=invite.id;
+
+  return jsonb_build_object(
+    'ok',true,'session_id',new_session_id,'operation_id',invite.operation_id,
+    'invitation_id',invite.id,'role',invite.participant_role,
+    'expires_at',now() + make_interval(secs => safe_ttl)
+  );
+end;
+$function$;
+
+revoke all on function public.redeem_operation_guest_invitation(text,text,text,integer) from public, anon, authenticated;
+grant execute on function public.redeem_operation_guest_invitation(text,text,text,integer) to service_role;
+
+commit;
