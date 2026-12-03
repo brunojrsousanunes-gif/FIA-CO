@@ -28,7 +28,7 @@ function setMessage(text,type=''){ui.message.textContent=text;ui.message.classNa
 const money=cents=>cents==null?'Pendiente':new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(Number(cents)/100);
 const line=(strong,small='')=>{const p=document.createElement('p'),b=document.createElement('strong');b.textContent=strong;p.append(b);if(small){const span=document.createElement('span');span.className='muted';span.textContent=` · ${small}`;p.append(span);}return p;};
 
-function clearSession(){state.accessToken='';state.refreshToken='';state.expiresAt=0;refreshPromise=null;state.user=null;state.operations=[];state.selected=null;state.detail=null;state.memberships=[];state.accessRequests=[];state.soloFirstOrganizations=[];state.soloFirstOperations=[];state.selectedSoloOperation=null;inventory.items=[];inventory.reservations=[];if(inventoryHost)inventoryHost.hidden=true;ui.password.value='';if(ui.soloInviteOutput)ui.soloInviteOutput.hidden=true;render();}
+function clearSession(){state.accessToken='';state.refreshToken='';state.expiresAt=0;refreshPromise=null;state.user=null;state.operations=[];state.selected=null;state.detail=null;state.memberships=[];state.accessRequests=[];state.soloFirstOrganizations=[];state.soloFirstOperations=[];state.selectedSoloOperation=null;inventory.items=[];inventory.reservations=[];if(inventoryHost)inventoryHost.hidden=true;ui.password.value='';if(ui.soloInviteOutput)ui.soloInviteOutput.hidden=true;if(ui.soloWorkspace)ui.soloWorkspace.hidden=true;render();}
 async function logout(){
  const hasSession=Boolean(state.accessToken),remoteRequest=hasSession?supabase.signOut():null;
  clearSession();
@@ -106,7 +106,7 @@ async function loadSoloFirstWorkspace(){
   ]);
   const seen=new Set();
   state.soloFirstOrganizations=memberships.filter(item=>item.status==='active'&&!seen.has(item.organization_id)&&seen.add(item.organization_id));
-  state.soloFirstOperations=operations.filter(item=>item.is_synthetic===false);
+  const ownedOrganizationIds=new Set(state.soloFirstOrganizations.map(item=>item.organization_id));\n  state.soloFirstOperations=operations.filter(item=>item.is_synthetic===false&&ownedOrganizationIds.has(item.owner_organization_id));
   renderSoloFirstWorkspace();
  }catch(error){
   state.soloFirstOrganizations=[];state.soloFirstOperations=[];
@@ -140,7 +140,7 @@ async function createSoloFirstDraft(event){
  const button=ui.soloCreateForm.querySelector('button[type=submit]');button.disabled=true;setSoloMessage('Creando borrador solo-first…');
  try{
   const result=await callGuestCollaboration('create_solo_first_draft',{...payload,request_key:pending.key});
-  clearPendingRequestKey(pending.storageKey);event.currentTarget.reset();await loadSoloFirstWorkspace();
+  clearPendingRequestKey(pending.storageKey);formElement.reset();await loadSoloFirstWorkspace();
   const created=state.soloFirstOperations.find(item=>item.id===result.operation_id);
   setSoloMessage('Borrador creado. Solo tu empresa participa hasta que invites a las demás.','success');
   if(created)await selectSoloFirstOperation(created);
