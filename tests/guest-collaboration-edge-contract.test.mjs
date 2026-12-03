@@ -46,6 +46,10 @@ assert.ok(migration.includes('create_solo_first_operation_draft'));
 assert.ok(migration.includes('redeem_operation_guest_invitation'));
 assert.ok(migration.includes("ROLE_ALREADY_HAS_ACTIVE_GUEST"));
 assert.ok(edge.includes('GUEST_SESSION_CHECK_FAILED'));
+assert.ok(edge.includes('access-control-allow-headers", "authorization, apikey, content-type"'));
+assert.ok(edge.includes('new URL("guest-collaboration.html", baseUrl)'));
+assert.ok(edge.includes('guest-collaboration.html'));
+
 assert.ok(edge.includes('ROLE_ALREADY_HAS_ACTIVE_GUEST'));
 assert.ok(migration.includes('revoke_operation_guest_invitation'));
 assert.ok(migration.includes('is_guest_invitation_authority_current'));
