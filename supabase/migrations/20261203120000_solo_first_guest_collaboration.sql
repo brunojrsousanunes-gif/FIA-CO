@@ -23,6 +23,9 @@ create index if not exists operation_guest_invitations_operation_idx
 create index if not exists operation_guest_invitations_pending_expiry_idx
   on public.operation_guest_invitations(expires_at)
   where status = 'pending';
+create unique index if not exists operation_guest_invitations_one_pending_role_idx
+  on public.operation_guest_invitations(operation_id, participant_role)
+  where status = 'pending';
 
 create table if not exists public.operation_guest_sessions (
   id uuid primary key default gen_random_uuid(),
@@ -131,10 +134,10 @@ begin
   if target_title is null or char_length(btrim(target_title)) not between 3 and 180 then
     raise exception 'INVALID_OPERATION_TITLE' using errcode='22023';
   end if;
-  if target_operation_type not in ('standard','machinery_purchase','goods_delivery','repair_part_delivery') then
+  if target_operation_type is null or target_operation_type not in ('standard','machinery_purchase','goods_delivery','repair_part_delivery') then
     raise exception 'INVALID_OPERATION_TYPE' using errcode='22023';
   end if;
-  if target_owner_role not in ('seller','carrier','buyer') then
+  if target_owner_role is null or target_owner_role not in ('seller','carrier','buyer') then
     raise exception 'INVALID_OWNER_ROLE' using errcode='22023';
   end if;
   if not public.has_solo_first_operation_authority(target_owner_organization) then
