@@ -3,8 +3,8 @@ import { createSupabaseBrowserClient } from './supabase-browser-client.js?v=auth
 
 const $=(selector,root=document)=>root.querySelector(selector);
 const $$=(selector,root=document)=>[...root.querySelectorAll(selector)];
-const state={accessToken:'',refreshToken:'',expiresAt:0,user:null,operations:[],selected:null,detail:null,memberships:[],accessRequests:[]};
-const ui={auth:$('[data-auth]'),app:$('[data-private-app]'),form:$('[data-login-form]'),email:$('[data-email]'),password:$('[data-password]'),registerForm:$('[data-register-form]'),registerName:$('[data-register-name]'),registerEmail:$('[data-register-email]'),registerPassword:$('[data-register-password]'),registerCompany:$('[data-register-company]'),accessRequest:$('[data-access-request]'),accessRequestForm:$('[data-access-request-form]'),accessName:$('[data-access-name]'),accessCompany:$('[data-access-company]'),accessState:$('[data-access-state]'),message:$('[data-private-message]'),identity:$('[data-identity]'),list:$('[data-operation-list]'),refresh:$('[data-refresh]'),logout:$('[data-logout]'),detail:$('[data-operation-detail]')};
+const state={accessToken:'',refreshToken:'',expiresAt:0,user:null,operations:[],selected:null,detail:null,memberships:[],accessRequests:[],soloFirstOrganizations:[],soloFirstOperations:[],selectedSoloOperation:null};
+const ui={auth:$('[data-auth]'),app:$('[data-private-app]'),form:$('[data-login-form]'),email:$('[data-email]'),password:$('[data-password]'),registerForm:$('[data-register-form]'),registerName:$('[data-register-name]'),registerEmail:$('[data-register-email]'),registerPassword:$('[data-register-password]'),registerCompany:$('[data-register-company]'),accessRequest:$('[data-access-request]'),accessRequestForm:$('[data-access-request-form]'),accessName:$('[data-access-name]'),accessCompany:$('[data-access-company]'),accessState:$('[data-access-state]'),message:$('[data-private-message]'),identity:$('[data-identity]'),list:$('[data-operation-list]'),refresh:$('[data-refresh]'),logout:$('[data-logout]'),detail:$('[data-operation-detail]'),soloFirst:$('[data-solo-first]'),soloCreateForm:$('[data-solo-create]'),soloOwnerOrg:$('[data-solo-owner-org]'),soloMessage:$('[data-solo-first-message]'),soloOperationList:$('[data-solo-operation-list]'),soloWorkspace:$('[data-solo-operation-workspace]'),soloInviteForm:$('[data-solo-invite]'),soloInviteRole:$('[data-solo-invite-role]'),soloInviteOutput:$('[data-solo-invite-output]'),soloInviteUrl:$('[data-solo-invite-url]'),soloInvitePin:$('[data-solo-invite-pin]'),soloInvitations:$('[data-solo-invitations]'),soloEvents:$('[data-solo-events]'),soloEvidence:$('[data-solo-evidence]')};
 const supabase=createSupabaseBrowserClient({url:SUPABASE_URL,publishableKey:SUPABASE_PUBLISHABLE_KEY,getAccessToken:()=>state.accessToken});
 let refreshPromise=null;
 const pendingRequestKeys=new Map();
@@ -28,7 +28,7 @@ function setMessage(text,type=''){ui.message.textContent=text;ui.message.classNa
 const money=cents=>cents==null?'Pendiente':new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(Number(cents)/100);
 const line=(strong,small='')=>{const p=document.createElement('p'),b=document.createElement('strong');b.textContent=strong;p.append(b);if(small){const span=document.createElement('span');span.className='muted';span.textContent=` · ${small}`;p.append(span);}return p;};
 
-function clearSession(){state.accessToken='';state.refreshToken='';state.expiresAt=0;refreshPromise=null;state.user=null;state.operations=[];state.selected=null;state.detail=null;state.memberships=[];state.accessRequests=[];inventory.items=[];inventory.reservations=[];if(inventoryHost)inventoryHost.hidden=true;ui.password.value='';render();}
+function clearSession(){state.accessToken='';state.refreshToken='';state.expiresAt=0;refreshPromise=null;state.user=null;state.operations=[];state.selected=null;state.detail=null;state.memberships=[];state.accessRequests=[];state.soloFirstOrganizations=[];state.soloFirstOperations=[];state.selectedSoloOperation=null;inventory.items=[];inventory.reservations=[];if(inventoryHost)inventoryHost.hidden=true;ui.password.value='';if(ui.soloInviteOutput)ui.soloInviteOutput.hidden=true;render();}
 async function logout(){
  const hasSession=Boolean(state.accessToken),remoteRequest=hasSession?supabase.signOut():null;
  clearSession();
@@ -78,9 +78,146 @@ async function api(path,options={}){
 
 function renderOperations(){ui.list.replaceChildren();if(!state.operations.length){ui.list.append(line('No hay operaciones visibles','Las cuentas ficticias todavía deben asignarse a usuarios autorizados.'));return;}for(const operation of state.operations){const item=document.createElement('li');item.tabIndex=0;item.append(line(operation.reference,`${operation.title} · ${operation.status} · versión ${operation.version}`));item.addEventListener('click',()=>loadDetail(operation));item.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();loadDetail(operation);}});ui.list.append(item);}}
 function renderAccessState(){ui.accessState.replaceChildren();const active=state.memberships.some(item=>item.status==='active'),latest=state.accessRequests[0];ui.accessRequest.hidden=active||latest?.status==='pending';if(active){ui.accessState.append(line('Acceso empresarial activo','Las operaciones quedan limitadas por RLS y por el rol de tu empresa.'));return;}if(latest?.status==='pending'){ui.accessState.append(line('Solicitud pendiente de revisión',`${latest.organizations?.name||'Empresa piloto'} · no concede acceso hasta su aprobación.`));return;}if(latest?.status==='rejected')ui.accessState.append(line('Solicitud no aprobada','Puedes enviar una nueva solicitud con los datos correctos.'));}
-function render(){const signedIn=Boolean(state.accessToken&&state.user);ui.auth.hidden=signedIn;ui.app.hidden=!signedIn;ui.identity.textContent=signedIn?state.user.email||state.user.id:'';if(!signedIn){ui.detail.hidden=true;ui.accessRequest.hidden=true;}else renderAccessState();renderOperations();}
+function render(){const signedIn=Boolean(state.accessToken&&state.user);ui.auth.hidden=signedIn;ui.app.hidden=!signedIn;ui.identity.textContent=signedIn?state.user.email||state.user.id:'';if(!signedIn){ui.detail.hidden=true;ui.accessRequest.hidden=true;if(ui.soloFirst)ui.soloFirst.hidden=true;}else{renderAccessState();if(ui.soloFirst)ui.soloFirst.hidden=false;}renderOperations();renderSoloFirstWorkspace();}
 
-async function loadOperations(){setMessage('Actualizando operaciones sintéticas…');try{const [operations,memberships,accessRequests]=await Promise.all([api('/rest/v1/operations?select=id,reference,title,status,version,operation_type,parent_operation_id,item_description,updated_at,is_synthetic&is_synthetic=eq.true&order=updated_at.desc&limit=50'),api('/rest/v1/organization_members?select=organization_id,status,member_role,organizations!inner(is_synthetic)&organizations.is_synthetic=eq.true&order=created_at.desc'),api('/rest/v1/pilot_access_requests?select=id,status,created_at,updated_at,organizations!inner(name,demo_code,is_synthetic)&organizations.is_synthetic=eq.true&order=created_at.desc&limit=5')]);state.operations=operations.filter(item=>item.is_synthetic===true);state.memberships=memberships;state.accessRequests=accessRequests;render();const inventoryLoaded=await loadInventory();setMessage(inventoryLoaded?'Acceso, operaciones e inventario sincronizados.':'Operaciones cargadas; el inventario no se pudo actualizar.',inventoryLoaded?'success':'error');if(state.selected){const updated=state.operations.find(item=>item.id===state.selected.id);if(updated)await loadDetail(updated);}}catch(error){if(error.status===401)clearSession();setMessage('No se pudieron cargar las operaciones. Revisa la sesión.','error');}}
+async function loadOperations(){setMessage('Actualizando operaciones sintéticas y solo-first…');try{const [operations,memberships,accessRequests]=await Promise.all([api('/rest/v1/operations?select=id,reference,title,status,version,operation_type,parent_operation_id,item_description,updated_at,is_synthetic&is_synthetic=eq.true&order=updated_at.desc&limit=50'),api('/rest/v1/organization_members?select=organization_id,status,member_role,organizations!inner(is_synthetic)&organizations.is_synthetic=eq.true&order=created_at.desc'),api('/rest/v1/pilot_access_requests?select=id,status,created_at,updated_at,organizations!inner(name,demo_code,is_synthetic)&organizations.is_synthetic=eq.true&order=created_at.desc&limit=5')]);state.operations=operations.filter(item=>item.is_synthetic===true);state.memberships=memberships;state.accessRequests=accessRequests;render();await loadSoloFirstWorkspace();const inventoryLoaded=await loadInventory();setMessage(inventoryLoaded?'Acceso, operaciones, modo propietario e inventario sincronizados.':'Operaciones cargadas; el inventario no se pudo actualizar.',inventoryLoaded?'success':'error');if(state.selected){const updated=state.operations.find(item=>item.id===state.selected.id);if(updated)await loadDetail(updated);}}catch(error){if(error.status===401)clearSession();setMessage('No se pudieron cargar las operaciones. Revisa la sesión.','error');}}
+
+function setSoloMessage(text,type=''){ui.soloMessage.textContent=text;ui.soloMessage.className=`solo-first-message ${type}`;}
+async function callGuestCollaboration(action,payload={}){
+ if(!state.accessToken)throw new Error('AUTH_REQUIRED');
+ if(state.expiresAt-Date.now()/1000<60)await refreshSession();
+ const send=()=>fetch(`${SUPABASE_URL}/functions/v1/guest-collaboration`,{
+  method:'POST',
+  headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:`Bearer ${state.accessToken}`,'Content-Type':'application/json'},
+  body:JSON.stringify({action,...payload}),
+  cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'
+ });
+ let response=await send();
+ if(response.status===401&&state.refreshToken){await refreshSession();response=await send();}
+ let data={};try{data=await response.json();}catch{}
+ if(!response.ok){const error=new Error(typeof data.error==='string'?data.error:'GUEST_COLLABORATION_REQUEST_FAILED');error.status=response.status;throw error;}
+ return data;
+}
+async function loadSoloFirstWorkspace(){
+ try{
+  const [memberships,operations]=await Promise.all([
+   api('/rest/v1/organization_members?select=organization_id,member_role,status,organizations!inner(name,status,is_synthetic)&status=eq.active&organizations.is_synthetic=eq.false&organizations.status=eq.active&order=created_at.desc'),
+   api('/rest/v1/operations?select=id,reference,title,status,operation_type,owner_organization_id,created_at,updated_at,is_synthetic&is_synthetic=eq.false&order=updated_at.desc&limit=50')
+  ]);
+  const seen=new Set();
+  state.soloFirstOrganizations=memberships.filter(item=>item.status==='active'&&!seen.has(item.organization_id)&&seen.add(item.organization_id));
+  state.soloFirstOperations=operations.filter(item=>item.is_synthetic===false);
+  renderSoloFirstWorkspace();
+ }catch(error){
+  state.soloFirstOrganizations=[];state.soloFirstOperations=[];
+  renderSoloFirstWorkspace();
+  setSoloMessage('No se pudo cargar el espacio solo-first. Comprueba los permisos de la empresa.', 'error');
+ }
+}
+function renderSoloFirstWorkspace(){
+ if(!ui.soloFirst)return;
+ ui.soloOwnerOrg.replaceChildren();
+ const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='Selecciona tu empresa activa';ui.soloOwnerOrg.append(placeholder);
+ state.soloFirstOrganizations.forEach(item=>{const option=document.createElement('option');option.value=item.organization_id;option.textContent=item.organizations?.name||item.organization_id;ui.soloOwnerOrg.append(option);});
+ ui.soloCreateForm.hidden=state.soloFirstOrganizations.length===0;
+ if(!state.soloFirstOrganizations.length&&ui.soloMessage.textContent==='')setSoloMessage('No hay una empresa real activa disponible para iniciar una operación.');
+ ui.soloOperationList.replaceChildren();
+ if(!state.soloFirstOperations.length)ui.soloOperationList.append(line('Sin operaciones solo-first','Crea un borrador con una empresa activa para empezar.'));
+ state.soloFirstOperations.forEach(operation=>{
+  const row=document.createElement('div'),button=document.createElement('button');button.type='button';button.className='secondary';button.textContent=`${operation.reference} · ${operation.title} · ${operation.status}`;button.addEventListener('click',()=>selectSoloFirstOperation(operation));row.append(button);ui.soloOperationList.append(row);
+ });
+ if(state.selectedSoloOperation){
+  const current=state.soloFirstOperations.find(item=>item.id===state.selectedSoloOperation.id);
+  if(!current){state.selectedSoloOperation=null;ui.soloWorkspace.hidden=true;}
+ }
+}
+async function createSoloFirstDraft(event){
+ event.preventDefault();
+ const form=new FormData(event.currentTarget);
+ const payload={owner_organization_id:String(form.get('owner_organization_id')||''),owner_role:String(form.get('owner_role')||''),title:String(form.get('title')||'').trim(),operation_type:String(form.get('operation_type')||'standard')};
+ if(!payload.owner_organization_id||payload.title.length<3){setSoloMessage('Selecciona una empresa y escribe un título válido.','error');return;}
+ const pending=await getPendingRequestKey('create_solo_first_draft',payload);
+ const button=ui.soloCreateForm.querySelector('button[type=submit]');button.disabled=true;setSoloMessage('Creando borrador solo-first…');
+ try{
+  const result=await callGuestCollaboration('create_solo_first_draft',{...payload,request_key:pending.key});
+  clearPendingRequestKey(pending.storageKey);event.currentTarget.reset();await loadSoloFirstWorkspace();
+  const created=state.soloFirstOperations.find(item=>item.id===result.operation_id);
+  setSoloMessage('Borrador creado. Solo tu empresa participa hasta que invites a las demás.','success');
+  if(created)await selectSoloFirstOperation(created);
+ }catch(error){setSoloMessage(`No se pudo crear el borrador: ${error.message||'error de autorización'}.`,'error');}
+ finally{button.disabled=false;}
+}
+async function selectSoloFirstOperation(operation){
+ state.selectedSoloOperation=operation;ui.soloWorkspace.hidden=false;ui.soloInviteOutput.hidden=true;
+ setSoloMessage(`Consultando colaboración de ${operation.reference}…`);
+ try{
+  const [invitations,events,evidence]=await Promise.all([
+   callGuestCollaboration('list_guest_invitations',{operation_id:operation.id}),
+   callGuestCollaboration('list_guest_events',{operation_id:operation.id}),
+   callGuestCollaboration('list_guest_evidence',{operation_id:operation.id})
+  ]);
+  renderSoloFirstDetails(invitations.invitations||[],events.events||[],evidence.evidence||[]);
+  setSoloMessage(`Expediente ${operation.reference} · colaboración sincronizada.`,'success');
+ }catch(error){renderSoloFirstDetails([],[],[]);setSoloMessage(`No se pudo consultar la colaboración: ${error.message||'error de permisos'}.`,'error');}
+}
+function renderSoloFirstDetails(invitations,events,evidence){
+ ui.soloInvitations.replaceChildren();
+ if(!invitations.length)ui.soloInvitations.append(line('Sin invitaciones','Genera un enlace temporal para un papel pendiente.'));
+ invitations.forEach(invitation=>{
+  const row=document.createElement('div');
+  row.append(line(`${({seller:'Vendedor',carrier:'Transportista',buyer:'Comprador'})[invitation.participant_role]||invitation.participant_role} · ${invitation.status}`,`Caduca: ${new Date(invitation.expires_at).toLocaleString('es-ES')}`));
+  if(['pending','consumed'].includes(invitation.status)){
+   const button=document.createElement('button');button.type='button';button.className='danger';button.textContent='Revocar acceso';button.addEventListener('click',()=>revokeSoloFirstInvitation(invitation.id));row.append(button);
+  }
+  ui.soloInvitations.append(row);
+ });
+ ui.soloEvents.replaceChildren();
+ if(!events.length)ui.soloEvents.append(line('Sin actividad de invitados'));
+ events.forEach(item=>{
+  const detail=item.event_data?.description||item.event_data?.note||'';
+  ui.soloEvents.append(line(`${item.event_type} · ${item.participant_role}`,`${new Date(item.created_at).toLocaleString('es-ES')}${detail?` · ${detail}`:''}`));
+ });
+ ui.soloEvidence.replaceChildren();
+ if(!evidence.length)ui.soloEvidence.append(line('Sin fotos ni documentos'));
+ evidence.forEach(item=>{
+  const row=document.createElement('div');
+  row.append(line(`${item.participant_role} · ${item.mime_type}`,`${item.byte_size} bytes · ${item.scan_status} · ${item.metadata_status}`));
+  if(item.download_url){
+   try{
+    const url=new URL(item.download_url);
+    if(url.origin===new URL(SUPABASE_URL).origin){
+     const link=document.createElement('a');link.href=url.toString();link.target='_blank';link.rel='noopener noreferrer';link.textContent='Descargar evidencia (pendiente de revisión)';row.append(link);
+    }
+   }catch{}
+  }
+  ui.soloEvidence.append(row);
+ });
+}
+async function createSoloFirstInvitation(event){
+ event.preventDefault();if(!state.selectedSoloOperation)return;
+ const role=String(new FormData(event.currentTarget).get('role')||'');
+ const button=ui.soloInviteForm.querySelector('button[type=submit]');button.disabled=true;setSoloMessage('Generando invitación temporal…');
+ try{
+  const result=await callGuestCollaboration('create_invitation',{operation_id:state.selectedSoloOperation.id,role});
+  ui.soloInviteUrl.value=result.invitation_url;ui.soloInvitePin.value=result.pin;ui.soloInviteOutput.hidden=false;
+  setSoloMessage('Invitación creada. Copia el enlace y comparte el PIN por un canal separado. No se ha enviado nada automáticamente.','success');
+  await selectSoloFirstOperation(state.selectedSoloOperation);
+ }catch(error){setSoloMessage(`No se pudo generar la invitación: ${error.message||'error de permisos'}.`,'error');}
+ finally{button.disabled=false;}
+}
+async function revokeSoloFirstInvitation(invitationId){
+ if(!window.confirm('Se revocará la invitación o sesión de invitado. ¿Continuar?'))return;
+ try{await callGuestCollaboration('revoke_invitation',{invitation_id:invitationId});setSoloMessage('Acceso revocado.','success');await selectSoloFirstOperation(state.selectedSoloOperation);}
+ catch(error){setSoloMessage(`No se pudo revocar el acceso: ${error.message||'error'}.`,'error');}
+}
+async function copySoloFirstField(input){
+ const value=input.value;if(!value)return;
+ try{
+  if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(value);
+  else{input.focus();input.select();if(!document.execCommand('copy'))throw new Error('COPY_UNAVAILABLE');}
+  setSoloMessage('Copiado. Recuerda compartir el PIN por separado.','success');
+ }catch{input.focus();input.select();setSoloMessage('Selecciona el contenido y cópialo manualmente.');}
+}
 
 async function loadDetail(operation){
  state.selected=operation;setMessage(`Abriendo ${operation.reference}…`);
