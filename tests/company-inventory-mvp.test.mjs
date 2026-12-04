@@ -133,6 +133,8 @@ const verificationVisibility = fs.readFileSync(
 );
 assert.match(verificationVisibility, /revoke select on public\.organization_verifications\s+from public, anon, authenticated/i);
 assert.match(verificationVisibility, /revoke select on public\.organization_provider_qualifications\s+from public, anon, authenticated/i);
+assert.ok(verificationVisibility.includes('revoke select (tax_id_last4, evidence_ref, verified_by)'));
+assert.ok(verificationVisibility.includes('revoke select (evidence_ref, verified_by)'));
 assert.doesNotMatch(verificationVisibility, /grant select \([\s\S]*?\b(?:tax_id_last4|evidence_ref|verified_by)\b/i);
 assert.match(verificationVisibility, /grant select \([\s\S]*?verification_status[\s\S]*?\) on public\.organization_verifications to authenticated/i);
 assert.match(verificationVisibility, /grant select \([\s\S]*?qualification_status[\s\S]*?\) on public\.organization_provider_qualifications to authenticated/i);

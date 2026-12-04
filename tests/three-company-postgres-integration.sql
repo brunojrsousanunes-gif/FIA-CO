@@ -1323,6 +1323,14 @@ select 'PUBLIC SECURITY DEFINER RPC PRIVILEGES: AUTHENTICATED ONLY' as security_
 
 do $company_verification_column_visibility$
 begin
+  if has_column_privilege('anon','public.organization_verifications','tax_id_last4','SELECT')
+     or has_column_privilege('anon','public.organization_verifications','evidence_ref','SELECT')
+     or has_column_privilege('anon','public.organization_verifications','verified_by','SELECT')
+     or has_column_privilege('anon','public.organization_provider_qualifications','evidence_ref','SELECT')
+     or has_column_privilege('anon','public.organization_provider_qualifications','verified_by','SELECT') then
+    raise exception 'ANONYMOUS_SENSITIVE_VERIFICATION_COLUMNS_EXPOSED';
+  end if;
+
   if has_column_privilege('authenticated','public.organization_verifications','tax_id_last4','SELECT')
      or has_column_privilege('authenticated','public.organization_verifications','evidence_ref','SELECT')
      or has_column_privilege('authenticated','public.organization_verifications','verified_by','SELECT')
