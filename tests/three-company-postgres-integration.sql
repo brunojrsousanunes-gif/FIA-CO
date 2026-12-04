@@ -903,6 +903,7 @@ values
  ('73000000-0000-0000-0000-000000000001','seller','terms',
   '71000000-0000-0000-0000-000000000002','2000-01-01 00:00:00+00');
 
+reset role;
 do $confirmation_actor_and_timestamp_are_server_controlled$
 declare item public.operation_confirmations;
 begin
