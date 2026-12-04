@@ -40,7 +40,8 @@ const expectedNewMigrations = [
   '20261115080000_authorize_carrier_logistics_quote_submission.sql',
   '20261115090000_precheck_inventory_authorization_before_item_locks.sql',
   '20261115100000_restore_financial_recalculation_triggers.sql',
-  '20261202120000_revoke_access_when_organization_suspended.sql'
+  '20261202120000_revoke_access_when_organization_suspended.sql',
+  '20261205120000_enforce_server_side_event_integrity.sql'
 ];
 const operationRpcHardening = fs.readFileSync(
   'supabase/migrations/20261115020000_harden_operation_rpc_idempotency.sql', 'utf8'
@@ -171,6 +172,15 @@ assert.deepEqual(availableMigrationFiles, [...expectedAppliedMigrations, ...expe
   'Tracked migrations must match the remote history plus the additive migrations');
 assert.deepEqual([...expectedAppliedMigrations].sort(), expectedAppliedMigrations,
   'Applied migration versions must remain chronological');
+
+const eventIntegrityHardening = fs.readFileSync(
+  'supabase/migrations/20261205120000_enforce_server_side_event_integrity.sql', 'utf8'
+);
+assert.match(eventIntegrityHardening, /create or replace function private\\.guard_operation_incident_insert[\\s\\S]*?security invoker[\\s\\S]*?set search_path = ''/i);
+assert.match(eventIntegrityHardening, /new\\.status := 'open'[\\s\\S]*?new\\.resolved_by := null[\\s\\S]*?new\\.resolved_at := null[\\s\\S]*?new\\.resolution_note := null/i);
+assert.match(eventIntegrityHardening, /create or replace function private\\.guard_operation_confirmation_insert[\\s\\S]*?security invoker[\\s\\S]*?set search_path = ''/i);
+assert.match(eventIntegrityHardening, /new\\.confirmed_by := caller[\\s\\S]*?new\\.confirmed_at := pg_catalog\\.statement_timestamp\\(\\)/i);
+assert.match(eventIntegrityHardening, /revoke update, delete on public\\.operation_confirmations[\\s\\S]*?from public, anon, authenticated/i);
 
 const organizationSuspensionHardening = fs.readFileSync(
   'supabase/migrations/20261202120000_revoke_access_when_organization_suspended.sql', 'utf8'
