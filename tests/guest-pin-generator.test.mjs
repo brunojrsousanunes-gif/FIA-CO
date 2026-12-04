@@ -38,7 +38,7 @@ for (const pin of [
   generateEightDigitPin(sequence(42)),
   generateEightDigitPin(sequence(4_199_999_999)),
 ]) {
-  assert.match(pin, /^\\d{8}$/);
+  assert.match(pin, /^\d{8}$/);
 }
 
 console.log("guest-pin-generator: PASS");
