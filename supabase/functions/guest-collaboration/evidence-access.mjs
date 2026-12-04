@@ -5,7 +5,8 @@
  * @param {{scan_status?: unknown, metadata_status?: unknown, operation_id?: unknown, invitation_id?: unknown, session_id?: unknown, object_path?: unknown, sanitized_object_path?: unknown} | null | undefined} evidence
  */
 export function isEvidenceReadyForDownload(evidence) {
-  return evidence?.scan_status === "clean" &&
+  return evidence?.upload_status === "complete" &&
+    evidence?.scan_status === "clean" &&
     evidence?.metadata_status === "stripped" &&
     typeof evidence?.operation_id === "string" &&
     typeof evidence?.invitation_id === "string" &&

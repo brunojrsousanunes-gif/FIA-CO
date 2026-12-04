@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
+const hardening = readFileSync(new URL('../supabase/migrations/20261206120000_harden_guest_session_writes.sql', import.meta.url), 'utf8');
 const migration = readFileSync(new URL('../supabase/migrations/20261203120000_solo_first_guest_collaboration.sql', import.meta.url), 'utf8');
 const edge = readFileSync(new URL('../supabase/functions/guest-collaboration/index.ts', import.meta.url), 'utf8');
 const config = readFileSync(new URL('../supabase/config.toml', import.meta.url), 'utf8');
@@ -111,5 +112,22 @@ assert.ok(!edge.includes('operation_confirmations') && !edge.includes('operation
 assert.ok(edge.includes('import { generateEightDigitPin } from "./pin-generator.mjs";'));
 assert.ok(edge.includes("const pin = generateEightDigitPin();"));
 assert.ok(!edge.includes("Number(hex(randomBytes(4)))"), "PIN generation must not parse hexadecimal text as a decimal number");
+
+
+assert.ok(hardening.includes('create or replace function private.lock_active_guest_session'));
+assert.ok(hardening.includes('for update of i'));
+assert.ok(hardening.includes('create or replace function public.record_operation_guest_event'));
+assert.ok(hardening.includes('create or replace function public.reserve_operation_guest_evidence_upload'));
+assert.ok(hardening.includes('create or replace function public.complete_operation_guest_evidence_upload'));
+assert.ok(hardening.includes('create or replace function public.release_operation_guest_evidence_upload'));
+assert.ok(hardening.includes("upload_status text not null default 'complete'"));
+assert.ok(edge.includes('db.rpc("record_operation_guest_event"'));
+assert.ok(edge.includes('db.rpc("reserve_operation_guest_evidence_upload"'));
+assert.ok(edge.includes('db.rpc("complete_operation_guest_evidence_upload"'));
+assert.ok(edge.includes('db.rpc("release_operation_guest_evidence_upload"'));
+assert.ok(!edge.includes('db.from("operation_guest_events").insert'));
+assert.ok(!edge.includes('db.from("operation_guest_evidence").insert'));
+assert.ok(!edge.includes('count: "exact", head: true'));
+assert.ok(edge.includes('.eq("upload_status", "complete")'));
 
 console.log('guest-collaboration-edge-contract: PASS');

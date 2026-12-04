@@ -231,65 +231,34 @@ Deno.serve(async (req: Request) => {
     if (action === "guest_view" || action === "guest_event" || action === "guest_upload") {
       const sessionToken = requiredString(body.session_token, "session_token", 128);
       const sessionHash = await digest("guest-session", sessionToken);
-      const { data: session, error: sessionError } = await db
-        .from("operation_guest_sessions")
-        .select("id, invitation_id, operation_id, participant_role, expires_at, revoked_at")
-        .eq("session_token_hash", sessionHash).maybeSingle();
-      if (sessionError || !session || session.revoked_at || new Date(session.expires_at).getTime() <= Date.now()) {
-        return json(401, { error: "GUEST_SESSION_INVALID_OR_EXPIRED" }, origin, allowedOrigins);
-      }
-      const { data: inviterAuthorityCurrent, error: authorityError } = await db.rpc("is_guest_invitation_authority_current", {
-        target_invitation: session.invitation_id,
-      });
-      if (authorityError || inviterAuthorityCurrent !== true) {
-        const { data: revoked, error: revokeError } = await db.rpc("revoke_operation_guest_invitation", {
-          target_invitation: session.invitation_id,
-        });
-        if (revokeError || revoked !== true) return json(503, { error: "GUEST_ACCESS_REVOCATION_FAILED" }, origin, allowedOrigins);
-        return json(403, { error: "INVITER_AUTHORITY_NOT_CURRENT" }, origin, allowedOrigins);
-      }
-      await db.from("operation_guest_sessions").update({ last_seen_at: new Date().toISOString() }).eq("id", session.id);
-      const { data: operation, error: operationError } = await db.from("operations")
-        .select("reference, title, status, origin_label, destination_label, item_description, owner_organization_id")
-        .eq("id", session.operation_id).maybeSingle();
-      if (operationError || !operation) return json(404, { error: "OPERATION_NOT_FOUND" }, origin, allowedOrigins);
-      if (!["draft", "invited", "accepted"].includes(operation.status)) {
-        const { data: revoked, error: revokeError } = await db.rpc("revoke_operation_guest_invitation", {
-          target_invitation: session.invitation_id,
-        });
-        if (revokeError || revoked !== true) return json(503, { error: "GUEST_ACCESS_REVOCATION_FAILED" }, origin, allowedOrigins);
-        return json(403, { error: "OPERATION_NOT_AVAILABLE" }, origin, allowedOrigins);
-      }
-      const { data: ownerOrganization, error: ownerOrganizationError } = await db.from("organizations")
-        .select("id").eq("id", operation.owner_organization_id).eq("status", "active").maybeSingle();
-      if (ownerOrganizationError || !ownerOrganization) {
-        const { data: revoked, error: revokeError } = await db.rpc("revoke_operation_guest_invitation", {
-          target_invitation: session.invitation_id,
-        });
-        if (revokeError || revoked !== true) return json(503, { error: "GUEST_ACCESS_REVOCATION_FAILED" }, origin, allowedOrigins);
-        return json(403, { error: "OWNER_ORGANIZATION_INACTIVE" }, origin, allowedOrigins);
-      }
+      const mapSessionError = (error: { message?: string } | null) => {
+        const message = String(error?.message || "");
+        if (message.includes("GUEST_SESSION_INVALID_OR_EXPIRED")) return { status: 401, code: "GUEST_SESSION_INVALID_OR_EXPIRED" };
+        if (message.includes("INVITER_AUTHORITY_NOT_CURRENT")) return { status: 403, code: "INVITER_AUTHORITY_NOT_CURRENT" };
+        if (message.includes("OPERATION_NOT_AVAILABLE")) return { status: 403, code: "OPERATION_NOT_AVAILABLE" };
+        return { status: 503, code: "GUEST_SESSION_CHECK_FAILED" };
+      };
 
       if (action === "guest_view") {
+        const { data, error } = await db.rpc("read_operation_guest_view", {
+          target_session_hash: sessionHash,
+        });
+        if (error || !data?.ok) {
+          const failure = mapSessionError(error);
+          return json(failure.status, { error: failure.code }, origin, allowedOrigins);
+        }
+        const role = data.assigned_role as Role;
         return json(200, {
-          operation: {
-            reference: operation.reference,
-            title: operation.title,
-            status: operation.status,
-            origin: operation.origin_label,
-            destination: operation.destination_label,
-            item_description: operation.item_description,
-          },
-          assigned_role: session.participant_role,
-          allowed_actions: allowedActions(session.participant_role as Role),
+          operation: data.operation,
+          assigned_role: role,
+          allowed_actions: allowedActions(role),
           financial_data: null,
           other_company_data: null,
         }, origin, allowedOrigins);
       }
 
       if (action === "guest_upload") {
-        const role = session.participant_role as Role;
-        if (!validRole(role) || !uploadFile) return json(400, { error: "EVIDENCE_FILE_REQUIRED" }, origin, allowedOrigins);
+        if (!uploadFile) return json(400, { error: "EVIDENCE_FILE_REQUIRED" }, origin, allowedOrigins);
         if (uploadFile.size < 1 || uploadFile.size > MAX_UPLOAD_BYTES) {
           return json(413, { error: "EVIDENCE_SIZE_NOT_ALLOWED" }, origin, allowedOrigins);
         }
@@ -297,43 +266,73 @@ Deno.serve(async (req: Request) => {
         if (!["image/jpeg", "image/png", "application/pdf"].includes(mimeType)) {
           return json(415, { error: "EVIDENCE_MIME_NOT_ALLOWED" }, origin, allowedOrigins);
         }
-        const { count, error: countError } = await db.from("operation_guest_evidence")
-          .select("id", { count: "exact", head: true }).eq("session_id", session.id);
-        if (countError) throw new Error("EVIDENCE_LIMIT_CHECK_FAILED");
-        if ((count || 0) >= MAX_UPLOADS_PER_SESSION) {
-          return json(429, { error: "GUEST_EVIDENCE_LIMIT_REACHED" }, origin, allowedOrigins);
-        }
         const bytes = new Uint8Array(await uploadFile.arrayBuffer());
         if (bytes.byteLength !== uploadFile.size || detectEvidenceMime(bytes) !== mimeType) {
           return json(415, { error: "EVIDENCE_CONTENT_MISMATCH" }, origin, allowedOrigins);
         }
         const sha256 = hex(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)));
-        const extension = mimeType === "image/jpeg" ? "jpg" : mimeType === "image/png" ? "png" : "pdf";
         const evidenceId = crypto.randomUUID();
-        const objectPath = `${session.operation_id}/${session.invitation_id}/${session.id}/${evidenceId}.${extension}`;
+        const { data: reservation, error: reserveError } = await db.rpc("reserve_operation_guest_evidence_upload", {
+          target_session_hash: sessionHash,
+          target_evidence_id: evidenceId,
+          target_mime_type: mimeType,
+          target_byte_size: bytes.byteLength,
+          target_sha256_hex: sha256,
+        });
+        if (reserveError) {
+          const message = String(reserveError.message || "");
+          if (message.includes("GUEST_EVIDENCE_LIMIT_REACHED")) {
+            return json(429, { error: "GUEST_EVIDENCE_LIMIT_REACHED" }, origin, allowedOrigins);
+          }
+          if (reserveError.code === "23505") {
+            return json(409, { error: "DUPLICATE_EVIDENCE" }, origin, allowedOrigins);
+          }
+          const failure = mapSessionError(reserveError);
+          return json(failure.status, { error: failure.code }, origin, allowedOrigins);
+        }
+        const objectPath = reservation?.object_path;
+        if (!reservation?.ok || typeof objectPath !== "string" || !objectPath) {
+          return json(503, { error: "EVIDENCE_RESERVATION_FAILED" }, origin, allowedOrigins);
+        }
+        const releaseReservation = async () => {
+          await db.rpc("release_operation_guest_evidence_upload", {
+            target_session_hash: sessionHash,
+            target_evidence_id: evidenceId,
+          });
+        };
         const { error: uploadError } = await db.storage.from(GUEST_EVIDENCE_BUCKET).upload(
           objectPath,
           new Blob([bytes], { type: mimeType }),
           { contentType: mimeType, cacheControl: "0", upsert: false },
         );
-        if (uploadError) throw new Error("EVIDENCE_STORAGE_UPLOAD_FAILED");
-        const { error: metadataError } = await db.from("operation_guest_evidence").insert({
-          id: evidenceId,
-          operation_id: session.operation_id,
-          invitation_id: session.invitation_id,
-          session_id: session.id,
-          participant_role: role,
-          object_path: objectPath,
-          mime_type: mimeType,
-          byte_size: bytes.byteLength,
-          sha256_hex: sha256,
-          scan_status: "pending_scan",
-          metadata_status: "not_processed",
-        });
-        if (metadataError) {
+        if (uploadError) {
           await db.storage.from(GUEST_EVIDENCE_BUCKET).remove([objectPath]);
-          if (metadataError.code === "23505") return json(409, { error: "DUPLICATE_EVIDENCE" }, origin, allowedOrigins);
-          throw new Error("EVIDENCE_METADATA_WRITE_FAILED");
+          await releaseReservation();
+          return json(503, { error: "EVIDENCE_STORAGE_UPLOAD_FAILED" }, origin, allowedOrigins);
+        }
+        let { data: completed, error: completeError } = await db.rpc("complete_operation_guest_evidence_upload", {
+          target_session_hash: sessionHash,
+          target_evidence_id: evidenceId,
+        });
+        if (completeError) {
+          const message = String(completeError.message || "");
+          if (message.includes("GUEST_SESSION_INVALID_OR_EXPIRED")
+              || message.includes("INVITER_AUTHORITY_NOT_CURRENT")
+              || message.includes("OPERATION_NOT_AVAILABLE")) {
+            await db.storage.from(GUEST_EVIDENCE_BUCKET).remove([objectPath]);
+            await releaseReservation();
+            const failure = mapSessionError(completeError);
+            return json(failure.status, { error: failure.code }, origin, allowedOrigins);
+          }
+          const retry = await db.rpc("complete_operation_guest_evidence_upload", {
+            target_session_hash: sessionHash,
+            target_evidence_id: evidenceId,
+          });
+          completed = retry.data;
+          completeError = retry.error;
+        }
+        if (completeError || completed !== true) {
+          return json(503, { error: "EVIDENCE_COMPLETION_UNCONFIRMED" }, origin, allowedOrigins);
         }
         return json(201, {
           evidence_id: evidenceId,
@@ -344,10 +343,6 @@ Deno.serve(async (req: Request) => {
       }
 
       const eventType = requiredString(body.event_type, "event_type", 40);
-      const role = session.participant_role as Role;
-      if (!validRole(role) || !ACTIONS[role].includes(eventType)) {
-        return json(403, { error: "GUEST_ACTION_NOT_ALLOWED" }, origin, allowedOrigins);
-      }
       const eventData: Json = {};
       if (eventType === "issue.reported") {
         eventData.description = requiredString(body.description, "description", 1000);
@@ -355,28 +350,31 @@ Deno.serve(async (req: Request) => {
         eventData.note = typeof body.note === "string" ? body.note.trim().slice(0, 500) : "";
       }
       const requestKey = body.request_key ? uuid(body.request_key, "request_key") : crypto.randomUUID();
-      const { error } = await db.from("operation_guest_events").insert({
-        operation_id: session.operation_id,
-        invitation_id: session.invitation_id,
-        session_id: session.id,
-        participant_role: role,
-        event_type: eventType,
-        event_data: eventData,
-        request_key: requestKey,
+      const { data, error } = await db.rpc("record_operation_guest_event", {
+        target_session_hash: sessionHash,
+        target_request_key: requestKey,
+        target_event_type: eventType,
+        target_event_data: eventData,
       });
-      if (error?.code === "23505") {
-        const { data: existingEvent, error: lookupError } = await db.from("operation_guest_events")
-          .select("id,event_type,event_data").eq("session_id", session.id).eq("request_key", requestKey).maybeSingle();
-        if (!lookupError && existingEvent) {
-          if (existingEvent.event_type !== eventType
-              || JSON.stringify(existingEvent.event_data) !== JSON.stringify(eventData)) {
-            return json(409, { error: "GUEST_EVENT_IDEMPOTENCY_KEY_REUSED" }, origin, allowedOrigins);
-          }
-          return json(200, { recorded: true, replayed: true, request_key: requestKey }, origin, allowedOrigins);
+      if (error) {
+        const message = String(error.message || "");
+        if (message.includes("GUEST_EVENT_IDEMPOTENCY_KEY_REUSED")) {
+          return json(409, { error: "GUEST_EVENT_IDEMPOTENCY_KEY_REUSED" }, origin, allowedOrigins);
         }
+        if (message.includes("GUEST_ACTION_NOT_ALLOWED")) {
+          return json(403, { error: "GUEST_ACTION_NOT_ALLOWED" }, origin, allowedOrigins);
+        }
+        if (message.includes("GUEST_EVENT_INVALID")) {
+          return json(400, { error: "GUEST_EVENT_INVALID" }, origin, allowedOrigins);
+        }
+        const failure = mapSessionError(error);
+        return json(failure.status, { error: failure.code }, origin, allowedOrigins);
       }
-      if (error) throw new Error("GUEST_EVENT_WRITE_FAILED");
-      return json(201, { recorded: true, request_key: requestKey }, origin, allowedOrigins);
+      return json(data?.replayed ? 200 : 201, {
+        recorded: true,
+        replayed: data?.replayed === true,
+        request_key: requestKey,
+      }, origin, allowedOrigins);
     }
 
     if (action === "create_solo_first_draft") {
@@ -461,8 +459,9 @@ Deno.serve(async (req: Request) => {
       const requestedLimit = Number(body.limit) || 50;
       const limit = Math.max(1, Math.min(requestedLimit, 100));
       const { data: evidence, error } = await db.from("operation_guest_evidence")
-        .select("id,operation_id,invitation_id,session_id,participant_role,mime_type,byte_size,sha256_hex,scan_status,metadata_status,created_at,object_path,sanitized_object_path")
+        .select("id,operation_id,invitation_id,session_id,participant_role,mime_type,byte_size,sha256_hex,scan_status,metadata_status,upload_status,created_at,object_path,sanitized_object_path")
         .eq("operation_id", operationId)
+        .eq("upload_status", "complete")
         .order("created_at", { ascending: false })
         .limit(limit);
       if (error) throw new Error("GUEST_EVIDENCE_READ_FAILED");
