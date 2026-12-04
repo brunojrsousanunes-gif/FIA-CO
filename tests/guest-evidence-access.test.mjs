@@ -8,9 +8,10 @@ const cases = [
   [{ scan_status: "rejected", metadata_status: "stripped" }, false],
   [{ scan_status: "pending_scan", metadata_status: "stripped" }, false],
   [{ scan_status: "clean", metadata_status: "stripped" }, false],
-  [{ scan_status: "clean", metadata_status: "stripped", object_path: "quarantine/a.pdf" }, false],
-  [{ scan_status: "clean", metadata_status: "stripped", object_path: "quarantine/a.pdf", sanitized_object_path: "quarantine/a.pdf" }, false],
-  [{ scan_status: "clean", metadata_status: "stripped", object_path: "quarantine/a.pdf", sanitized_object_path: "approved/a.pdf" }, true],
+  [{ scan_status: "clean", metadata_status: "stripped", operation_id: "op", invitation_id: "invite", session_id: "session", object_path: "op/invite/session/a.pdf" }, false],
+  [{ scan_status: "clean", metadata_status: "stripped", operation_id: "op", invitation_id: "invite", session_id: "session", object_path: "op/invite/session/a.pdf", sanitized_object_path: "op/invite/session/a.pdf" }, false],
+  [{ scan_status: "clean", metadata_status: "stripped", operation_id: "op", invitation_id: "invite", session_id: "session", object_path: "op/invite/session/a.pdf", sanitized_object_path: "other/invite/session/sanitized/a.pdf" }, false],
+  [{ scan_status: "clean", metadata_status: "stripped", operation_id: "op", invitation_id: "invite", session_id: "session", object_path: "op/invite/session/a.pdf", sanitized_object_path: "op/invite/session/sanitized/a.pdf" }, true],
   [null, false],
   [undefined, false],
 ];

@@ -461,7 +461,7 @@ Deno.serve(async (req: Request) => {
       const requestedLimit = Number(body.limit) || 50;
       const limit = Math.max(1, Math.min(requestedLimit, 100));
       const { data: evidence, error } = await db.from("operation_guest_evidence")
-        .select("id,participant_role,mime_type,byte_size,sha256_hex,scan_status,metadata_status,created_at,object_path,sanitized_object_path")
+        .select("id,operation_id,invitation_id,session_id,participant_role,mime_type,byte_size,sha256_hex,scan_status,metadata_status,created_at,object_path,sanitized_object_path")
         .eq("operation_id", operationId)
         .order("created_at", { ascending: false })
         .limit(limit);

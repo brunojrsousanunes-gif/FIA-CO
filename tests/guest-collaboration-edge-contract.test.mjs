@@ -28,6 +28,7 @@ assert.ok(edge.includes('if (isEvidenceReadyForDownload(item))'));
 assert.ok(edge.includes('createSignedUrl(item.sanitized_object_path, 60, { download: true })'));
 assert.ok(migration.includes('sanitized_object_path text unique'));
 assert.ok(migration.includes('operation_guest_evidence_release_requires_sanitized_copy'));
+assert.ok(migration.includes('operation_guest_evidence_sanitized_path_scope'));
 assert.ok(ownerUi.includes("item.scan_status==='clean'&&item.metadata_status==='stripped'&&item.download_url"));
 assert.ok(edge.includes('action === "guest_upload"'));
 assert.ok(edge.includes('action === "list_guest_evidence"'));

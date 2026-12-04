@@ -95,6 +95,12 @@ create table if not exists public.operation_guest_evidence (
   created_at timestamptz not null default now(),
   constraint operation_guest_evidence_sanitized_path_distinct
     check (sanitized_object_path is null or sanitized_object_path <> object_path),
+  constraint operation_guest_evidence_sanitized_path_scope
+    check (
+      sanitized_object_path is null
+      or sanitized_object_path like
+        operation_id::text || '/' || invitation_id::text || '/' || session_id::text || '/sanitized/%'
+    ),
   constraint operation_guest_evidence_release_requires_sanitized_copy
     check (
       not (scan_status='clean' and metadata_status='stripped')
