@@ -184,11 +184,11 @@ function renderSoloFirstDetails(invitations,events,evidence){
  evidence.forEach(item=>{
   const row=document.createElement('div');
   row.append(line(`${item.participant_role} · ${item.mime_type}`,`${item.byte_size} bytes · ${item.scan_status} · ${item.metadata_status}`));
-  if(item.download_url){
+  if(item.scan_status==='clean'&&item.metadata_status==='stripped'&&item.download_url){
    try{
     const url=new URL(item.download_url);
     if(url.origin===new URL(SUPABASE_URL).origin){
-     const link=document.createElement('a');link.href=url.toString();link.target='_blank';link.rel='noopener noreferrer';link.textContent='Descargar evidencia (pendiente de revisión)';row.append(link);
+     const link=document.createElement('a');link.href=url.toString();link.target='_blank';link.rel='noopener noreferrer';link.textContent='Descargar evidencia verificada';row.append(link);
     }
    }catch{}
   }

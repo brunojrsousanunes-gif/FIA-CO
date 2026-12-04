@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 const migration = readFileSync(new URL('../supabase/migrations/20261203120000_solo_first_guest_collaboration.sql', import.meta.url), 'utf8');
 const edge = readFileSync(new URL('../supabase/functions/guest-collaboration/index.ts', import.meta.url), 'utf8');
 const config = readFileSync(new URL('../supabase/config.toml', import.meta.url), 'utf8');
+const ownerUi = readFileSync(new URL('../frontend/js/operation-center-private.js', import.meta.url), 'utf8');
 
 for (const table of ['operation_guest_invitations', 'operation_guest_sessions', 'operation_guest_events', 'operation_guest_evidence']) {
   assert.ok(migration.includes(`create table if not exists public.${table}`));
@@ -22,7 +23,10 @@ assert.ok(edge.includes('MAX_UPLOADS_PER_SESSION = 5'));
 assert.ok(edge.includes('detectEvidenceMime(bytes)'));
 assert.ok(edge.includes('pending_scan'));
 assert.ok(edge.includes('metadata_status: "not_processed"'));
+assert.ok(edge.includes('isEvidenceReadyForDownload(item)'));
+assert.ok(edge.includes('if (isEvidenceReadyForDownload(item))'));
 assert.ok(edge.includes('createSignedUrl(item.object_path, 60, { download: true })'));
+assert.ok(ownerUi.includes("item.scan_status==='clean'&&item.metadata_status==='stripped'&&item.download_url"));
 assert.ok(edge.includes('action === "guest_upload"'));
 assert.ok(edge.includes('action === "list_guest_evidence"'));
 assert.ok(edge.includes('uploadFile.size > MAX_UPLOAD_BYTES'));

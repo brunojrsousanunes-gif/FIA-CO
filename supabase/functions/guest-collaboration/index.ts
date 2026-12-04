@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 import { generateEightDigitPin } from "./pin-generator.mjs";
+import { isEvidenceReadyForDownload } from "./evidence-access.mjs";
 
 type Json = Record<string, unknown>;
 const encoder = new TextEncoder();
@@ -466,8 +467,13 @@ Deno.serve(async (req: Request) => {
         .limit(limit);
       if (error) throw new Error("GUEST_EVIDENCE_READ_FAILED");
       const items = await Promise.all((evidence || []).map(async (item) => {
-        const { data: signed, error: signedError } = await db.storage
-          .from(GUEST_EVIDENCE_BUCKET).createSignedUrl(item.object_path, 60, { download: true });
+        // Fail closed: never issue a download URL before both checks pass.
+        let downloadUrl: string | null = null;
+        if (isEvidenceReadyForDownload(item)) {
+          const { data: signed, error: signedError } = await db.storage
+            .from(GUEST_EVIDENCE_BUCKET).createSignedUrl(item.object_path, 60, { download: true });
+          if (!signedError) downloadUrl = signed?.signedUrl || null;
+        }
         return {
           id: item.id,
           role: item.participant_role,
@@ -477,7 +483,7 @@ Deno.serve(async (req: Request) => {
           scan_status: item.scan_status,
           metadata_status: item.metadata_status,
           created_at: item.created_at,
-          download_url: signedError ? null : signed?.signedUrl || null,
+          download_url: downloadUrl,
         };
       }));
       return json(200, { evidence: items }, origin, allowedOrigins);
