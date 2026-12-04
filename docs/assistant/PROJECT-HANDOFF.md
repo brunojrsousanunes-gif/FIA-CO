@@ -1,5 +1,17 @@
 # FIA&CO
 
+## Actualización de seguridad — 2026-12-04
+
+- HEAD de #196: `a393fdccf34c4b2450f7486ba5642731e9a3a906`; PR abierta como borrador, base `feat/operation-center-supabase-three-party-pilot`; no fusionada.
+- Corrección incorporada: `list_guest_evidence` solo emite enlace de descarga cuando `scan_status=clean` y `metadata_status=stripped`. La interfaz también aplica esa condición. Mientras no exista el análisis y saneado reales, los archivos no reciben enlaces de descarga.
+- Helper y pruebas añadidos: `supabase/functions/guest-collaboration/evidence-access.mjs` y `tests/guest-evidence-access.test.mjs`; incluidos en `scripts/run-mvp-tests.sh`.
+- CI del HEAD: [run 47338653237](https://github.com/brunojrsousanunes-gif/FIA-CO/actions/runs/47338653237), completado con éxito en PostgreSQL 16 y 17.6.
+- Auditoría remota de solo lectura: Supabase `etttredbkbcgqwciipls` está `ACTIVE_HEALTHY`, pero aún no contiene las tablas de invitados, el bucket `operation-guest-evidence` ni la Edge Function. La migración de colaboración no está aplicada ni desplegada.
+- Pendientes de seguridad: análisis antivirus aislado, saneado de imágenes/PDF, cuota global y reserva atómica de cargas, límites de abuso/rate limiting, limpieza/retención, pruebas de integración Deno/Supabase y verificación de permisos extremo a extremo.
+- No se ha modificado Supabase remoto, no se ha desplegado, no se ha fusionado #196 ni se han activado servicios de pago.
+
+---
+
 ## Actualización de continuidad — 2026-12-03
 
 > Esta actualización prevalece sobre el corte histórico de noviembre que se conserva más abajo. No borra el historial anterior.
