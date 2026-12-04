@@ -461,7 +461,7 @@ Deno.serve(async (req: Request) => {
       const requestedLimit = Number(body.limit) || 50;
       const limit = Math.max(1, Math.min(requestedLimit, 100));
       const { data: evidence, error } = await db.from("operation_guest_evidence")
-        .select("id,participant_role,mime_type,byte_size,sha256_hex,scan_status,metadata_status,created_at,object_path")
+        .select("id,participant_role,mime_type,byte_size,sha256_hex,scan_status,metadata_status,created_at,object_path,sanitized_object_path")
         .eq("operation_id", operationId)
         .order("created_at", { ascending: false })
         .limit(limit);
@@ -471,7 +471,7 @@ Deno.serve(async (req: Request) => {
         let downloadUrl: string | null = null;
         if (isEvidenceReadyForDownload(item)) {
           const { data: signed, error: signedError } = await db.storage
-            .from(GUEST_EVIDENCE_BUCKET).createSignedUrl(item.object_path, 60, { download: true });
+            .from(GUEST_EVIDENCE_BUCKET).createSignedUrl(item.sanitized_object_path, 60, { download: true });
           if (!signedError) downloadUrl = signed?.signedUrl || null;
         }
         return {

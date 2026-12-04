@@ -84,6 +84,7 @@ create table if not exists public.operation_guest_evidence (
   session_id uuid not null references public.operation_guest_sessions(id) on delete restrict,
   participant_role text not null check (participant_role in ('seller','carrier','buyer')),
   object_path text not null unique,
+  sanitized_object_path text unique,
   mime_type text not null check (mime_type in ('image/jpeg','image/png','application/pdf')),
   byte_size bigint not null check (byte_size between 1 and 10485760),
   sha256_hex text not null check (sha256_hex ~ '^[0-9a-f]{64}$'),
@@ -92,6 +93,13 @@ create table if not exists public.operation_guest_evidence (
   metadata_status text not null default 'not_processed'
     check (metadata_status in ('not_processed','processed','stripped')),
   created_at timestamptz not null default now(),
+  constraint operation_guest_evidence_sanitized_path_distinct
+    check (sanitized_object_path is null or sanitized_object_path <> object_path),
+  constraint operation_guest_evidence_release_requires_sanitized_copy
+    check (
+      not (scan_status='clean' and metadata_status='stripped')
+      or sanitized_object_path is not null
+    ),
   constraint operation_guest_evidence_operation_hash_unique unique (operation_id, sha256_hex)
 );
 create index if not exists operation_guest_evidence_operation_idx
