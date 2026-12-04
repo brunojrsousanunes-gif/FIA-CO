@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.120.0";
+import { generateEightDigitPin } from "./pin-generator.mjs";
 
 type Json = Record<string, unknown>;
 const encoder = new TextEncoder();
@@ -417,7 +418,7 @@ Deno.serve(async (req: Request) => {
       if (activeSessionError) throw new Error("GUEST_SESSION_CHECK_FAILED");
       if (activeGuestSession) return json(409, { error: "ROLE_ALREADY_HAS_ACTIVE_GUEST" }, origin, allowedOrigins);
       const inviteToken = base64url(randomBytes(32));
-      const pin = String(Number(hex(randomBytes(4))) % 100000000).padStart(8, "0");
+      const pin = generateEightDigitPin();
       const invitationId = crypto.randomUUID();
       const tokenHash = await digest("invite-token", inviteToken);
       const pinHash = await digest("invite-pin", pin);

@@ -101,4 +101,8 @@ assert.ok(edge.includes('other_company_data: null'));
 assert.ok(!edge.includes('operation_confirmations') && !edge.includes('operation_evidence'),
   'Guest flow must not bypass account-bound confirmation/evidence tables');
 
+assert.ok(edge.includes('import { generateEightDigitPin } from "./pin-generator.mjs";'));
+assert.ok(edge.includes("const pin = generateEightDigitPin();"));
+assert.ok(!edge.includes("Number(hex(randomBytes(4)))"), "PIN generation must not parse hexadecimal text as a decimal number");
+
 console.log('guest-collaboration-edge-contract: PASS');
