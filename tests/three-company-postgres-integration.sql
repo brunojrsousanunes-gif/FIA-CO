@@ -139,6 +139,9 @@ values
   'Resolución falsa enviada por el cliente',
   '2000-01-01 00:00:00+00','2000-01-01 00:00:00+00');
 
+-- Inspect private columns with the CI database owner; the write itself above
+-- was executed under the authenticated role and passed its RLS policy.
+reset role;
 do $incident_insert_is_server_initialized$
 declare item public.operation_incidents;
 begin
@@ -155,12 +158,14 @@ begin
 end
 $incident_insert_is_server_initialized$;
 
+set role authenticated;
 update public.operation_incidents
 set status='resolved',resolved_by=auth.uid(),
     resolved_at='2000-01-01 00:00:00+00',
     resolution_note='Resolución verificada por responsable'
 where operation_id='73000000-0000-0000-0000-000000000004';
 
+reset role;
 do $incident_resolution_timestamp_is_server_controlled$
 declare item public.operation_incidents;
 begin
@@ -172,7 +177,7 @@ begin
   end if;
 end
 $incident_resolution_timestamp_is_server_controlled$;
-reset role;
+
 
 
 -- A legacy collision across two operations must not silently replay one draft.
