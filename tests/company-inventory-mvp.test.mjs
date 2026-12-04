@@ -41,7 +41,8 @@ const expectedNewMigrations = [
   '20261115090000_precheck_inventory_authorization_before_item_locks.sql',
   '20261115100000_restore_financial_recalculation_triggers.sql',
   '20261202120000_revoke_access_when_organization_suspended.sql',
-  '20261203120000_solo_first_guest_collaboration.sql'
+  '20261203120000_solo_first_guest_collaboration.sql',
+  '20261205120000_enforce_server_side_event_integrity.sql'
 ];
 const operationRpcHardening = fs.readFileSync(
   'supabase/migrations/20261115020000_harden_operation_rpc_idempotency.sql', 'utf8'
@@ -133,7 +134,9 @@ const verificationVisibility = fs.readFileSync(
 );
 assert.match(verificationVisibility, /revoke select on public\.organization_verifications\s+from public, anon, authenticated/i);
 assert.match(verificationVisibility, /revoke select on public\.organization_provider_qualifications\s+from public, anon, authenticated/i);
-assert.doesNotMatch(verificationVisibility, /grant select \([\s\S]*?\b(?:tax_id_last4|evidence_ref|verified_by)\b/i);
+assert.ok(verificationVisibility.includes('revoke select (tax_id_last4, evidence_ref, verified_by)'));
+assert.ok(verificationVisibility.includes('revoke select (evidence_ref, verified_by)'));
+assert.doesNotMatch(verificationVisibility, /grant select\s*\([^)]*\b(?:tax_id_last4|evidence_ref|verified_by)\b[^)]*\)/i);
 assert.match(verificationVisibility, /grant select \([\s\S]*?verification_status[\s\S]*?\) on public\.organization_verifications to authenticated/i);
 assert.match(verificationVisibility, /grant select \([\s\S]*?qualification_status[\s\S]*?\) on public\.organization_provider_qualifications to authenticated/i);
 assert.doesNotMatch(verificationVisibility, /revoke[^;]*service_role/i, 'trusted service-role grants must remain untouched');
@@ -172,6 +175,20 @@ assert.deepEqual(availableMigrationFiles, [...expectedAppliedMigrations, ...expe
   'Tracked migrations must match the remote history plus the additive migrations');
 assert.deepEqual([...expectedAppliedMigrations].sort(), expectedAppliedMigrations,
   'Applied migration versions must remain chronological');
+
+const eventIntegrityHardening = fs.readFileSync(
+  'supabase/migrations/20261205120000_enforce_server_side_event_integrity.sql', 'utf8'
+);
+assert.ok(eventIntegrityHardening.includes('create or replace function private.guard_operation_incident_insert()'));
+assert.ok(eventIntegrityHardening.includes('security invoker'));
+assert.ok(eventIntegrityHardening.includes("new.status := 'open';"));
+assert.ok(eventIntegrityHardening.includes('new.resolved_by := null;'));
+assert.ok(eventIntegrityHardening.includes('new.resolved_at := null;'));
+assert.ok(eventIntegrityHardening.includes('new.resolution_note := null;'));
+assert.ok(eventIntegrityHardening.includes('create or replace function private.guard_operation_confirmation_insert()'));
+assert.ok(eventIntegrityHardening.includes('new.confirmed_by := caller;'));
+assert.ok(eventIntegrityHardening.includes('new.confirmed_at := pg_catalog.statement_timestamp();'));
+assert.ok(eventIntegrityHardening.includes('revoke update, delete on public.operation_confirmations'));
 
 const organizationSuspensionHardening = fs.readFileSync(
   'supabase/migrations/20261202120000_revoke_access_when_organization_suspended.sql', 'utf8'

@@ -110,6 +110,76 @@ values
  ('73000000-0000-0000-0000-000000000001','72000000-0000-0000-0000-000000000002','buyer','invited','71000000-0000-0000-0000-000000000001'),
  ('73000000-0000-0000-0000-000000000001','72000000-0000-0000-0000-000000000003','carrier','invited','71000000-0000-0000-0000-000000000001');
 
+-- Incident creation must ignore client-supplied resolution state and timestamps.
+insert into public.operations
+ (id,reference,title,status,created_by,owner_organization_id)
+values
+ ('73000000-0000-0000-0000-000000000004','FIA-PILOT-INCIDENT-GUARD-001',
+  'Integridad de incidencia — ensayo','draft',
+  '71000000-0000-0000-0000-000000000001',
+  '72000000-0000-0000-0000-000000000001');
+insert into public.operation_participants
+ (operation_id,organization_id,participant_role,status,invited_by,accepted_by,accepted_at)
+values
+ ('73000000-0000-0000-0000-000000000004',
+  '72000000-0000-0000-0000-000000000001','seller','accepted',
+  '71000000-0000-0000-0000-000000000001',
+  '71000000-0000-0000-0000-000000000001',statement_timestamp());
+
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000001';
+set role authenticated;
+insert into public.operation_incidents
+ (operation_id,incident_type,description,status,blocks_progress,opened_by,
+  resolved_by,resolution_note,created_at,resolved_at)
+values
+ ('73000000-0000-0000-0000-000000000004','logistics',
+  'Incidencia creada con datos de resolución manipulados','resolved',true,
+  '71000000-0000-0000-0000-000000000001',
+  '71000000-0000-0000-0000-000000000002',
+  'Resolución falsa enviada por el cliente',
+  '2000-01-01 00:00:00+00','2000-01-01 00:00:00+00');
+
+-- Inspect private columns with the CI database owner; the write itself above
+-- was executed under the authenticated role and passed its RLS policy.
+reset role;
+do $incident_insert_is_server_initialized$
+declare item public.operation_incidents;
+begin
+  select * into item from public.operation_incidents
+  where operation_id='73000000-0000-0000-0000-000000000004';
+  if not found or item.status<>'open' or item.resolved_by is not null
+     or item.resolved_at is not null or item.resolution_note is not null then
+    raise exception 'INCIDENT_INSERT_ACCEPTED_CLIENT_RESOLUTION_STATE';
+  end if;
+  if item.opened_by is distinct from auth.uid()
+     or item.created_at < statement_timestamp()-interval '1 minute' then
+    raise exception 'INCIDENT_CREATOR_OR_TIMESTAMP_NOT_SERVER_CONTROLLED';
+  end if;
+end
+$incident_insert_is_server_initialized$;
+
+set role authenticated;
+update public.operation_incidents
+set status='resolved',resolved_by=auth.uid(),
+    resolved_at='2000-01-01 00:00:00+00',
+    resolution_note='Resolución verificada por responsable'
+where operation_id='73000000-0000-0000-0000-000000000004';
+
+reset role;
+do $incident_resolution_timestamp_is_server_controlled$
+declare item public.operation_incidents;
+begin
+  select * into item from public.operation_incidents
+  where operation_id='73000000-0000-0000-0000-000000000004';
+  if item.status<>'resolved' or item.resolved_by is distinct from auth.uid()
+     or item.resolved_at < statement_timestamp()-interval '1 minute' then
+    raise exception 'INCIDENT_RESOLUTION_TIMESTAMP_NOT_SERVER_CONTROLLED';
+  end if;
+end
+$incident_resolution_timestamp_is_server_controlled$;
+
+
+
 -- A legacy collision across two operations must not silently replay one draft.
 select private.append_operation_audit(
  '73000000-0000-0000-0000-000000000001',
@@ -823,6 +893,31 @@ select public.transition_operation(
       (select version from public.operations where id='73000000-0000-0000-0000-000000000001'),
  '74000000-0000-0000-0000-000000000010');
 
+
+-- Confirmation actor and timestamp are assigned by the database, not the client.
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000001';
+set role authenticated;
+insert into public.operation_confirmations
+ (operation_id,participant_role,confirmation_type,confirmed_by,confirmed_at)
+values
+ ('73000000-0000-0000-0000-000000000001','seller','terms',
+  '71000000-0000-0000-0000-000000000002','2000-01-01 00:00:00+00');
+
+reset role;
+do $confirmation_actor_and_timestamp_are_server_controlled$
+declare item public.operation_confirmations;
+begin
+  select * into item from public.operation_confirmations
+  where operation_id='73000000-0000-0000-0000-000000000001'
+    and participant_role='seller' and confirmation_type='terms';
+  if not found or item.confirmed_by is distinct from auth.uid()
+     or item.confirmed_at < statement_timestamp()-interval '1 minute' then
+    raise exception 'CONFIRMATION_ACTOR_OR_TIMESTAMP_NOT_SERVER_CONTROLLED';
+  end if;
+end
+$confirmation_actor_and_timestamp_are_server_controlled$;
+reset role;
+
 -- Buyer cannot close the operation until its own receipt confirmation exists.
 reset role;
 set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000002';
@@ -1234,6 +1329,14 @@ select 'PUBLIC SECURITY DEFINER RPC PRIVILEGES: AUTHENTICATED ONLY' as security_
 
 do $company_verification_column_visibility$
 begin
+  if has_column_privilege('anon','public.organization_verifications','tax_id_last4','SELECT')
+     or has_column_privilege('anon','public.organization_verifications','evidence_ref','SELECT')
+     or has_column_privilege('anon','public.organization_verifications','verified_by','SELECT')
+     or has_column_privilege('anon','public.organization_provider_qualifications','evidence_ref','SELECT')
+     or has_column_privilege('anon','public.organization_provider_qualifications','verified_by','SELECT') then
+    raise exception 'ANONYMOUS_SENSITIVE_VERIFICATION_COLUMNS_EXPOSED';
+  end if;
+
   if has_column_privilege('authenticated','public.organization_verifications','tax_id_last4','SELECT')
      or has_column_privilege('authenticated','public.organization_verifications','evidence_ref','SELECT')
      or has_column_privilege('authenticated','public.organization_verifications','verified_by','SELECT')

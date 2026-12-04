@@ -27,3 +27,12 @@ grant select (
   created_at,
   updated_at
 ) on public.organization_provider_qualifications to authenticated;
+
+-- Earlier migrations granted SELECT on individual sensitive columns.
+-- Table-level REVOKE does not remove those column-level grants.
+revoke select (tax_id_last4, evidence_ref, verified_by)
+  on public.organization_verifications
+  from public, anon, authenticated;
+revoke select (evidence_ref, verified_by)
+  on public.organization_provider_qualifications
+  from public, anon, authenticated;
