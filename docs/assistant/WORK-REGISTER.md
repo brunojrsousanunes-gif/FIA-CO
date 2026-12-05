@@ -29,6 +29,45 @@ No marcar como VERIFICADO por haber editado un archivo o creado un commit.
 | W-008 | Media | Verificar la arquitectura de recuperación y distinguir módulos demo de capacidades integradas | PENDIENTE | Mapa de imports, llamadas reales, pruebas y límites de producto documentados |
 | W-009 | Media | Crear navegación maestra y comprobar enlaces de continuidad documental | VERIFICADO | README, mapa maestro, catálogo, traspaso y registros revisados; 98 documentos Markdown de docs y 135 enlaces del mapa comprobados contra el árbol; cero documentos sin clasificar y cero enlaces rotos |
 
+
+| W-010 | Alta | Implementar colaboración solo-first sin cuenta, evidencias privadas y panel de propietario | EN CURSO | PR #196; último commit funcional accef703; CI 47453436242 verde en PostgreSQL 16/17.6 y run documental 47453654966 verde. Falta sincronizar con #192, Deno check/lockfile, Supabase CLI y E2E local autorizado |
+| W-019 | Alta | Diseñar límites de abuso globales para los endpoints de invitados | PENDIENTE | Revisar limitación por sesión/invitación/endpoint con PostgreSQL; no introducir Redis/Upstash ni confiar en cabeceras IP sin verificar |
+| W-020 | Media | Definir cuota total y retención de evidencias por operación | PENDIENTE | Requiere política de negocio; no fijar límites ni borrar evidencias completas sin decisión y trazabilidad |
+| W-016 | Alta | Limpiar reservas de cargas de invitado abandonadas sin borrar evidencias completas | VERIFICADO | PR #196; TTL 1 h, bloqueo/lease de 5 min, limpieza Storage antes del registro; pruebas SQL/contrato y CI 47453436242 verde en PostgreSQL 16/17.6 |
+| W-017 | Media | Añadir limpieza periódica para operaciones sin actividad posterior | PENDIENTE | Diseñar un disparador sin servicio de pago; hoy la limpieza es oportunista al consultar o subir con una sesión válida |
+| W-018 | Alta | Cerrar carrera de autorización al crear borradores tripartitos durante revocación de membresía | VERIFICADO | PR #192 HEAD 1323b722; revalidación y bloqueo de empresas/membresía después del bloqueo idempotente; prueba concurrente y CI 47453033994 verde en PostgreSQL 16/17.6 |
+| W-011 | Alta | Validar la Edge Function y el flujo de invitados en entorno Supabase local | PENDIENTE | Deno check, deno.lock, pruebas de redención/reanudación/revocación/carga y permisos; sin tocar el proyecto remoto |
+| W-012 | Alta antes de piloto | Probar el flujo con tres identidades y organizaciones independientes | PENDIENTE | Evidencia de permisos permitidos/denegados, invitaciones, confirmaciones, evidencias y revocación |
+| W-013 | Media | Completar avisos inteligentes configurables por empresa/usuario | PENDIENTE | Inspeccionar módulos existentes antes de ampliar; reglas deterministas, avisos informativos y no intrusivos |
+| W-014 | Media | Integrar búsqueda federada de empresas, proveedores y productos públicos | PENDIENTE | Búsqueda pública separada de solicitudes comerciales autorizadas; conectores y límites de coste documentados |
+| W-015 | Media | Implementar la IA secundaria como escudo entre IA local e Internet | PENDIENTE | Política determinista, permisos, filtrado de datos y trazabilidad; no conectar servicios externos sin autorización |
+
+### W-010 — Implementación solo-first y colaboración temporal
+
+- Prioridad: Alta.
+- Estado: EN CURSO.
+- Objetivo: permitir que una empresa cree una operación y colabore con terceros sin exigirles una cuenta FIA&CO.
+- Alcance incorporado en la PR #196:
+  - RPC y migración para borradores solo-first, invitaciones, sesiones, eventos y evidencias de invitados.
+  - Edge Function `guest-collaboration`.
+  - Bucket privado de evidencias, carga mediada por servidor, límites por archivo/sesión, validación de firma y SHA-256.
+  - Página pública de invitado y panel privado del propietario.
+  - Reanudación de sesión con enlace original + PIN, rotando el token anterior; token solo en memoria del navegador.
+- Archivos principales:
+  - `supabase/migrations/20261203120000_solo_first_guest_collaboration.sql`
+  - `supabase/functions/guest-collaboration/index.ts`
+  - `supabase/functions/guest-collaboration/README.md`
+  - `frontend/guest-collaboration.html`, `frontend/js/guest-collaboration.js`, `frontend/css/guest-collaboration.css`
+  - `frontend/operation-center-private.html`, `frontend/js/operation-center-private.js`, `frontend/css/operation-center-private.css`
+  - `tests/guest-collaboration-edge-contract.test.mjs`
+  - `tests/guest-collaboration-page.test.mjs`
+  - `tests/solo-first-owner-ui.test.mjs`
+- Commit / PR: último commit funcional `accef7038b9bb31e8a95495b794ce87ec94ae0dc` / [PR #196](https://github.com/brunojrsousanunes-gif/FIA-CO/pull/196), abierta y en borrador, apilada sobre #192; después hubo actualizaciones documentales. La rama está 4 commits detrás del HEAD actual de #192 y requiere sincronización antes de cerrar.
+- Pruebas: GitHub Actions [47453436242](https://github.com/brunojrsousanunes-gif/FIA-CO/actions/runs/47453436242), success en PostgreSQL 16 y 17.6; incluye SQL de limpieza de reservas abandonadas y contrato de Edge. No ejecuta Deno check ni HTTP E2E.
+- Riesgos y pendientes: no hay Deno CLI, Supabase CLI ni `deno.lock`; no se ha hecho type-check de Edge Function ni prueba de integración local; no se ha aplicado migración ni desplegado función en Supabase remoto; antivirus, eliminación EXIF, retención/cuota global y notificaciones quedan pendientes.
+- Seguridad de evidencias: los archivos quedan `pending_scan` y `not_processed`; no afirmar que están limpios ni que se ha eliminado EXIF.
+- Siguiente paso: preparar entorno Deno/Supabase local y verificar la Edge Function sin usar credenciales ni modificar el proyecto remoto.
+
 ## Reglas de ejecución
 
 1. Resolver primero tareas de alta prioridad y dependencias.

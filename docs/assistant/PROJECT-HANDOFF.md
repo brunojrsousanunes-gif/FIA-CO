@@ -1,4 +1,113 @@
-# FIA&CO — traspaso operativo entre asistentes
+# FIA&CO
+
+## Actualización de seguridad y continuidad — 2026-12-05
+
+> Este es el corte operativo vigente. Las notas fechadas más abajo se conservan como historial y no deben prevalecer sobre esta actualización.
+
+### Estado comprobado de GitHub
+
+- **PR #192:** abierta, sin fusionar. Rama `feat/operation-center-supabase-three-party-pilot`, HEAD `1323b7224938a67c48bcb2852b456aae856d342f`.
+- **CI PR #192:** run [47453033994](https://github.com/brunojrsousanunes-gif/FIA-CO/actions/runs/47453033994), correcto en PostgreSQL 16 y 17.6.
+- **PR #196:** abierta como borrador, sin fusionar. Rama `feat/solo-first-collaboration-foundation`, último commit funcional `accef7038b9bb31e8a95495b794ce87ec94ae0dc`; después hubo solo actualizaciones documentales. Verificar el HEAD vigente en GitHub antes de actuar. Base `feat/operation-center-supabase-three-party-pilot`.
+- **CI PR #196:** run [47453436242](https://github.com/brunojrsousanunes-gif/FIA-CO/actions/runs/47453436242), correcto en PostgreSQL 16 y 17.6 para los cambios funcionales; run [47453654966](https://github.com/brunojrsousanunes-gif/FIA-CO/actions/runs/47453654966), correcto en ambos motores tras las actualizaciones documentales.
+- **Sincronización pendiente:** #196 está 4 commits por detrás del HEAD actual de #192; su CI verde corresponde a su HEAD anterior a esa sincronización. No afirmar que ambas ramas están alineadas ni fusionarlas.
+
+### Correcciones recientes
+
+- **Creación de operaciones:** `create_operation_draft` vuelve a comprobar, después del bloqueo de idempotencia, que las tres empresas siguen activas y que el creador conserva su membresía activa en la empresa propietaria. La prueba concurrente revoca esa membresía mientras la creación espera y comprueba que la operación se rechaza.
+- **Cargas abandonadas de invitados:** reservas `uploading` con más de una hora pueden reclamarse bajo bloqueo y limpiarse mediante Storage; el registro se elimina después de confirmar que el objeto ya no existe. Las reclamaciones tienen una espera de cinco minutos para permitir reintentos.
+- La limpieza se activa de forma oportunista en consultas válidas de invitado y antes de nuevas cargas, limitada a la operación de esa sesión. **No existe todavía un proceso periódico**: una operación sin más actividad puede conservar una reserva abandonada hasta la siguiente visita.
+- Las pruebas de ambas correcciones pasan en PostgreSQL 16 y 17.6. No equivalen a una prueba HTTP real de Edge Function.
+
+### Supabase remoto y límites
+
+- Proyecto `etttredbkbcgqwciipls`: última comprobación documentada `ACTIVE_HEALTHY`; las migraciones de #192 y #196 siguen pendientes.
+- No se ha desplegado la Edge Function, creado el bucket remoto ni escrito datos de producción.
+- El entorno de trabajo no tiene Supabase CLI ni Deno. Siguen pendientes la verificación oficial de migraciones con Supabase CLI, `deno.lock`, `deno check` y la integración local real de la Edge Function.
+- Siguen pendientes: limpieza periódica de operaciones inactivas, cuota total y retención, rate limiting global, antivirus y saneado de metadatos. Las descargas de evidencias continúan bloqueadas hasta que exista análisis y saneado reales.
+
+### Límites de actuación
+
+No fusionar PR, no aplicar migraciones remotas, no desplegar funciones, no crear buckets ni configurar secretos sin autorización expresa.
+
+---
+
+## Actualización de seguridad — 2026-12-04
+
+- HEAD de #196: `a393fdccf34c4b2450f7486ba5642731e9a3a906`; PR abierta como borrador, base `feat/operation-center-supabase-three-party-pilot`; no fusionada.
+- Corrección incorporada: `list_guest_evidence` solo emite enlace de descarga cuando `scan_status=clean` y `metadata_status=stripped`. La interfaz también aplica esa condición. Mientras no exista el análisis y saneado reales, los archivos no reciben enlaces de descarga.
+- Helper y pruebas añadidos: `supabase/functions/guest-collaboration/evidence-access.mjs` y `tests/guest-evidence-access.test.mjs`; incluidos en `scripts/run-mvp-tests.sh`.
+- CI del HEAD: [run 47338653237](https://github.com/brunojrsousanunes-gif/FIA-CO/actions/runs/47338653237), completado con éxito en PostgreSQL 16 y 17.6.
+- Auditoría remota de solo lectura: Supabase `etttredbkbcgqwciipls` está `ACTIVE_HEALTHY`, pero aún no contiene las tablas de invitados, el bucket `operation-guest-evidence` ni la Edge Function. La migración de colaboración no está aplicada ni desplegada.
+- Pendientes de seguridad: análisis antivirus aislado, saneado de imágenes/PDF, cuota global y reserva atómica de cargas, límites de abuso/rate limiting, limpieza/retención, pruebas de integración Deno/Supabase y verificación de permisos extremo a extremo.
+- No se ha modificado Supabase remoto, no se ha desplegado, no se ha fusionado #196 ni se han activado servicios de pago.
+
+---
+
+## Actualización de continuidad — 2026-12-03
+
+> Esta actualización prevalece sobre el corte histórico de noviembre que se conserva más abajo. No borra el historial anterior.
+
+### Estado actual de GitHub
+
+- PR activa: [#196 — Solo-first collaboration foundation](https://github.com/brunojrsousanunes-gif/FIA-CO/pull/196).
+- Estado: abierta, borrador, sin fusionar.
+- Rama: `feat/solo-first-collaboration-foundation`.
+- Rama base de la PR: `feat/operation-center-supabase-three-party-pilot`, SHA base `3d3ea423fa3fdceb19aad21fa40c2f45f076db27`; por tanto sigue apilada sobre #192 y no apunta a `main`.
+- Último commit de código validado: `09dd5f160d7c7a2d18c3ffe00ddc0c2d5ac28a63`. Después se actualizaron únicamente los documentos de continuidad.
+- `main` comprobado: `8ffcd32e836a85b12e35888660bdf4ab750f2555`.
+
+### Colaboración solo-first incorporada en #196
+
+- Creación de borrador con una empresa propietaria y roles externos pendientes.
+- Invitaciones temporales con token y PIN HMAC, caducidad máxima de siete días, cinco intentos y control transaccional.
+- Sesiones invitadas de 15 minutos, reanudación máxima de cinco veces mediante enlace original + PIN, rotación del token y token solo en memoria del navegador.
+- Permisos por papel y separación respecto a tablas de confirmaciones/evidencias ligadas a usuarios de Supabase.
+- Revocación por propietario, por cambio de autoridad/membresía y por suspensión de organización.
+- Bucket privado y carga de JPEG/PNG/PDF mediada por Edge Function; 10 MB por archivo y cinco archivos por sesión; hash SHA-256 y comprobación de firma inicial.
+- La evidencia permanece `pending_scan` y `not_processed`: no hay antivirus ni limpieza EXIF.
+- Página pública de invitado y panel privado del propietario; el panel privado no se incorpora a la allowlist pública.
+- La invitación no se envía automáticamente por correo o WhatsApp; el propietario copia el enlace y el PIN por separado.
+
+### Verificación comprobada
+
+- GitHub Actions [47092616808](https://github.com/brunojrsousanunes-gif/FIA-CO/actions/runs/47092616808): completado con éxito en PostgreSQL 16 y PostgreSQL 17.6.
+- En ambos motores pasaron sintaxis JavaScript, contrato público de Pages, batería automatizada y aplicación de la cadena completa de migraciones/prueba de inventario.
+- Cloudflare publicó automáticamente una vista previa de rama para el commit `09dd5f1`: [vista previa de rama](https://feat-solo-first-collaboratio.fia-co.pages.dev). Es una vista previa, no una fusión a `main`.
+- La Edge Function no tiene todavía type-check de Deno ni prueba de integración contra un Supabase local.
+- No se ha aplicado ninguna migración al proyecto Supabase remoto, no se ha desplegado allí la Edge Function y no se han configurado secretos.
+
+### Pendientes técnicos y límites
+
+- No están instalados Supabase CLI ni Deno en el entorno de trabajo. La migración se añadió como archivo versionado y la cadena se validó con PostgreSQL 16/17.6; falta verificarla con el flujo oficial de Supabase CLI.
+- Falta generar `deno.lock` y ejecutar `deno check` con una versión de Deno disponible.
+- La Edge Function usa las variables heredadas `SUPABASE_ANON_KEY` y `SUPABASE_SERVICE_ROLE_KEY`; la adaptación al modelo publishable/secret debe resolverse antes del fin de 2026.
+- Faltan antivirus, eliminación EXIF, retención y cuota global, limpieza automática de invitaciones expiradas, notificaciones y prueba real con tres empresas.
+- No declarar el flujo operativo en producción. La CI valida código/migraciones en PostgreSQL, no la integración desplegada.
+
+### Incidencia de publicación en main — registrar y no repetir
+
+- En una operación de creación de archivo se omitió accidentalmente el parámetro de rama y se creó `frontend/css/guest-collaboration.css` en `main` (commit `82b559`).
+- El archivo se eliminó inmediatamente en `main`; el HEAD actual es `8ffcd32e836a85b12e35888660bdf4ab750f2555`, y el archivo ya no existe en esa rama.
+- Los dos workflows automáticos de GitHub Pages asociados a esos commits finalizaron correctamente. Por tanto, **sí hubo despliegues automáticos**. El archivo CSS no estaba en `config/pages-public-allowlist.txt` de `main`, por lo que no se incorporó al sitio público; el artefacto solo avanzó su marcador de versión. No se modificó Supabase.
+- Para evitar recurrencia: en toda escritura de GitHub indicar y verificar explícitamente `branch="feat/solo-first-collaboration-foundation"`; después comprobar el HEAD de `main` y de la rama de trabajo.
+
+### Documentación requerida no localizada
+
+- En el árbol de esta rama no aparecen `docs/assistant/ESTADO_ACTUAL_DEL_PROYECTO.md` ni `docs/assistant/SDD-FOUNDATION-CONSOLIDATION.md`. No se han sustituido por suposiciones.
+- Sí se consultaron `PROJECT-MAP.md`, `DOCUMENTATION-CATALOG.md`, `PROJECT-HANDOFF.md`, `WORK-REGISTER.md`, `DECISION-LOG.md` y las skills de proyecto/seguridad disponibles.
+
+### Siguiente secuencia
+
+1. Confirmar CI del HEAD posterior a la actualización documental.
+2. Preparar Deno/Supabase CLI en entorno local y verificar Edge Function, lockfile y migración sin tocar producción.
+3. Ejecutar pruebas de integración locales de invitación, PIN, reanudación, revocación, carga y lectura de evidencias.
+4. Después continuar con avisos inteligentes, búsqueda federada y escudo de IA secundaria, inspeccionando los módulos existentes para no duplicar.
+5. Auditoría global única al finalizar los bloques de implementación.
+
+---
+
+ — traspaso operativo entre asistentes
 
 **Corte:** 14-11-2026.  
 **Repositorio:** `brunojrsousanunes-gif/FIA-CO`.  
