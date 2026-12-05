@@ -38,7 +38,7 @@ values
 
 set role service_role;
 do $guest_session_reads_and_events_are_serialized$
-declare view_result jsonb; first_event jsonb; retry_event jsonb; reservation jsonb; cleanup_count integer; cleanup_path text;
+declare view_result jsonb; first_event jsonb; retry_event jsonb; reservation jsonb;
 begin
   view_result := public.read_operation_guest_view(repeat('c',64));
   if view_result->>'ok' <> 'true'
