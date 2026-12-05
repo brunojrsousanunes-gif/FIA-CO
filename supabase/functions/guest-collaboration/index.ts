@@ -13,7 +13,6 @@ const ACTIONS: Record<Role, string[]> = {
 };
 const MAX_BODY_BYTES = 16_384;
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
-const MAX_UPLOADS_PER_SESSION = 5;
 const GUEST_EVIDENCE_BUCKET = "operation-guest-evidence";
 
 function json(status: number, body: Json, origin: string | null, allowed: string[]) {

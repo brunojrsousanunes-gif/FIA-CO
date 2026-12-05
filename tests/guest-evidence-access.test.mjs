@@ -3,6 +3,7 @@ import { isEvidenceReadyForDownload } from "../supabase/functions/guest-collabor
 
 const cases = [
   [{ upload_status: "complete", scan_status: "pending_scan", metadata_status: "not_processed" }, false],
+  [{ upload_status: "uploading", scan_status: "clean", metadata_status: "stripped", operation_id: "op", invitation_id: "invite", session_id: "session", object_path: "op/invite/session/a.pdf", sanitized_object_path: "op/invite/session/sanitized/a.pdf" }, false],
   [{ upload_status: "complete", scan_status: "clean", metadata_status: "not_processed" }, false],
   [{ upload_status: "complete", scan_status: "clean", metadata_status: "processed" }, false],
   [{ upload_status: "complete", scan_status: "rejected", metadata_status: "stripped" }, false],
