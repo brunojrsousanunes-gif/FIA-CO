@@ -38,7 +38,7 @@ values
 
 set role service_role;
 do $guest_session_reads_and_events_are_serialized$
-declare view_result jsonb; first_event jsonb; retry_event jsonb; reservation jsonb;
+declare view_result jsonb; first_event jsonb; retry_event jsonb; reservation jsonb; cleanup_count integer; cleanup_path text;
 begin
   view_result := public.read_operation_guest_view(repeat('c',64));
   if view_result->>'ok' <> 'true'
@@ -87,6 +87,42 @@ begin
     where id='77000000-0000-0000-0000-000000000002') then
     raise exception 'GUEST_EVIDENCE_RELEASE_LEFT_METADATA';
   end if;
+
+  reservation := public.reserve_operation_guest_evidence_upload(
+    repeat('c',64),'77000000-0000-0000-0000-000000000003',
+    'application/pdf',123,repeat('3',64));
+  update public.operation_guest_evidence
+  set created_at=statement_timestamp()-interval '2 hours'
+  where id='77000000-0000-0000-0000-000000000003';
+  select count(*) into cleanup_count
+  from public.claim_expired_operation_guest_evidence_uploads(repeat('c',64),10);
+  if cleanup_count <> 1 then
+    raise exception 'GUEST_ABANDONED_UPLOAD_WAS_NOT_CLAIMED';
+  end if;
+  select object_path into cleanup_path
+  from public.operation_guest_evidence
+  where id='77000000-0000-0000-0000-000000000003'
+    and upload_status='cleanup_pending'
+    and cleanup_claimed_at is not null;
+  if cleanup_path is null then
+    raise exception 'GUEST_CLEANUP_CLAIM_STATE_INVALID';
+  end if;
+  begin
+    perform public.complete_operation_guest_evidence_upload(
+      repeat('c',64),'77000000-0000-0000-0000-000000000003');
+    raise exception 'CLEANUP_PENDING_UPLOAD_WAS_COMPLETED';
+  exception when check_violation then
+    if sqlerrm <> 'EVIDENCE_RESERVATION_INVALID' then raise; end if;
+  end;
+  if not public.finish_expired_operation_guest_evidence_cleanup(
+    '77000000-0000-0000-0000-000000000003',cleanup_path) then
+    raise exception 'GUEST_ABANDONED_UPLOAD_CLEANUP_FINALIZATION_FAILED';
+  end if;
+  if exists (select 1 from public.operation_guest_evidence
+    where id='77000000-0000-0000-0000-000000000003') then
+    raise exception 'GUEST_ABANDONED_UPLOAD_METADATA_REMAINS';
+  end if;
+
   if has_table_privilege('service_role','public.operation_guest_events','INSERT')
      or has_table_privilege('service_role','public.operation_guest_evidence','INSERT')
      or has_table_privilege('service_role','public.operation_guest_evidence','UPDATE')
@@ -95,7 +131,9 @@ begin
     raise exception 'SERVICE_ROLE_CAN_BYPASS_GUEST_WRITE_RPC';
   end if;
   if not has_function_privilege('service_role','public.record_operation_guest_event(text,uuid,text,jsonb)','EXECUTE')
-     or not has_function_privilege('service_role','public.reserve_operation_guest_evidence_upload(text,uuid,text,bigint,text)','EXECUTE') then
+     or not has_function_privilege('service_role','public.reserve_operation_guest_evidence_upload(text,uuid,text,bigint,text)','EXECUTE')
+     or not has_function_privilege('service_role','public.claim_expired_operation_guest_evidence_uploads(text,integer)','EXECUTE')
+     or not has_function_privilege('service_role','public.finish_expired_operation_guest_evidence_cleanup(uuid,text)','EXECUTE') then
     raise exception 'SERVICE_ROLE_GUEST_RPC_EXECUTE_MISSING';
   end if;
 end
