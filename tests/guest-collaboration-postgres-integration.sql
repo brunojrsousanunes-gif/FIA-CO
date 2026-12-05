@@ -91,9 +91,34 @@ begin
   reservation := public.reserve_operation_guest_evidence_upload(
     repeat('c',64),'77000000-0000-0000-0000-000000000003',
     'application/pdf',123,repeat('3',64));
-  update public.operation_guest_evidence
-  set created_at=statement_timestamp()-interval '2 hours'
-  where id='77000000-0000-0000-0000-000000000003';
+
+  if has_table_privilege('service_role','public.operation_guest_events','INSERT')
+     or has_table_privilege('service_role','public.operation_guest_evidence','INSERT')
+     or has_table_privilege('service_role','public.operation_guest_evidence','UPDATE')
+     or has_table_privilege('service_role','public.operation_guest_sessions','INSERT')
+     or has_table_privilege('service_role','public.operation_guest_sessions','UPDATE') then
+    raise exception 'SERVICE_ROLE_CAN_BYPASS_GUEST_WRITE_RPC';
+  end if;
+  if not has_function_privilege('service_role','public.record_operation_guest_event(text,uuid,text,jsonb)','EXECUTE')
+     or not has_function_privilege('service_role','public.reserve_operation_guest_evidence_upload(text,uuid,text,bigint,text)','EXECUTE')
+     or not has_function_privilege('service_role','public.claim_expired_operation_guest_evidence_uploads(text,integer)','EXECUTE')
+     or not has_function_privilege('service_role','public.finish_expired_operation_guest_evidence_cleanup(uuid,text)','EXECUTE') then
+    raise exception 'SERVICE_ROLE_GUEST_RPC_EXECUTE_MISSING';
+  end if;
+end
+$guest_session_reads_and_events_are_serialized$;
+reset role;
+
+-- Age the test reservation as the database owner; service_role must not gain
+-- direct UPDATE rights merely to exercise the cleanup worker.
+update public.operation_guest_evidence
+set created_at=statement_timestamp()-interval '2 hours'
+where id='77000000-0000-0000-0000-000000000003';
+
+set role service_role;
+do $guest_abandoned_upload_cleanup$
+declare cleanup_count integer; cleanup_path text;
+begin
   select count(*) into cleanup_count
   from public.claim_expired_operation_guest_evidence_uploads(repeat('c',64),10);
   if cleanup_count <> 1 then
@@ -122,21 +147,7 @@ begin
     where id='77000000-0000-0000-0000-000000000003') then
     raise exception 'GUEST_ABANDONED_UPLOAD_METADATA_REMAINS';
   end if;
-
-  if has_table_privilege('service_role','public.operation_guest_events','INSERT')
-     or has_table_privilege('service_role','public.operation_guest_evidence','INSERT')
-     or has_table_privilege('service_role','public.operation_guest_evidence','UPDATE')
-     or has_table_privilege('service_role','public.operation_guest_sessions','INSERT')
-     or has_table_privilege('service_role','public.operation_guest_sessions','UPDATE') then
-    raise exception 'SERVICE_ROLE_CAN_BYPASS_GUEST_WRITE_RPC';
-  end if;
-  if not has_function_privilege('service_role','public.record_operation_guest_event(text,uuid,text,jsonb)','EXECUTE')
-     or not has_function_privilege('service_role','public.reserve_operation_guest_evidence_upload(text,uuid,text,bigint,text)','EXECUTE')
-     or not has_function_privilege('service_role','public.claim_expired_operation_guest_evidence_uploads(text,integer)','EXECUTE')
-     or not has_function_privilege('service_role','public.finish_expired_operation_guest_evidence_cleanup(uuid,text)','EXECUTE') then
-    raise exception 'SERVICE_ROLE_GUEST_RPC_EXECUTE_MISSING';
-  end if;
 end
-$guest_session_reads_and_events_are_serialized$;
+$guest_abandoned_upload_cleanup$;
 reset role;
-select 'GUEST SESSION LOCKING, IDEMPOTENCY AND EVIDENCE RESERVATION: PASS' as guest_result;
+select 'GUEST SESSION LOCKING, IDEMPOTENCY, EVIDENCE AND ABANDONED UPLOAD CLEANUP: PASS' as guest_result;
