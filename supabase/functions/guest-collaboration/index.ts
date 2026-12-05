@@ -91,6 +91,46 @@ function serviceClient() {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 }
+
+async function cleanupExpiredGuestUploads(
+  db: ReturnType<typeof serviceClient>,
+  sessionHash: string,
+): Promise<void> {
+  try {
+    const { data, error } = await db.rpc("claim_expired_operation_guest_evidence_uploads", {
+      target_session_hash: sessionHash,
+      target_limit: 10,
+    });
+    if (error || !Array.isArray(data)) return;
+
+    const storage = db.storage.from(GUEST_EVIDENCE_BUCKET);
+    for (const candidate of data as Array<Record<string, unknown>>) {
+      const evidenceId = candidate.evidence_id;
+      const objectPath = candidate.object_path;
+      if (typeof evidenceId !== "string" || typeof objectPath !== "string") continue;
+
+      const { error: removeError } = await storage.remove([objectPath]);
+      if (removeError) {
+        const separator = objectPath.lastIndexOf("/");
+        if (separator <= 0) continue;
+        const parentPath = objectPath.slice(0, separator);
+        const fileName = objectPath.slice(separator + 1);
+        const { data: objects, error: listError } = await storage.list(parentPath, {
+          search: fileName,
+          limit: 10,
+        });
+        if (listError || (objects ?? []).some((item) => item.name === fileName)) continue;
+      }
+
+      await db.rpc("finish_expired_operation_guest_evidence_cleanup", {
+        target_evidence_id: evidenceId,
+        target_object_path: objectPath,
+      });
+    }
+  } catch {
+    // Cleanup is best-effort and must never block a valid guest operation.
+  }
+}
 async function authenticatedUserClient(req: Request) {
   const token = bearer(req);
   const authClient = createClient(env("SUPABASE_URL"), env("SUPABASE_ANON_KEY"), {
@@ -246,6 +286,7 @@ Deno.serve(async (req: Request) => {
           const failure = mapSessionError(error);
           return json(failure.status, { error: failure.code }, origin, allowedOrigins);
         }
+        await cleanupExpiredGuestUploads(db, sessionHash);
         const role = data.assigned_role as Role;
         return json(200, {
           operation: data.operation,
@@ -270,6 +311,7 @@ Deno.serve(async (req: Request) => {
           return json(415, { error: "EVIDENCE_CONTENT_MISMATCH" }, origin, allowedOrigins);
         }
         const sha256 = hex(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)));
+        await cleanupExpiredGuestUploads(db, sessionHash);
         const evidenceId = crypto.randomUUID();
         const { data: reservation, error: reserveError } = await db.rpc("reserve_operation_guest_evidence_upload", {
           target_session_hash: sessionHash,
