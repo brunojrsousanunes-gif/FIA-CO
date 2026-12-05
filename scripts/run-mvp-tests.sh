@@ -2,6 +2,12 @@
 set -euo pipefail
 
 # Current public surface
+node tests/solo-first-collaboration.test.mjs
+node tests/guest-collaboration-edge-contract.test.mjs
+node tests/guest-pin-generator.test.mjs
+node tests/guest-evidence-access.test.mjs
+node tests/guest-collaboration-page.test.mjs
+node tests/solo-first-owner-ui.test.mjs
 node tests/pages-public-private-boundary.test.mjs
 node tests/company-inventory-mvp.test.mjs
 node tests/private-operation-center-synthetic-isolation.test.mjs
@@ -25,6 +31,8 @@ node tests/supabase-browser-config.test.mjs
 node tests/frontend-idempotency.test.mjs
 node tests/architecture-boundaries.test.mjs
 node tests/pilot-access.test.mjs
+node tests/progressive-intake.test.mjs
+node tests/synthetic-fixture-contract.test.mjs
 node tests/pilot-security-hardening.test.mjs
 node tests/pilot-negative-security-contracts.test.mjs
 

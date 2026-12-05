@@ -6,6 +6,7 @@ legal-center.html
 provider-connection-demo.html
 form-models.html
 operation-center.html
+guest-collaboration.html
 manifest.json
 robots.txt
 sitemap.xml
@@ -20,6 +21,7 @@ css/brand-i18n.css
 css/action-index.css
 css/form-models.css
 css/operation-center.css
+css/guest-collaboration.css
 
 # Public scripts
 js/pwa-register.js
@@ -33,6 +35,8 @@ js/provider-connection-demo.js
 js/form-models.js
 js/portal-panels.js
 js/operation-center.js
+js/guest-collaboration.js
+js/supabase-public-config.js
 
 # Public assets
 assets/fia-co-trust-compute.svg
