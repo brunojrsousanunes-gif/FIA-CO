@@ -306,3 +306,28 @@ Los identificadores antiguos se conservan aquí solo como referencia de proceden
 - Limitación de herramienta: el entorno de trabajo no tiene Supabase CLI instalado. No se inventará una migración ni se aplicará DDL remoto; la migración de alta empresarial queda pendiente hasta poder generarla con el CLI en un entorno local.
 - Commit / PR: se registrará tras la integración y CI. Sin PR nueva todavía.
 - Riesgos residuales: Deno check, ejecución local de migraciones, Auth runtime, Storage real, verificación de autoridad, cuotas/retención y pruebas multiempresa.
+
+
+### Evidencia de integración inicial W-031 — 05-12-2026
+
+- Commit funcional: `8740dc7f105cc05497732f052d37b19a85c1b3c4`.
+- Base exacta: HEAD de PR #192 `1323b7224938a67c48bcb2852b456aae856d342f`.
+- Incorporación: 27 rutas de código/pruebas de PR #196 y 6 rutas de PR #194; los archivos compartidos se tomaron desde la diferencia de #196 respecto de #192, sin sobrescribir la base con la rama divergente #195.
+- Reconciliación documental: se mantienen W-001 a W-019 de la línea #195; las tareas reutilizadas por #196 se mapean a W-020…W-030; esta integración queda como W-031.
+- CI GitHub Actions #996 / run `47459762878`: **success** en PostgreSQL 16 y 17.6. SHA probado: `8740dc7f105cc05497732f052d37b19a85c1b3c4`.
+- Pasos superados en ambos motores: sintaxis JavaScript, contrato de Pages público, batería automatizada, cadena completa de migraciones, integración de inventario, tres empresas, colaboración invitada (SQL), concurrencia de inventario/huéspedes y consistencia financiera.
+- Revisión manual de configuración de invitaciones: `verify_jwt = false` es necesario para admitir sesiones de invitado; las acciones de propietario validan el JWT mediante Supabase Auth dentro de la Edge Function. La prueba contractual verifica ambas condiciones.
+- Límites comprobados: la subida de evidencia queda en cuarentena (`pending_scan`, `not_processed`); no existe antivirus ni limpieza EXIF, y el propietario no recibe descarga hasta existir copia saneada y estados `clean/stripped`.
+- Límite funcional comprobado: los eventos invitados se guardan en `operation_guest_events`; la RPC revisada no los incorpora a `operation_audit_events` ni ejecuta por sí sola las transiciones estándar de confirmación/estado. La colaboración está vinculada al mismo `operation_id`, pero aún no es una trazabilidad unificada.
+- Alta empresarial pendiente: el registro actual de Auth sigue solicitando acceso a una empresa sintética. El espacio solo-first solo carga organizaciones reales ya activas y exige autoridad CEO/zone-manager verificada. No se ha implementado creación de organización ni asignación inicial de membresía en el alta.
+- Supabase remoto comprobado en lectura: `ACTIVE_HEALTHY`, 22 migraciones aplicadas y 0 Edge Functions desplegadas. No se ejecutó SQL, migración, despliegue ni escritura remota.
+- Las PR #192, #194, #195 y #196 siguen abiertas con sus HEAD originales; ninguna fue modificada. No se abrió una PR nueva.
+- Limitaciones de validación: el CI no ejecuta Deno type-check ni una pila Supabase local completa. La CLI no está instalada en el entorno; el intento de invocarla mediante npx agotó el tiempo disponible. No se creó una migración nueva ni se inventó su nombre.
+- Estado W-031: **EN CURSO**. El CI verde valida la integración inicial, no el recorrido empresarial completo.
+
+Siguiente etapa W-031:
+1. Preparar con Supabase CLI local la migración de registro empresarial: organización, perfil, primera membresía de mínimo privilegio, solicitud de verificación pendiente e idempotencia.
+2. Conectar el alta de Auth y la interfaz sin convertir una declaración del usuario en autoridad CEO verificada.
+3. Definir el descubrimiento/invitación segura de las otras dos empresas y conectar la RPC `create_operation_draft` al recorrido real.
+4. Unificar los eventos invitados con la trazabilidad estándar y definir cómo afectan a confirmaciones y estados, con pruebas negativas de revocación.
+5. Ejecutar Deno check y pruebas runtime en entorno local aislado antes de proponer una PR.
