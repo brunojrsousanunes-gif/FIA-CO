@@ -181,6 +181,33 @@ begin
 
   perform pg_advisory_xact_lock(hashtextextended(caller::text || ':' || request_key::text,0));
 
+  -- Revalidate the owner membership and all three company states after the
+  -- idempotency wait. Locking these rows makes revocation/suspension serialize
+  -- with draft creation instead of leaving a check-then-act race.
+  perform 1
+  from public.organizations o
+  where o.id in (
+    target_seller_organization,target_carrier_organization,target_buyer_organization
+  )
+    and o.status='active'
+    and not o.is_synthetic
+  order by o.id
+  for update;
+  get diagnostics active_org_count = row_count;
+  if active_org_count <> 3 then
+    raise exception 'ALL_THREE_REAL_ORGANIZATIONS_MUST_BE_ACTIVE' using errcode='42501';
+  end if;
+
+  perform 1
+  from public.organization_members om
+  where om.organization_id=target_owner_organization
+    and om.user_id=caller
+    and om.status='active'
+  for update;
+  if not found then
+    raise exception 'ACTIVE_OWNER_ORGANIZATION_MEMBERSHIP_REQUIRED' using errcode='42501';
+  end if;
+
   select count(*) into existing_event_count
   from public.operation_audit_events e
   where e.actor_id=caller and e.request_id=request_key;
