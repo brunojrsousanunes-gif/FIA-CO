@@ -52,8 +52,21 @@ revoke all on function private.lock_active_guest_session(text)
   from public, anon, authenticated, service_role;
 
 alter table public.operation_guest_evidence
-  add column if not exists upload_status text not null default 'complete'
-  check (upload_status in ('uploading','complete'));
+  add column if not exists upload_status text not null default 'complete';
+
+alter table public.operation_guest_evidence
+  drop constraint if exists operation_guest_evidence_upload_status_check;
+alter table public.operation_guest_evidence
+  add constraint operation_guest_evidence_upload_status_check
+  check (upload_status in ('uploading','complete','cleanup_pending'));
+alter table public.operation_guest_evidence
+  add column if not exists cleanup_claimed_at timestamptz;
+alter table public.operation_guest_evidence
+  add constraint operation_guest_evidence_cleanup_claim_state_check
+  check ((upload_status='cleanup_pending') = (cleanup_claimed_at is not null));
+create index if not exists operation_guest_evidence_abandoned_upload_idx
+  on public.operation_guest_evidence(created_at,id)
+  where upload_status in ('uploading','cleanup_pending');
 
 create or replace function public.read_operation_guest_view(target_session_hash text)
 returns jsonb language plpgsql security definer set search_path = ''
@@ -211,6 +224,84 @@ $function$;
 revoke all on function public.release_operation_guest_evidence_upload(text,uuid)
   from public, anon, authenticated;
 grant execute on function public.release_operation_guest_evidence_upload(text,uuid) to service_role;
+
+-- Claim abandoned reservations in small batches. A five-minute claim lease
+-- makes interrupted cleanup retryable without two workers deleting the same
+-- object concurrently. Cleanup is scoped to the currently authenticated guest
+-- operation and never touches completed evidence.
+create or replace function public.claim_expired_operation_guest_evidence_uploads(
+  target_session_hash text,target_limit integer default 10
+)
+returns table(evidence_id uuid,object_path text)
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare guest record;
+begin
+  if target_limit is null or target_limit not between 1 and 25 then
+    raise exception 'EVIDENCE_CLEANUP_LIMIT_INVALID' using errcode='22023';
+  end if;
+  select * into guest from private.lock_active_guest_session(target_session_hash);
+  return query
+  with candidates as (
+    select e.id
+    from public.operation_guest_evidence e
+    where e.operation_id=guest.operation_id
+      and e.created_at <= statement_timestamp()-interval '1 hour'
+      and (
+        e.upload_status='uploading'
+        or (
+          e.upload_status='cleanup_pending'
+          and (
+            e.cleanup_claimed_at is null
+            or e.cleanup_claimed_at <= statement_timestamp()-interval '5 minutes'
+          )
+        )
+      )
+    order by e.created_at,e.id
+    limit target_limit
+    for update skip locked
+  ), claimed as (
+    update public.operation_guest_evidence e
+    set upload_status='cleanup_pending',
+        cleanup_claimed_at=statement_timestamp()
+    from candidates c
+    where e.id=c.id
+    returning e.id,e.object_path
+  )
+  select claimed.id,claimed.object_path from claimed;
+end;
+$function$;
+revoke all on function public.claim_expired_operation_guest_evidence_uploads(text,integer)
+  from public, anon, authenticated;
+grant execute on function public.claim_expired_operation_guest_evidence_uploads(text,integer)
+  to service_role;
+
+-- Delete reservation metadata only after the Edge Function has removed the
+-- Storage object (or confirmed that it is already absent).
+create or replace function public.finish_expired_operation_guest_evidence_cleanup(
+  target_evidence_id uuid,target_object_path text
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  if target_evidence_id is null or target_object_path is null then return false; end if;
+  delete from public.operation_guest_evidence
+  where id=target_evidence_id
+    and object_path=target_object_path
+    and upload_status='cleanup_pending'
+    and cleanup_claimed_at > statement_timestamp()-interval '5 minutes';
+  return found;
+end;
+$function$;
+revoke all on function public.finish_expired_operation_guest_evidence_cleanup(uuid,text)
+  from public, anon, authenticated;
+grant execute on function public.finish_expired_operation_guest_evidence_cleanup(uuid,text)
+  to service_role;
 
 revoke insert on public.operation_guest_events, public.operation_guest_evidence from service_role;
 revoke insert, update on public.operation_guest_sessions from service_role;
