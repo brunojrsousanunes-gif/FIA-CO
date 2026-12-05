@@ -8,8 +8,8 @@
 
 - **PR #192:** abierta, sin fusionar. Rama `feat/operation-center-supabase-three-party-pilot`, HEAD `1323b7224938a67c48bcb2852b456aae856d342f`.
 - **CI PR #192:** run [47453033994](https://github.com/brunojrsousanunes-gif/FIA-CO/actions/runs/47453033994), correcto en PostgreSQL 16 y 17.6.
-- **PR #196:** abierta como borrador, sin fusionar. Rama `feat/solo-first-collaboration-foundation`, HEAD `accef7038b9bb31e8a95495b794ce87ec94ae0dc`, base `feat/operation-center-supabase-three-party-pilot`.
-- **CI PR #196:** run [47453436242](https://github.com/brunojrsousanunes-gif/FIA-CO/actions/runs/47453436242), correcto en PostgreSQL 16 y 17.6.
+- **PR #196:** abierta como borrador, sin fusionar. Rama `feat/solo-first-collaboration-foundation`, último commit funcional `accef7038b9bb31e8a95495b794ce87ec94ae0dc`; después hubo solo actualizaciones documentales. Verificar el HEAD vigente en GitHub antes de actuar. Base `feat/operation-center-supabase-three-party-pilot`.
+- **CI PR #196:** run [47453436242](https://github.com/brunojrsousanunes-gif/FIA-CO/actions/runs/47453436242), correcto en PostgreSQL 16 y 17.6 para los cambios funcionales; run [47453654966](https://github.com/brunojrsousanunes-gif/FIA-CO/actions/runs/47453654966), correcto en ambos motores tras las actualizaciones documentales.
 - **Sincronización pendiente:** #196 está 4 commits por detrás del HEAD actual de #192; su CI verde corresponde a su HEAD anterior a esa sincronización. No afirmar que ambas ramas están alineadas ni fusionarlas.
 
 ### Correcciones recientes
