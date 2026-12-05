@@ -63,6 +63,39 @@
 <form data-inventory-movement-form><h3>Registrar movimiento</h3><label>Artículo<select data-inventory-item name="item" required></select></label><label>Tipo<select data-inventory-movement name="movement"><option value="in">Entrada</option><option value="out">Salida</option></select></label><label>Cantidad<input data-inventory-quantity name="quantity" type="number" min="0.001" step="0.001" required></label><label>Motivo<input data-inventory-note name="note" required minlength="3" maxlength="500"></label><button type="submit">Registrar movimiento</button></form>
 <form data-inventory-reservation-form><h3>Reservar para operación</h3><label>Artículo<select data-reservation-item name="item" required></select></label><label>Operación autorizada<select data-reservation-operation name="operation" required></select></label><label>Cantidad<input data-reservation-quantity name="quantity" type="number" min="0.001" step="0.001" required></label><button type="submit">Crear reserva</button></form>
 </div><h3>Existencias disponibles</h3><div data-inventory-stock></div><h3>Reservas activas</h3><div data-inventory-reservations></div></section>
+<section class="solo-first-panel" data-solo-first hidden>
+<h2>Operaciones nuevas · modo propietario</h2>
+<p>Prepara una operación con tu empresa como único participante inicial. Los colaboradores externos acceden mediante enlace temporal y PIN, sin crear una cuenta.</p>
+<form class="solo-first-create" data-solo-create>
+<label>Título de la operación<input name="title" minlength="3" maxlength="180" required></label>
+<div class="solo-first-fields">
+<label>Tipo de operación<select name="operation_type"><option value="standard">Operación estándar</option><option value="goods_delivery">Entrega de mercancía</option><option value="machinery_purchase">Compra de maquinaria</option><option value="repair_part_delivery">Entrega de pieza de reparación</option></select></label>
+<label>Empresa propietaria<select name="owner_organization_id" data-solo-owner-org required></select></label>
+<label>Papel de tu empresa<select name="owner_role"><option value="seller">Vendedor</option><option value="carrier">Transportista</option><option value="buyer">Comprador</option></select></label>
+</div>
+<button class="secondary" type="submit">Crear borrador solo-first</button>
+</form>
+<p class="solo-first-message" data-solo-first-message role="status" aria-live="polite"></p>
+<div class="solo-first-grid">
+<article><h3>Mis operaciones solo-first</h3><div data-solo-operation-list></div></article>
+<section data-solo-operation-workspace hidden>
+<h3>Colaboración de esta operación</h3>
+<form data-solo-invite>
+<label>Invitar como<select name="role" data-solo-invite-role><option value="seller">Vendedor</option><option value="carrier">Transportista</option><option value="buyer">Comprador</option></select></label>
+<button class="secondary" type="submit">Generar enlace y PIN</button>
+</form>
+<div class="solo-invite-output" data-solo-invite-output hidden>
+<label>Enlace de invitación<input type="url" readonly data-solo-invite-url></label>
+<button type="button" class="secondary" data-copy-invite-url>Copiar enlace</button>
+<label>PIN · compartir por separado<input type="text" readonly data-solo-invite-pin></label>
+<button type="button" class="secondary" data-copy-invite-pin>Copiar PIN por separado</button>
+</div>
+<h3>Invitaciones</h3><div data-solo-invitations></div>
+<h3>Actividad de invitados</h3><div data-solo-events></div>
+<h3>Fotos y documentos</h3><div data-solo-evidence></div>
+</section>
+</div>
+</section>
 <h1>Operaciones autorizadas</h1>
 <p>Solo aparecen operaciones permitidas por las políticas RLS de tu empresa y rol.</p>
 <ul data-operation-list></ul>

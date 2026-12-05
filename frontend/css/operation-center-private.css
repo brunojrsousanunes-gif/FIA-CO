@@ -4,3 +4,19 @@
 .quote-submit{max-width:none;margin:.8rem 0;padding:.9rem;border:1px solid var(--line);border-radius:12px;background:#071018}
 .quote-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}
 @media(max-width:700px){.quote-fields{grid-template-columns:1fr}}
+
+.solo-first-panel{margin:24px 0;padding:20px;border:1px solid #6b5730;border-radius:16px;background:linear-gradient(145deg,#172432,#101923)}
+.solo-first-panel>p{color:#a9bac8;line-height:1.55}
+.solo-first-create,.solo-first-invite-output{display:grid;gap:12px}
+.solo-first-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.solo-first-panel label{display:grid;gap:6px}
+.solo-first-panel input,.solo-first-panel select{min-width:0}
+.solo-first-grid{display:grid;grid-template-columns:minmax(220px,.8fr) minmax(0,1.4fr);gap:18px;margin-top:22px}
+.solo-first-grid article,.solo-first-grid section{min-width:0}
+.solo-first-grid [data-solo-operation-list]>div,.solo-first-grid [data-solo-invitations]>div,.solo-first-grid [data-solo-events]>div,.solo-first-grid [data-solo-evidence]>div{padding:10px 0;border-bottom:1px solid #2a3a4b}
+.solo-first-grid button{margin:6px 6px 6px 0}
+.solo-first-message{min-height:1.4em}
+.solo-invite-output{margin:16px 0;padding:14px;border:1px solid #2a3a4b;border-radius:12px;background:#0d1721}
+.solo-invite-output input{width:100%}
+.solo-first-grid a{color:#d8b15c;overflow-wrap:anywhere}
+@media(max-width:760px){.solo-first-grid,.solo-first-fields{grid-template-columns:1fr}}
