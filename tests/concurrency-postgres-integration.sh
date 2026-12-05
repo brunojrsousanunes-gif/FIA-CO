@@ -125,7 +125,7 @@ echo "CONCURRENT INVENTORY RESERVATION + MEMBERSHIP REVOCATION RACE: PASS"
 # for its idempotency advisory lock.
 draft_ready_file="$tmp_dir/draft-idempotency-lock-ready"
 (
-  psql -X -v ON_ERROR_STOP=1 -h "$PGHOST" -p "$PGPORT" -U "$PGUSER" -d "$PGDATABASE" >"$tmp_dir/draft-lock-holder.log" 2>&1 <<'SQL'
+  psql -X -v ON_ERROR_STOP=1 -h "$PGHOST" -p "$PGPORT" -U "$PGUSER" -d "$PGDATABASE" >"$tmp_dir/draft-lock-holder.log" 2>&1 <<SQL
 begin;
 select pg_advisory_xact_lock(hashtextextended(
   '71000000-0000-0000-0000-000000000001:74000000-0000-0000-0000-000000000050',0
