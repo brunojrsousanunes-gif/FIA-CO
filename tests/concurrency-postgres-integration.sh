@@ -128,7 +128,7 @@ draft_ready_file="$tmp_dir/draft-idempotency-lock-ready"
   psql -X -v ON_ERROR_STOP=1 -h "$PGHOST" -p "$PGPORT" -U "$PGUSER" -d "$PGDATABASE" >"$tmp_dir/draft-lock-holder.log" 2>&1 <<SQL
 begin;
 select pg_advisory_xact_lock(hashtextextended(
-  '71000000-0000-0000-0000-000000000001:74000000-0000-0000-0000-000000000050',0
+  '71000000-0000-0000-0000-000000000006:74000000-0000-0000-0000-000000000050',0
 ));
 \! touch "$draft_ready_file"
 select pg_sleep(4);
@@ -142,7 +142,7 @@ for _ in $(seq 1 100); do [[ -f "$draft_ready_file" ]] && break; sleep 0.05; don
 set +e
 PGAPPNAME=fia-draft-creation-revocation-caller psql -X -v ON_ERROR_STOP=1 -h "$PGHOST" -p "$PGPORT" -U "$PGUSER" -d "$PGDATABASE" >"$tmp_dir/draft-revocation-caller.log" 2>&1 <<'SQL' &
 set role authenticated;
-set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000001';
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000006';
 select public.create_operation_draft(
  'Carrera de revocación owner CI','standard',
  '72000000-0000-0000-0000-000000000001',
@@ -170,13 +170,13 @@ if [[ "$draft_blocked" -ne 1 ]]; then
   echo "FAIL: draft creator did not reach expected idempotency lock wait"; cat "$tmp_dir/draft-revocation-caller.log"; exit 1
 fi
 
-psql_admin -v ON_ERROR_STOP=1 -c "delete from public.organization_members where organization_id='72000000-0000-0000-0000-000000000001' and user_id='71000000-0000-0000-0000-000000000001'"
+psql_admin -v ON_ERROR_STOP=1 -c "delete from public.organization_members where organization_id='72000000-0000-0000-0000-000000000001' and user_id='71000000-0000-0000-0000-000000000006'"
 wait "$holder_pid"; holder_pid=""
 set +e
 wait "$draft_caller_pid"
 draft_status=$?
 set -e
-psql_admin -v ON_ERROR_STOP=1 -c "insert into public.organization_members(organization_id,user_id,member_role,status) values ('72000000-0000-0000-0000-000000000001','71000000-0000-0000-0000-000000000001','ceo','active') on conflict (organization_id,user_id) do update set member_role=excluded.member_role,status=excluded.status"
+psql_admin -v ON_ERROR_STOP=1 -c "insert into public.organization_members(organization_id,user_id,member_role,status) values ('72000000-0000-0000-0000-000000000001','71000000-0000-0000-0000-000000000006','manager','active') on conflict (organization_id,user_id) do update set member_role=excluded.member_role,status=excluded.status"
 if [[ "$draft_status" -eq 0 ]] || ! grep -q "ACTIVE_OWNER_ORGANIZATION_MEMBERSHIP_REQUIRED" "$tmp_dir/draft-revocation-caller.log"; then
   echo "FAIL: draft creation was not rejected after owner-membership revocation"; cat "$tmp_dir/draft-lock-holder.log" "$tmp_dir/draft-revocation-caller.log"; exit 1
 fi
