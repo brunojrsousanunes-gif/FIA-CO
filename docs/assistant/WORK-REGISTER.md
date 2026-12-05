@@ -30,7 +30,9 @@ No marcar como VERIFICADO por haber editado un archivo o creado un commit.
 | W-009 | Media | Crear navegación maestra y comprobar enlaces de continuidad documental | VERIFICADO | README, mapa maestro, catálogo, traspaso y registros revisados; 98 documentos Markdown de docs y 135 enlaces del mapa comprobados contra el árbol; cero documentos sin clasificar y cero enlaces rotos |
 
 
-| W-010 | Alta | Implementar colaboración solo-first sin cuenta, evidencias privadas y panel de propietario | EN CURSO | PR #196 HEAD accef703; CI 47453436242 verde en PostgreSQL 16/17.6. Falta sincronizar con #192, Deno check/lockfile, Supabase CLI y E2E local autorizado |
+| W-010 | Alta | Implementar colaboración solo-first sin cuenta, evidencias privadas y panel de propietario | EN CURSO | PR #196; último commit funcional accef703; CI 47453436242 verde en PostgreSQL 16/17.6 y run documental 47453654966 verde. Falta sincronizar con #192, Deno check/lockfile, Supabase CLI y E2E local autorizado |
+| W-019 | Alta | Diseñar límites de abuso globales para los endpoints de invitados | PENDIENTE | Revisar limitación por sesión/invitación/endpoint con PostgreSQL; no introducir Redis/Upstash ni confiar en cabeceras IP sin verificar |
+| W-020 | Media | Definir cuota total y retención de evidencias por operación | PENDIENTE | Requiere política de negocio; no fijar límites ni borrar evidencias completas sin decisión y trazabilidad |
 | W-016 | Alta | Limpiar reservas de cargas de invitado abandonadas sin borrar evidencias completas | VERIFICADO | PR #196; TTL 1 h, bloqueo/lease de 5 min, limpieza Storage antes del registro; pruebas SQL/contrato y CI 47453436242 verde en PostgreSQL 16/17.6 |
 | W-017 | Media | Añadir limpieza periódica para operaciones sin actividad posterior | PENDIENTE | Diseñar un disparador sin servicio de pago; hoy la limpieza es oportunista al consultar o subir con una sesión válida |
 | W-018 | Alta | Cerrar carrera de autorización al crear borradores tripartitos durante revocación de membresía | VERIFICADO | PR #192 HEAD 1323b722; revalidación y bloqueo de empresas/membresía después del bloqueo idempotente; prueba concurrente y CI 47453033994 verde en PostgreSQL 16/17.6 |
@@ -60,7 +62,7 @@ No marcar como VERIFICADO por haber editado un archivo o creado un commit.
   - `tests/guest-collaboration-edge-contract.test.mjs`
   - `tests/guest-collaboration-page.test.mjs`
   - `tests/solo-first-owner-ui.test.mjs`
-- Commit / PR: HEAD `accef7038b9bb31e8a95495b794ce87ec94ae0dc` / [PR #196](https://github.com/brunojrsousanunes-gif/FIA-CO/pull/196), abierta y en borrador, apilada sobre #192; está 4 commits detrás del HEAD actual de #192 y requiere sincronización antes de cerrar.
+- Commit / PR: último commit funcional `accef7038b9bb31e8a95495b794ce87ec94ae0dc` / [PR #196](https://github.com/brunojrsousanunes-gif/FIA-CO/pull/196), abierta y en borrador, apilada sobre #192; después hubo actualizaciones documentales. La rama está 4 commits detrás del HEAD actual de #192 y requiere sincronización antes de cerrar.
 - Pruebas: GitHub Actions [47453436242](https://github.com/brunojrsousanunes-gif/FIA-CO/actions/runs/47453436242), success en PostgreSQL 16 y 17.6; incluye SQL de limpieza de reservas abandonadas y contrato de Edge. No ejecuta Deno check ni HTTP E2E.
 - Riesgos y pendientes: no hay Deno CLI, Supabase CLI ni `deno.lock`; no se ha hecho type-check de Edge Function ni prueba de integración local; no se ha aplicado migración ni desplegado función en Supabase remoto; antivirus, eliminación EXIF, retención/cuota global y notificaciones quedan pendientes.
 - Seguridad de evidencias: los archivos quedan `pending_scan` y `not_processed`; no afirmar que están limpios ni que se ha eliminado EXIF.
