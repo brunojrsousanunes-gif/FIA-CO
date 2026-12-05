@@ -30,7 +30,10 @@ No marcar como VERIFICADO por haber editado un archivo o creado un commit.
 | W-009 | Media | Crear navegación maestra y comprobar enlaces de continuidad documental | VERIFICADO | README, mapa maestro, catálogo, traspaso y registros revisados; 98 documentos Markdown de docs y 135 enlaces del mapa comprobados contra el árbol; cero documentos sin clasificar y cero enlaces rotos |
 
 
-| W-010 | Alta | Implementar colaboración solo-first sin cuenta, evidencias privadas y panel de propietario | EN CURSO | PR #196; CI 47092616808 verde en PostgreSQL 16/17.6. Cerrar solo tras Deno type-check, lockfile, validación con Supabase CLI y prueba de integración real autorizada |
+| W-010 | Alta | Implementar colaboración solo-first sin cuenta, evidencias privadas y panel de propietario | EN CURSO | PR #196 HEAD accef703; CI 47453436242 verde en PostgreSQL 16/17.6. Falta sincronizar con #192, Deno check/lockfile, Supabase CLI y E2E local autorizado |
+| W-016 | Alta | Limpiar reservas de cargas de invitado abandonadas sin borrar evidencias completas | VERIFICADO | PR #196; TTL 1 h, bloqueo/lease de 5 min, limpieza Storage antes del registro; pruebas SQL/contrato y CI 47453436242 verde en PostgreSQL 16/17.6 |
+| W-017 | Media | Añadir limpieza periódica para operaciones sin actividad posterior | PENDIENTE | Diseñar un disparador sin servicio de pago; hoy la limpieza es oportunista al consultar o subir con una sesión válida |
+| W-018 | Alta | Cerrar carrera de autorización al crear borradores tripartitos durante revocación de membresía | VERIFICADO | PR #192 HEAD 1323b722; revalidación y bloqueo de empresas/membresía después del bloqueo idempotente; prueba concurrente y CI 47453033994 verde en PostgreSQL 16/17.6 |
 | W-011 | Alta | Validar la Edge Function y el flujo de invitados en entorno Supabase local | PENDIENTE | Deno check, deno.lock, pruebas de redención/reanudación/revocación/carga y permisos; sin tocar el proyecto remoto |
 | W-012 | Alta antes de piloto | Probar el flujo con tres identidades y organizaciones independientes | PENDIENTE | Evidencia de permisos permitidos/denegados, invitaciones, confirmaciones, evidencias y revocación |
 | W-013 | Media | Completar avisos inteligentes configurables por empresa/usuario | PENDIENTE | Inspeccionar módulos existentes antes de ampliar; reglas deterministas, avisos informativos y no intrusivos |
@@ -57,8 +60,8 @@ No marcar como VERIFICADO por haber editado un archivo o creado un commit.
   - `tests/guest-collaboration-edge-contract.test.mjs`
   - `tests/guest-collaboration-page.test.mjs`
   - `tests/solo-first-owner-ui.test.mjs`
-- Commit / PR: `09dd5f160d7c7a2d18c3ffe00ddc0c2d5ac28a63` / [PR #196](https://github.com/brunojrsousanunes-gif/FIA-CO/pull/196), abierta y en borrador, apilada sobre la rama de #192.
-- Pruebas: GitHub Actions [47092616808](https://github.com/brunojrsousanunes-gif/FIA-CO/actions/runs/47092616808), success en PostgreSQL 16 y 17.6; batería, contrato público Pages y cadena completa de migraciones/inventario.
+- Commit / PR: HEAD `accef7038b9bb31e8a95495b794ce87ec94ae0dc` / [PR #196](https://github.com/brunojrsousanunes-gif/FIA-CO/pull/196), abierta y en borrador, apilada sobre #192; está 4 commits detrás del HEAD actual de #192 y requiere sincronización antes de cerrar.
+- Pruebas: GitHub Actions [47453436242](https://github.com/brunojrsousanunes-gif/FIA-CO/actions/runs/47453436242), success en PostgreSQL 16 y 17.6; incluye SQL de limpieza de reservas abandonadas y contrato de Edge. No ejecuta Deno check ni HTTP E2E.
 - Riesgos y pendientes: no hay Deno CLI, Supabase CLI ni `deno.lock`; no se ha hecho type-check de Edge Function ni prueba de integración local; no se ha aplicado migración ni desplegado función en Supabase remoto; antivirus, eliminación EXIF, retención/cuota global y notificaciones quedan pendientes.
 - Seguridad de evidencias: los archivos quedan `pending_scan` y `not_processed`; no afirmar que están limpios ni que se ha eliminado EXIF.
 - Siguiente paso: preparar entorno Deno/Supabase local y verificar la Edge Function sin usar credenciales ni modificar el proyecto remoto.
