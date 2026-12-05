@@ -27,6 +27,9 @@ node tests/architecture-boundaries.test.mjs
 node tests/pilot-access.test.mjs
 node tests/pilot-security-hardening.test.mjs
 node tests/pilot-negative-security-contracts.test.mjs
+node tests/progressive-intake.test.mjs
+node tests/document-requirements.test.mjs
+node tests/synthetic-fixture-contract.test.mjs
 
 # Compliance architecture
 node tests/compliance-gate.test.mjs
