@@ -11,17 +11,17 @@ for i in 1 2 3 4 5 6; do
     >"$tmpdir/reserve-$i.out" 2>&1 &
 done
 wait || true
-success_count="$(grep -l '\"ok\": true' "$tmpdir"/reserve-*.out | wc -l | tr -d ' ')"
+success_count="$(grep -l '"ok": true' "$tmpdir"/reserve-*.out | wc -l | tr -d ' ')"
 limit_count="$(grep -l 'GUEST_EVIDENCE_LIMIT_REACHED' "$tmpdir"/reserve-*.out | wc -l | tr -d ' ')"
 if [[ "$success_count" != "5" || "$limit_count" != "1" ]]; then
   echo "Guest evidence quota race failed: success=$success_count limit=$limit_count"
   cat "$tmpdir"/reserve-*.out
   exit 1
 fi
-$psql_cmd -c "BEGIN; SET ROLE service_role; SELECT public.revoke_operation_guest_invitation('75000000-0000-0000-0000-000000000001'); SELECT pg_sleep(1); COMMIT;" \
+$psql_cmd -c "BEGIN; SET ROLE service_role; SELECT public.revoke_operation_guest_invitation('75000000-0000-0000-0000-000000000001'); SELECT pg_sleep(2); COMMIT;" \
   >"$tmpdir/revoke.out" 2>&1 &
 revoke_pid=$!
-sleep 0.15
+sleep 0.5
 set +e
 $psql_cmd -c "SET ROLE service_role; SELECT public.record_operation_guest_event(repeat('c',64),'74000000-0000-0000-0000-000000000202','pickup.confirmed','{\"note\":\"after revoke\"}'::jsonb);" \
   >"$tmpdir/event-after-revoke.out" 2>&1

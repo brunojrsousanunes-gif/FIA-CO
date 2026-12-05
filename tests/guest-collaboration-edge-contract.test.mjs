@@ -86,7 +86,7 @@ assert.ok(edge.includes('has_solo_first_operation_authority'), 'Invitations and 
 assert.ok(edge.includes('PENDING_INVITATION_ALREADY_EXISTS'));
 assert.ok(edge.includes('OWNER_ORGANIZATION_INACTIVE'));
 assert.ok(edge.includes('OPERATION_NOT_AVAILABLE'));
-assert.ok(edge.includes('GUEST_ACCESS_REVOCATION_FAILED'));
+assert.ok(edge.includes('INVITATION_REVOKE_FAILED'));
 assert.ok(edge.includes('list_guest_events'));
 assert.ok(edge.includes('list_guest_invitations'));
 assert.ok(edge.includes('GUEST_INVITATIONS_READ_FAILED'));
@@ -120,6 +120,9 @@ assert.ok(hardening.includes('create or replace function public.record_operation
 assert.ok(hardening.includes('create or replace function public.reserve_operation_guest_evidence_upload'));
 assert.ok(hardening.includes('create or replace function public.complete_operation_guest_evidence_upload'));
 assert.ok(hardening.includes('create or replace function public.release_operation_guest_evidence_upload'));
+assert.ok(hardening.includes('revoke insert, update on public.operation_guest_sessions from service_role'));
+assert.ok(hardening.includes('revoke update on public.operation_guest_evidence from service_role'));
+
 assert.ok(hardening.includes("upload_status text not null default 'complete'"));
 assert.ok(edge.includes('db.rpc("record_operation_guest_event"'));
 assert.ok(edge.includes('db.rpc("reserve_operation_guest_evidence_upload"'));
