@@ -1,9 +1,9 @@
 # FIA&CO — registro de trabajo
 
-**Actualizado:** 28-11-2026.  
+**Actualizado:** 05-12-2026.  
 Este registro es la cola operativa compartida. Verificar cada estado contra GitHub, CI, código y entorno antes de actuar.
 
-> **Prioridad actual:** W-019 es la tarea activa de consolidación. W-001 a W-018 se conservan como tareas históricas o especializadas procedentes del registro anterior; sus estados deben revalidarse antes de ejecutarlas. No se descarta ninguna por el hecho de no ser prioritaria hoy.
+> **Prioridad actual:** W-019 mantiene la consolidación de seguridad y base técnica; W-031 dirige la integración funcional de alta empresarial y expediente tripartito. W-001 a W-018 se conservan como tareas históricas o especializadas; sus estados deben revalidarse antes de ejecutarlas. No se descarta ninguna por el hecho de no ser prioritaria hoy.
 
 ## Estados permitidos
 
@@ -22,6 +22,7 @@ No marcar como VERIFICADO por haber editado un archivo o creado un commit.
 | ID | Prioridad | Trabajo | Estado | Condición para cerrar |
 |---|---|---|---|---|
 | W-019 | Crítica | Consolidar las bases del proyecto: estado, inventario de PR, contratos, migraciones y plan de integración aislada | EN CURSO | Estado actualizado; diffs clasificados; SDD en `SDD-FOUNDATION-CONSOLIDATION.md` refinada con evidencia; integración aislada; pruebas completas y auditoría independiente. No requiere merge ni cambios remotos. |
+| W-031 | Alta | Alta empresarial y expediente tripartito integrado | EN CURSO | Integración inicial en rama aislada; CI #996 / run 47459762878 success en PostgreSQL 16 y 17.6. Pendientes: creación real de empresa, autoridad, conexión del expediente y trazabilidad unificada. Sin merge ni cambios remotos. |
 
 ## Cola histórica y tareas especializadas conservadas
 
@@ -35,7 +36,7 @@ Las tareas se mantienen para no perder contexto. Sus estados históricos no sust
 | W-004 | Media | Revisar PR #127 y protección de búsquedas/memoria sensibles | PENDIENTE | Inspeccionar diff, dependencias, pruebas y valor exclusivo; conservar lo útil. |
 | W-005 | Media | Auditar documentos legales, contratos y activos comerciales | PENDIENTE | Inventario con estado y referencias; ninguna eliminación por defecto. |
 | W-006 | Media | Reconciliar matriz histórica de consolidación con #185 | PENDIENTE | Actualización trazable; no asumir que #185 sigue siendo la línea vigente. |
-| W-007 | Alta antes de piloto real | Revisar Supabase remoto en modo lectura y planificar migraciones | EN REVISIÓN en corte 18-11 | Proyecto observado INACTIVE el 28-11; historial remoto no se pudo consultar. No reactivar ni escribir sin autorización específica. |
+| W-007 | Alta antes de piloto real | Revisar Supabase remoto en modo lectura y planificar migraciones | EN REVISIÓN en corte 18-11 | Comprobado el 05-12: ACTIVE_HEALTHY, 22 migraciones aplicadas y 0 Edge Functions desplegadas. Solo lectura; no aplicar cambios sin autorización específica. |
 | W-008 | Media | Verificar arquitectura de recuperación y distinguir módulos demo de capacidades integradas | EN REVISIÓN | El backup local usa SHA-256 sin clave: checksum contra corrupción accidental, no autenticación ni cifrado. Restauración real no probada; no usar como backup de producción. |
 | W-009 | Media | Crear navegación maestra y comprobar enlaces de continuidad documental | VERIFICADO en corte anterior | El resultado histórico no valida los enlaces añadidos después. |
 | W-010 | Alta | Reconciliar espacios empresariales, departamentos, roles y permisos configurables con la estructura existente | EN REVISIÓN en PR #194 | Inventario de tablas, RLS, funciones, consumidores y pruebas; reutilizar organizaciones y pertenencias existentes; no crear duplicidades. |
