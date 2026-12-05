@@ -123,6 +123,20 @@ assert.ok(hardening.includes('create or replace function public.release_operatio
 assert.ok(hardening.includes('revoke insert, update on public.operation_guest_sessions from service_role'));
 assert.ok(hardening.includes('revoke update on public.operation_guest_evidence from service_role'));
 
+assert.ok(hardening.includes("upload_status in ('uploading','complete','cleanup_pending')"));
+assert.ok(hardening.includes("interval '1 hour'"));
+assert.ok(hardening.includes("interval '5 minutes'"));
+assert.ok(hardening.includes('for update skip locked'));
+assert.ok(hardening.includes('create or replace function public.claim_expired_operation_guest_evidence_uploads'));
+assert.ok(hardening.includes('create or replace function public.finish_expired_operation_guest_evidence_cleanup'));
+assert.ok(edge.includes('async function cleanupExpiredGuestUploads'));
+assert.ok(edge.includes('db.rpc("claim_expired_operation_guest_evidence_uploads"'));
+assert.ok(edge.includes('storage.remove([objectPath])'));
+assert.ok(edge.includes('storage.list(parentPath, {'));
+assert.ok(edge.includes('db.rpc("finish_expired_operation_guest_evidence_cleanup"'));
+assert.equal((edge.match(/await cleanupExpiredGuestUploads\(db, sessionHash\);/g) || []).length, 2,
+  'Abandoned guest uploads are cleaned on valid guest view and upload requests');
+
 assert.ok(hardening.includes("upload_status text not null default 'complete'"));
 assert.ok(edge.includes('db.rpc("record_operation_guest_event"'));
 assert.ok(edge.includes('db.rpc("reserve_operation_guest_evidence_upload"'));
