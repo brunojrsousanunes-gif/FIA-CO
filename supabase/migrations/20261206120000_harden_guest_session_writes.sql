@@ -213,5 +213,7 @@ revoke all on function public.release_operation_guest_evidence_upload(text,uuid)
 grant execute on function public.release_operation_guest_evidence_upload(text,uuid) to service_role;
 
 revoke insert on public.operation_guest_events, public.operation_guest_evidence from service_role;
+revoke insert, update on public.operation_guest_sessions from service_role;
+revoke update on public.operation_guest_evidence from service_role;
 
 commit;

@@ -88,7 +88,10 @@ begin
     raise exception 'GUEST_EVIDENCE_RELEASE_LEFT_METADATA';
   end if;
   if has_table_privilege('service_role','public.operation_guest_events','INSERT')
-     or has_table_privilege('service_role','public.operation_guest_evidence','INSERT') then
+     or has_table_privilege('service_role','public.operation_guest_evidence','INSERT')
+     or has_table_privilege('service_role','public.operation_guest_evidence','UPDATE')
+     or has_table_privilege('service_role','public.operation_guest_sessions','INSERT')
+     or has_table_privilege('service_role','public.operation_guest_sessions','UPDATE') then
     raise exception 'SERVICE_ROLE_CAN_BYPASS_GUEST_WRITE_RPC';
   end if;
   if not has_function_privilege('service_role','public.record_operation_guest_event(text,uuid,text,jsonb)','EXECUTE')
