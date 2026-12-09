@@ -262,3 +262,26 @@ W-019 sigue EN CURSO. Siguiente paso: especificar y corregir la separación de m
 - Para probar `release_inventory_reservation` se creó una reserva fixture con ID estable; el intento cruzado debe devolver `INVENTORY_FORBIDDEN` y después el propietario la libera para no contaminar los balances del resto de pruebas.
 - CI #879, run `46100697588`, commit `0fceefcf6dee3f5dd6fe92450bf51abd95028f6e`: **success** en PostgreSQL 16 y 17.6; marcador `CROSS-ORGANIZATION INVENTORY RPC WRITES DENIED: PASS`.
 - El ensayo cubre también la vista `inventory_stock` y las tablas base. No se ha modificado la política pendiente de empresas suspendidas.
+
+
+## Corte operativo — 09-12-2026
+
+### W-019 — consolidación y auditoría de bases — EN CURSO
+
+- PR #192, #194 y #195 se comprobaron en vivo: siguen abiertas; #194 y #195 son borradores.
+- PR #195 integra #192 y #194 en `work/fia-co-foundation-2026-11-28`. CI #883 / run `46100853186` pasó en PostgreSQL 16 y 17.6 para el HEAD de código `765539a84ede45c12f1f78942320427ff492e08d`.
+- El 09-12 se añadió el documento de diseño `docs/SDD-REAL-BUSINESS-ONBOARDING-AND-TRIPARTITE-INVITATIONS-V1.md`, commit `2c3bd7770a6c0dd61ebc421cf72f632ce284e76e`. Es documentación, no implementación runtime; no tiene CI asociado localizado.
+- Supabase volvió a estar disponible: `ACTIVE_HEALTHY`, PostgreSQL 17.6. Historial remoto consultado: 22 migraciones.
+- Hallazgos actuales: nueve funciones públicas SECURITY DEFINER ejecutables por authenticated; tabla privada `synthetic_cleanup_runs` con RLS desactivado pero sin grants de cliente; tres tablas privadas con RLS y sin policies ni grants de cliente; 48 índices sin uso registrado. Protección de contraseñas filtradas continúa desactivada por decisión del propietario.
+- No se aplicaron cambios remotos ni se fusionó/desplegó nada.
+- Cierre pendiente: revisión completa de las funciones, grants/policies, comparación exacta de migraciones y revisión independiente del diff integrado.
+
+### W-020 — alta empresarial e invitaciones reales — PENDIENTE DE IMPLEMENTACIÓN
+
+- Brecha comprobada y especificada en `docs/SDD-REAL-BUSINESS-ONBOARDING-AND-TRIPARTITE-INVITATIONS-V1.md`.
+- El registro actual solo crea cuenta y solicita acceso a organización sintética; no existe recorrido completo de alta empresarial real.
+- No se ha localizado tabla independiente de invitaciones a empresas.
+- La interfaz no invoca `create_operation_draft`; las consultas de operaciones siguen filtradas a sintéticas.
+- Próximo orden: cerrar matriz de roles y aprobación; diseñar solicitud de alta; diseñar invitación segura, revocable y de un solo uso; implementar migración/RPC/tests en rama aislada; conectar UI y expediente real sin mezclar demo y datos reales.
+- No integrar proveedor de correo ni generar costes: primera versión con enlace manual compartible, si el diseño final lo confirma.
+- No tocar Supabase remoto ni habilitar datos reales.
