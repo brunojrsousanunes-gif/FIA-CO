@@ -246,3 +246,30 @@ La prueba de aislamiento de inventario incluye ahora `public.inventory_stock`: u
 ### Verificación completa de las RPC de inventario
 
 La batería ya comprueba denegación entre empresas para movimiento, reserva y liberación de reserva. La prueba usa una reserva fixture estable y la libera después como propietario para no alterar el balance de stock. La vista `inventory_stock` también queda cubierta frente a lectura cruzada. CI #879 pasó en PostgreSQL 16 y 17.6 (run `46100697588`). La política de inventario para empresas suspendidas sigue sin definición y no se modifica.
+
+
+## Traspaso operativo — 09-12-2026
+
+### Estado vivo consultado
+
+- PR #192 abierta; HEAD `1323b7224938a67c48bcb2852b456aae856d342f`; CI run #985 SUCCESS en PostgreSQL 16 y 17.6.
+- PR #194 abierta en draft; HEAD `a68f2778f9844d1c20ccb008c993d8e07ab66318`; CI run #791 SUCCESS en PostgreSQL 16 y 17.6.
+- PR #195 abierta en draft; rama `work/fia-co-foundation-2026-11-28`; HEAD de código anterior al nuevo commit documental `765539a84ede45c12f1f78942320427ff492e08d`; CI run #883 SUCCESS en PostgreSQL 16 y 17.6.
+- Commit documental añadido el 09-12: `2c3bd7770a6c0dd61ebc421cf72f632ce284e76e`. SDD nuevo verificado desde GitHub. No se encontró CI para ese commit.
+- Supabase FIA-CO está `ACTIVE_HEALTHY`, PostgreSQL 17.6. Historial remoto: 22 migraciones.
+
+### Hallazgos que condicionan el trabajo
+
+- Nueve funciones públicas SECURITY DEFINER son ejecutables por authenticated; revisar cada cuerpo, validación de actor, alcance y permisos. No revocar EXECUTE de forma masiva: son RPC de aplicación y la autorización debe evaluarse función por función.
+- `private.synthetic_cleanup_runs` tiene RLS desactivado, pero no concede permisos directos a anon/authenticated. Endurecimiento pendiente, sin evidencia de exposición por permisos de cliente.
+- Tres tablas privadas tienen RLS activado sin policies y sin grants de cliente; mantenerlas cerradas.
+- 48 índices aparecen sin uso registrado; no eliminarlos sin análisis.
+- No se modificó el ajuste de protección frente a contraseñas filtradas por decisión del propietario.
+- El registro y el Centro de Operaciones siguen centrados en organizaciones/operaciones sintéticas. La RPC de borrador tripartito existe, pero la interfaz no la utiliza. No hay invitación empresarial independiente localizada.
+
+### Próximo paso técnico
+
+1. Continuar W-019 con comparación exacta de las 22 migraciones remotas frente a la cadena de la rama y revisión de los cuerpos/grants de las nueve RPC SECURITY DEFINER.
+2. Mantener el SDD nuevo como especificación, no como función implementada.
+3. Iniciar W-020 en la rama aislada: alta empresarial, invitación revocable de un solo uso y conexión de expediente real, con pruebas negativas y datos sintéticos.
+4. Mantener bloqueados merge, despliegue, SQL/migraciones remotas, cambios Auth/Storage/RLS remotos y uso con datos reales.
