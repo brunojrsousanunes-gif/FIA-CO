@@ -61,7 +61,7 @@ begin
   if target_organization is null
      or normalized_email is null
      or normalized_email !~* '^[A-Z0-9._%+\-]+@[A-Z0-9.\-]+\.[A-Z]{2,}$'
-     or target_role not in ('member','manager') then
+     or target_role is null or target_role not in ('member','manager') then
     raise exception 'INVALID_INVITATION_INPUT' using errcode='22023';
   end if;
   if expiry <= statement_timestamp()
@@ -94,6 +94,13 @@ begin
   ) then
     raise exception 'USER_ALREADY_HAS_ORGANIZATION_MEMBERSHIP' using errcode='23505';
   end if;
+
+  update private.organization_invitations
+  set revoked_at=statement_timestamp()
+  where organization_id=target_organization
+    and invited_email=normalized_email
+    and accepted_at is null and revoked_at is null
+    and expires_at <= statement_timestamp();
 
   if exists (
     select 1 from private.organization_invitations i
