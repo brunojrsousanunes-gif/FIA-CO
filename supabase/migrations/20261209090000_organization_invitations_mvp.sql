@@ -125,7 +125,7 @@ as $function$
 declare
   caller uuid := (select auth.uid());
   caller_email text := lower(btrim(coalesce(auth.jwt()->>'email','')));
-  email_verified boolean := coalesce((auth.jwt()->>'email_verified')::boolean,false);
+  email_verified_at timestamptz;
   invitation private.organization_invitations;
   org_status text;
 begin
@@ -135,7 +135,10 @@ begin
   if target_token is null or target_token !~ '^[a-f0-9]{64}$' then
     raise exception 'INVALID_INVITATION_TOKEN' using errcode='22023';
   end if;
-  if not email_verified or caller_email = '' then
+  select lower(btrim(u.email)),u.email_confirmed_at
+    into caller_email,email_verified_at
+  from auth.users u where u.id=caller;
+  if caller_email is null or caller_email = '' or email_verified_at is null then
     raise exception 'VERIFIED_EMAIL_REQUIRED' using errcode='42501';
   end if;
 
