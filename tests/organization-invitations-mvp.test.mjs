@@ -27,7 +27,8 @@ test('invitation creation requires active real organization and CEO/admin member
 });
 
 test('acceptance requires verified matching email and rejects replay, expiry and revocation', () => {
-  assert.match(migration, /email_verified boolean := coalesce\(\(auth\.jwt\(\)->>'email_verified'\)::boolean,false\)/i);
+  assert.match(migration, /u\.email_confirmed_at/i);
+  assert.match(migration, /email_verified_at is null/i);
   assert.match(migration, /invitation\.invited_email <> caller_email/i);
   assert.match(migration, /INVITATION_ALREADY_USED/i);
   assert.match(migration, /INVITATION_EXPIRED/i);
