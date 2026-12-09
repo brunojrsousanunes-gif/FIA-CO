@@ -33,6 +33,8 @@ js/provider-connection-demo.js
 js/form-models.js
 js/portal-panels.js
 js/operation-center.js
+js/supabase-browser-client.js
+js/supabase-public-config.js
 
 # Public assets
 assets/fia-co-trust-compute.svg

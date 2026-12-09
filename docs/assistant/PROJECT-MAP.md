@@ -2,8 +2,8 @@
 
 - **Función:** índice de navegación para personas y asistentes IA.
 - **Alcance:** documentación, producto, código, base de datos, seguridad, pruebas y operación.
-- **Revisión de estructura:** 2026-11-14.
-- **Rama inspeccionada:** `integration/fia-co-verified-snapshot-2026-11-14`.
+- **Revisión de estructura:** 2026-11-28 (índice de navegación; verificar rutas en cada cambio).
+- **Rama de referencia para consolidación:** `work/fia-co-foundation-2026-11-28`; comprobar HEAD vivo.
 - **Nota:** el mapa describe rutas encontradas en el repositorio. No certifica que cada capacidad esté desplegada o lista para uso real.
 
 ## 1. Cómo orientarse en menos de dos minutos
@@ -11,7 +11,8 @@
 | Necesidad | Empieza aquí |
 |---|---|
 | Entender el proyecto y sus reglas | [README](../../README.md) → [Skills del proyecto](../../skills/fia-co-project/SKILL.md) |
-| Saber qué está hecho y qué falta | [Traspaso de trabajo](PROJECT-HANDOFF.md) |
+| Saber qué está hecho y qué falta | [Estado actual del proyecto](ESTADO_ACTUAL_DEL_PROYECTO.md) → [Traspaso](PROJECT-HANDOFF.md) |
+| Entender requisitos y criterios de integración | [SDD de consolidación](SDD-FOUNDATION-CONSOLIDATION.md) |
 | Encontrar el documento correcto | Este mapa → [Catálogo documental](DOCUMENTATION-CATALOG.md) |
 | Retomar una tarea técnica | [Registro de trabajo interno](WORK-REGISTER.md) → código y pruebas relacionadas |
 | Resolver una cuestión de seguridad | [Skill de seguridad](../../skills/fia-co-security-review/SKILL.md) → [arquitectura y límites](../FIA-CO-ARCHITECTURE-BOUNDARIES.md) |
@@ -316,3 +317,12 @@ No asumir que dos archivos están relacionados por tener nombres parecidos. Conf
 ## 10. Mantenimiento del mapa
 
 Actualizar este documento solo cuando cambien rutas, módulos principales o relaciones entre áreas. Para el trabajo ordinario, actualizar el traspaso y el registro de tareas; no generar burocracia documental innecesaria.
+
+## 11. Consolidación W-019 — 28-11-2026
+
+- Estado y especificación: [SDD de consolidación](SDD-FOUNDATION-CONSOLIDATION.md).
+- Registro operativo: [WORK-REGISTER](WORK-REGISTER.md).
+- Traspaso: [PROJECT-HANDOFF](PROJECT-HANDOFF.md).
+- Integración de validación: [PR #195](https://github.com/brunojrsousanunes-gif/FIA-CO/pull/195), borrador sin fusionar.
+- CI #793 verificado en PostgreSQL 16 y 17.6. Esto acredita la rama/PR, no producción.
+- Supabase FIA-CO INACTIVE; no reactivar ni aplicar migraciones sin autorización.
