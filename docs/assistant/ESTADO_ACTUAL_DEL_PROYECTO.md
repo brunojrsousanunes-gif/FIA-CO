@@ -348,3 +348,43 @@ La prueba adversarial ahora consulta `public.inventory_stock` como manager de ot
 ### Cobertura completa de RPC de inventario entre empresas — 28-11-2026
 
 La prueba adversarial cubre ahora las tres RPC SECURITY DEFINER: `record_inventory_movement`, `reserve_inventory_item` y `release_inventory_reservation`. Un manager de otra organización debe recibir `INVENTORY_FORBIDDEN` al intentar escribir o cerrar una reserva ajena. La reserva de prueba se libera después con la identidad propietaria para preservar los balances. También se comprueba que la vista `inventory_stock` no filtra filas entre empresas. CI #879, run `46100697588`, commit `0fceefcf6dee3f5dd6fe92450bf51abd95028f6e`: success en PostgreSQL 16 y 17.6. Sin cambios en la regla funcional pendiente para organizaciones suspendidas.
+
+
+## Actualización verificada — 09-12-2026
+
+### GitHub y CI
+
+- PR #192 sigue abierta, no fusionada. HEAD consultado: `1323b7224938a67c48bcb2852b456aae856d342f`. Run #985 / `47453033994`: SUCCESS en PostgreSQL 16 y 17.6.
+- PR #194 sigue abierta en borrador. HEAD consultado: `a68f2778f9844d1c20ccb008c993d8e07ab66318`. Run #791 / `44338301228`: SUCCESS en PostgreSQL 16 y 17.6.
+- PR #195 sigue abierta en borrador. Rama `work/fia-co-foundation-2026-11-28`. Antes de la actualización documental, HEAD `765539a84ede45c12f1f78942320427ff492e08d`; run #883 / `46100853186`: SUCCESS en PostgreSQL 16 y 17.6, con sintaxis JS, contrato Pages, batería automatizada y cadena completa de migraciones/pruebas.
+- El 09-12 se añadió el SDD `docs/SDD-REAL-BUSINESS-ONBOARDING-AND-TRIPARTITE-INVITATIONS-V1.md` mediante commit `2c3bd7770a6c0dd61ebc421cf72f632ce284e76e`. Se verificó su lectura desde GitHub. No se encontró ejecución CI asociada a ese commit documental.
+- Ninguna PR se ha fusionado en esta actuación. No se ha modificado `main`.
+
+### Supabase remoto — lectura del 09-12-2026
+
+- Proyecto FIA-CO `etttredbkbcgqwciipls`: `ACTIVE_HEALTHY`; PostgreSQL 17.6.1.
+- Historial remoto consultable: 22 migraciones registradas.
+- Inventario consultado: 65 tablas entre los esquemas incluidos en la consulta.
+- Hallazgo del linter: 9 funciones `SECURITY DEFINER` del esquema público ejecutables por `authenticated`. Es un aviso que exige revisar cuerpo, autorización interna y necesidad de exposición; no demuestra por sí solo vulnerabilidad.
+- `private.synthetic_cleanup_runs` tiene RLS desactivado. La consulta de privilegios confirma que `anon` y `authenticated` no tienen SELECT/INSERT/UPDATE/DELETE sobre ella. Es endurecimiento pendiente; no se ha observado exposición por permisos de cliente.
+- Tres tablas privadas tienen RLS activado sin policies y tampoco conceden privilegios directos a roles cliente. No crear policies ni abrir permisos solo para eliminar el aviso.
+- El linter informa de 48 índices sin uso registrado. No eliminarlos sin análisis de consultas, tamaño y carga.
+- La protección Auth frente a contraseñas filtradas continúa desactivada por decisión expresa del propietario para esta fase. No modificar.
+- No se ejecutó SQL de escritura, migración, cambio Auth/Storage/RLS, reactivación, despliegue ni modificación de datos remotos.
+
+### Brecha funcional confirmada
+
+- El registro actual crea una cuenta Auth y solicita acceso a una organización sintética mediante `request_pilot_access`; la RPC rechaza organizaciones no sintéticas.
+- El Centro de Operaciones filtra operaciones y pertenencias sintéticas.
+- No se ha encontrado una tabla independiente para invitar personas a una empresa.
+- La aceptación de una participación de operación exige que el usuario ya tenga pertenencia activa a la organización participante.
+- La RPC `create_operation_draft` existe para tres organizaciones reales distintas y activas, pero la interfaz actual revisada no la invoca.
+- Por tanto, el recorrido de alta empresarial e invitación real aún no está conectado de extremo a extremo.
+
+### Siguiente trabajo
+
+- Se creó el SDD de alta empresarial e invitaciones tripartitas con alcance, reglas, diseño, pruebas y límites.
+- Mantener W-019 abierto: integración y revisión independiente de las bases.
+- Preparar W-020: implementar por etapas el alta empresarial, invitaciones de organización y conexión del expediente real en la rama aislada, después de cerrar contratos y revisar migraciones pendientes.
+- Antes de cualquier piloto real: reconciliar las 22 migraciones remotas con la cadena local, revisar las diez migraciones de endurecimiento pendientes, probar recuperación, revisar Auth/GoTrue y diseñar Storage privado.
+- Todo sigue limitado a rama aislada y CI con datos sintéticos. Sin merge, despliegue ni cambios remotos.
