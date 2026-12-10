@@ -7,9 +7,9 @@ name: MVP tests
 on:
   workflow_dispatch:
   pull_request:
-    branches: [main]
+    branches: [main, 'work/**']
   push:
-    branches: [fia-development, legal-use-cases, wallet-crypto-demo, multiuser-demo, multiuser-hardened, test/ceo-organization-data-boundaries-ci3, feat/solo-first-collaboration-foundation, feat/ceo-authority-manual-business-registration]
+    branches: [fia-development, legal-use-cases, wallet-crypto-demo, multiuser-demo, multiuser-hardened, test/ceo-organization-data-boundaries-ci3, feat/solo-first-collaboration-foundation, feat/ceo-authority-manual-business-registration, 'work/**']
 
 permissions:
   contents: read
