@@ -31,9 +31,9 @@ assert.match(html,/La publicación compartida sigue bloqueada hasta que las tres
 assert.match(js,/organizations\.length<3/,'El formulario no debe habilitarse si el usuario no tiene tres membresías empresariales reales.');
 assert.match(js,/create_real_operation_draft/,'La creación real debe tener clave idempotente propia.');
 assert.match(js,/\/rest\/v1\/rpc\/create_operation_draft/,'La interfaz debe llamar al RPC real de borradores, no al RPC sintético.');
-assert.match(js,/target_seller_organization: seller/,'La solicitud debe enviar el vendedor al RPC real.');
-assert.match(js,/target_carrier_organization: carrier/,'La solicitud debe enviar el transportista al RPC real.');
-assert.match(js,/target_buyer_organization: buyer/,'La solicitud debe enviar el comprador al RPC real.');
+assert.match(js,/target_seller_organization:\\s*seller/,'La solicitud debe enviar el vendedor al RPC real.');
+assert.match(js,/target_carrier_organization:\\s*carrier/,'La solicitud debe enviar el transportista al RPC real.');
+assert.match(js,/target_buyer_organization:\\s*buyer/,'La solicitud debe enviar el comprador al RPC real.');
 assert.match(js,/Todavía no está publicado ni se han enviado invitaciones/,'La confirmación no debe presentar el borrador como publicado.');
 assert.match(js,/state\.soloFirstOrganizations\.some\(item=>item\.organization_id===id\)/,'No se deben poder enviar organizaciones fuera de las membresías cargadas.');
 
