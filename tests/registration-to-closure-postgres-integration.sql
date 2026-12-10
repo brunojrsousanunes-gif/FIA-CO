@@ -256,6 +256,27 @@ select public.create_operation_draft(
 ) as operation_id \gset
 select set_config('fia.operation_id', :'operation_id', false);
 
+-- The buyer must not discover the draft or its participant row before the
+-- seller explicitly publishes invitations.
+reset role;
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000013';
+set role authenticated;
+do $draft_is_private_until_publication$
+begin
+  if exists (
+    select 1 from public.operations
+    where id=current_setting('fia.operation_id')::uuid
+  ) then raise exception 'BUYER_CAN_READ_UNPUBLISHED_DRAFT'; end if;
+  if exists (
+    select 1 from public.operation_participants
+    where operation_id=current_setting('fia.operation_id')::uuid
+  ) then raise exception 'BUYER_CAN_READ_UNPUBLISHED_PARTICIPANT_ROWS'; end if;
+end
+$draft_is_private_until_publication$;
+reset role;
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000012';
+set role authenticated;
+
 -- L0 companies must not publish a shared operation before L3 is authorized.
 do $shared_operation_is_blocked_before_l3$
 begin
