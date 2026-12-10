@@ -302,7 +302,7 @@ begin
   if found then
     if existing_event.request_id <> target_request
        or existing_event.actor_id <> caller
-       or existing_event.action <> case when decision = 'approve' then 'approved' else 'rejected' end then
+       or existing_event.action <> (case when decision = 'approve' then 'approved' else 'rejected' end) then
       raise exception 'IDEMPOTENCY_KEY_REUSED' using errcode = '22023';
     end if;
     return application;
@@ -449,7 +449,7 @@ begin
   if found then
     if existing_event.target_user_id <> target_user
        or existing_event.actor_id <> caller
-       or existing_event.action <> case when decision = 'grant' then 'granted' else 'revoked' end then
+       or existing_event.action <> (case when decision = 'grant' then 'granted' else 'revoked' end) then
       raise exception 'IDEMPOTENCY_KEY_REUSED' using errcode = '22023';
     end if;
     return existing_event.id;
@@ -546,7 +546,7 @@ begin
     if existing_event.organization_id <> target_organization
        or existing_event.target_user_id <> target_user
        or existing_event.actor_id <> caller
-       or existing_event.action <> case when decision = 'grant' then 'granted' else 'revoked' end then
+       or existing_event.action <> (case when decision = 'grant' then 'granted' else 'revoked' end) then
       raise exception 'IDEMPOTENCY_KEY_REUSED' using errcode = '22023';
     end if;
     return existing_event.id;
