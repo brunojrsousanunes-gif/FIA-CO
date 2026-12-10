@@ -20,3 +20,19 @@
 .solo-invite-output input{width:100%}
 .solo-first-grid a{color:#d8b15c;overflow-wrap:anywhere}
 @media(max-width:760px){.solo-first-grid,.solo-first-fields{grid-template-columns:1fr}}
+
+
+.business-registration-panel,.ceo-business-queue{margin:1.5rem 0;padding:1.2rem;border:1px solid var(--gold);border-radius:14px;background:#d9ab5208}
+.business-registration-panel form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.9rem;max-width:none}
+.business-registration-panel form button{grid-column:1/-1}
+.business-registration-panel input,.business-registration-panel select,.ceo-request-card textarea{width:100%;padding:.85rem 1rem;border:1px solid var(--line);border-radius:10px;background:#071018;color:var(--text)}
+.business-registration-panel small{display:block;margin-top:.8rem;color:var(--muted)}
+.business-request-state{padding:.7rem;border-left:3px solid var(--gold);background:#d9ab5208}
+.ceo-business-queue{border-color:#5c8eaa;background:#0d1a24}
+.ceo-request-card{margin:.8rem 0;padding:1rem;border:1px solid var(--line);border-radius:12px;background:#09131c}
+.ceo-request-card h3{color:var(--gold)}
+.ceo-request-card p{overflow-wrap:anywhere}
+.ceo-request-card textarea{min-height:72px;resize:vertical;margin:.5rem 0}
+.ceo-request-actions{display:flex;gap:.7rem;flex-wrap:wrap}
+.ceo-request-actions button{flex:1;min-width:150px}
+@media(max-width:700px){.business-registration-panel form{grid-template-columns:1fr}.business-registration-panel form button{grid-column:auto}.ceo-request-actions{display:grid;grid-template-columns:1fr}}
