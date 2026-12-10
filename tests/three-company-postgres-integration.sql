@@ -15,10 +15,10 @@ insert into auth.users(id) values
  ('71000000-0000-0000-0000-000000000006'),
  ('71000000-0000-0000-0000-000000000007');
 
-insert into public.organizations(id,name,status) values
- ('72000000-0000-0000-0000-000000000001','Vendedor Demo CI','active'),
- ('72000000-0000-0000-0000-000000000002','Comprador Demo CI','active'),
- ('72000000-0000-0000-0000-000000000003','Transportista Demo CI','active');
+insert into public.organizations(id,name,status,is_synthetic) values
+ ('72000000-0000-0000-0000-000000000001','Vendedor Demo CI','active',false),
+ ('72000000-0000-0000-0000-000000000002','Comprador Demo CI','active',false),
+ ('72000000-0000-0000-0000-000000000003','Transportista Demo CI','active',false);
 
 -- These are pre-approved test companies; the dedicated registration
 -- rehearsal separately exercises the CEO review and approval path.
