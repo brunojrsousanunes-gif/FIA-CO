@@ -46,4 +46,6 @@ assert.ok(financeDeclaration >= 0 && financeUse >= 0 && financeDeclaration < fin
   'finance debe inicializarse antes de utilizarse al renderizar el detalle.');
 
 assert.match(source,/const ownOrganizations=new Set\(state\.memberships\.filter\(item=>item\.status==='active'\)\.map\(item=>item\.organization_id\)\),participants=state\.detail\.participants\.filter/,'A user with multiple organization memberships must see each role action independently.');
-assert.match(source,/participant\.accepted_by!==state\.user\?\.id/,'Confirmation actions must be limited to the user who accepted that participant role.');\nassert.match(source,/op\.created_by===state\.user\?\.id/,'Only the operation creator may see manager-only actions.');\nconsole.log('PRIVATE OPERATION CENTER SYNTHETIC ISOLATION + DETAIL RENDER: PASS');
+assert.match(source,/participant\.accepted_by!==state\.user\?\.id/,'Confirmation actions must be limited to the user who accepted that participant role.');
+assert.match(source,/op\.created_by===state\.user\?\.id/,'Only the operation creator may see manager-only actions.');
+console.log('PRIVATE OPERATION CENTER SYNTHETIC ISOLATION + DETAIL RENDER: PASS');
