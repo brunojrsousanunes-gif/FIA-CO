@@ -20,5 +20,6 @@ assert.match(js,/async function submitRealIncident\(event\)[\s\S]*?getPendingReq
 assert.match(js,/IDEMPOTENCY_KEY_REUSED[\s\S]*?clearPendingRequestKey\(pending\.storageKey\)/,'Una incidencia repetida debe verificarse antes de confirmar.');
 assert.match(js,/async function resolveRealIncident\(incident\)[\s\S]*?state\.selected\.created_by!==state\.user\?\.id/,'La interfaz solo debe ofrecer resolución al creador de la operación.');
 assert.match(js,/realIncidentActions\.append\(button\)/,'Las incidencias abiertas deben ofrecer resolución cuando corresponda.');
+assert.match(js,/op\.is_synthetic===false&&acceptedRealParticipant&&op\.created_by===state\.user\?\.id/,'Solo el creador que haya aceptado su participación puede resolver incidencias reales.');
 
 console.log('Real enterprise operation UI contract passed');
