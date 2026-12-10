@@ -13,6 +13,10 @@ assert.match(migration,/alter table private\.organization_l3_authority_appointme
 assert.match(migration,/revoke all on table private\.organization_l3_authority_appointment_events from public,anon,authenticated,service_role/i);
 assert.match(migration,/create or replace function public\.authorize_organization_l3_authority[\s\S]*?private\.is_platform_ceo\(\)/i);
 assert.match(migration,/create or replace function public\.list_organization_authority_candidates[\s\S]*?private\.is_platform_ceo\(\)/i);
+assert.match(migration,/ORGANIZATION_CEO_APPROVAL_REQUIRED/i,
+  'El nombramiento debe estar limitado a empresas reales aprobadas por el CEO.');
+assert.match(migration,/TARGET_USER_VERIFIED_EMAIL_REQUIRED/i,
+  'El nombramiento debe exigir una cuenta con correo verificado.');
 assert.match(migration,/create or replace function public\.search_operation_partner_organizations[\s\S]*?ACTIVE_OWNER_ORGANIZATION_MEMBERSHIP_REQUIRED/i);
 assert.match(migration,/target_limit not between 1 and 10/i);
 assert.match(migration,/char_length\(normalized_query\) not between 3 and 80/i);
