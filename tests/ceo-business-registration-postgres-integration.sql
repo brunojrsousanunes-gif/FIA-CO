@@ -30,16 +30,18 @@ select (public.request_business_registration(
   'Solicitante Uno','+34 600 000 001','https://empresa-uno.example',
   '74000000-0000-0000-0000-000000000101'
 )).id as approved_request_id \gset
+select set_config('test.approved_request_id', :'approved_request_id', false);
 
 select (public.request_business_registration(
   'Empresa solicitante uno','Marca Uno','ES','1234',
   'Solicitante Uno','+34 600 000 001','https://empresa-uno.example',
   '74000000-0000-0000-0000-000000000101'
 )).id as replayed_request_id \gset
+select set_config('test.replayed_request_id', :'replayed_request_id', false);
 
 do $request_retry_is_idempotent$
 begin
-  if :'approved_request_id' <> :'replayed_request_id' then
+  if current_setting('test.approved_request_id') <> current_setting('test.replayed_request_id') then
     raise exception 'IDENTICAL_BUSINESS_REQUEST_RETRY_CREATED_DUPLICATE';
   end if;
 end
@@ -81,7 +83,7 @@ do $request_did_not_create_company_or_membership$
 begin
   if exists (
     select 1 from public.business_registration_requests
-    where id = :'approved_request_id'::uuid
+    where id = current_setting('test.approved_request_id')::uuid
       and (status <> 'pending' or organization_id is not null)
   ) then
     raise exception 'BUSINESS_REQUEST_NOT_PENDING';
@@ -110,7 +112,7 @@ begin
   end;
   begin
     perform public.review_business_registration(
-      :'approved_request_id'::uuid,'approve',null,
+      current_setting('test.approved_request_id')::uuid,'approve',null,
       '74000000-0000-0000-0000-000000000201'
     );
     raise exception 'NON_CEO_ADMIN_APPROVED_BUSINESS';
@@ -120,11 +122,14 @@ begin
 end
 $non_ceo_admin_cannot_review$;
 
+-- A member cannot elevate their own global role.
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000009';
+
 do $users_cannot_grant_themselves_admin$
 begin
   begin
     update public.profiles set platform_role='admin'
-    where user_id='71000000-0000-0000-0000-000000000011';
+    where user_id='71000000-0000-0000-0000-000000000009';
     raise exception 'SELF_ADMIN_ROLE_ESCALATION_ACCEPTED';
   exception when insufficient_privilege then
     null;
@@ -143,6 +148,7 @@ select (public.request_business_registration(
   'Solicitante Dos','+34 600 000 002',null,
   '74000000-0000-0000-0000-000000000103'
 )).id as rejected_request_id \gset
+select set_config('test.rejected_request_id', :'rejected_request_id', false);
 
 reset role;
 
@@ -162,23 +168,25 @@ end
 $ceo_can_review_and_approve$;
 
 select (public.review_business_registration(
-  :'approved_request_id'::uuid,'approve','Aprobación manual de prueba',
+  current_setting('test.approved_request_id')::uuid,'approve','Aprobación manual de prueba',
   '74000000-0000-0000-0000-000000000202'
 )).organization_id as approved_organization_id \gset
+select set_config('test.approved_organization_id', :'approved_organization_id', false);
 
 select (public.review_business_registration(
-  :'approved_request_id'::uuid,'approve','Aprobación manual de prueba',
+  current_setting('test.approved_request_id')::uuid,'approve','Aprobación manual de prueba',
   '74000000-0000-0000-0000-000000000202'
 )).organization_id as replayed_organization_id \gset
+select set_config('test.replayed_organization_id', :'replayed_organization_id', false);
 
 do $approved_company_has_only_basic_membership$
 begin
-  if :'approved_organization_id' <> :'replayed_organization_id' then
+  if current_setting('test.approved_organization_id') <> current_setting('test.replayed_organization_id') then
     raise exception 'CEO_APPROVAL_RETRY_CREATED_DUPLICATE_ORGANIZATION';
   end if;
   if not exists (
     select 1 from public.organization_members
-    where organization_id = :'approved_organization_id'::uuid
+    where organization_id = current_setting('test.approved_organization_id')::uuid
       and user_id = '71000000-0000-0000-0000-000000000009'
       and member_role = 'member' and status = 'active'
   ) then
@@ -186,14 +194,14 @@ begin
   end if;
   if exists (
     select 1 from public.organization_members
-    where organization_id = :'approved_organization_id'::uuid
+    where organization_id = current_setting('test.approved_organization_id')::uuid
       and member_role in ('admin','ceo','manager')
   ) then
     raise exception 'BUSINESS_APPROVAL_GRANTED_ELEVATED_ROLE';
   end if;
   if not exists (
     select 1 from public.organization_verifications
-    where organization_id = :'approved_organization_id'::uuid
+    where organization_id = current_setting('test.approved_organization_id')::uuid
       and verification_status = 'pending'
       and verification_method = 'manual_ceo_intake'
   ) then
@@ -201,20 +209,20 @@ begin
   end if;
   if not exists (
     select 1 from private.organization_security_profiles
-    where organization_id = :'approved_organization_id'::uuid
+    where organization_id = current_setting('test.approved_organization_id')::uuid
       and trust_level = 'L0_DEMO' and verification_status = 'pending'
   ) then
     raise exception 'COMPANY_SECURITY_PROFILE_NOT_RESTRICTED_TO_L0';
   end if;
   if (select count(*) from private.business_registration_events
-      where request_id = :'approved_request_id'::uuid and action='approved') <> 1 then
+      where request_id = current_setting('test.approved_request_id')::uuid and action='approved') <> 1 then
     raise exception 'CEO_APPROVAL_AUDIT_EVENT_NOT_IDEMPOTENT';
   end if;
 end
 $approved_company_has_only_basic_membership$;
 
 select (public.review_business_registration(
-  :'rejected_request_id'::uuid,'reject','No se acredita la empresa en esta prueba',
+  current_setting('test.rejected_request_id')::uuid,'reject','No se acredita la empresa en esta prueba',
   '74000000-0000-0000-0000-000000000203'
 )).status;
 
@@ -222,7 +230,7 @@ do $rejected_company_created_no_organization$
 begin
   if exists (
     select 1 from public.business_registration_requests
-    where id = :'rejected_request_id'::uuid
+    where id = current_setting('test.rejected_request_id')::uuid
       and (status <> 'rejected' or organization_id is not null)
   ) then
     raise exception 'REJECTED_REQUEST_HAS_ORGANIZATION';
