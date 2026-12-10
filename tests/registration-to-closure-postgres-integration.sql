@@ -51,9 +51,12 @@ reset role;
 set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000008';
 set role authenticated;
 do $ceo_authority_is_required$
+declare pending_count integer;
 begin
-  if not private.is_platform_ceo() then
-    raise exception 'CI_PLATFORM_CEO_BINDING_MISSING';
+  select count(*) into pending_count
+  from public.list_pending_business_registration_requests();
+  if pending_count <> 3 then
+    raise exception 'CEO_CANNOT_REVIEW_EXPECTED_PENDING_COMPANIES:%',pending_count;
   end if;
 end
 $ceo_authority_is_required$;
