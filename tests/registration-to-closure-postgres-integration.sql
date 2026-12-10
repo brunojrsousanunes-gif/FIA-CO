@@ -11,7 +11,8 @@ insert into auth.users(id,email,email_confirmed_at) values
  ('71000000-0000-0000-0000-000000000013','buyer-applicant@example.test',statement_timestamp()),
  ('71000000-0000-0000-0000-000000000014','carrier-applicant@example.test',statement_timestamp()),
  ('71000000-0000-0000-0000-000000000015','outsider@example.test',statement_timestamp()),
- ('71000000-0000-0000-0000-000000000016','second-seller-member@example.test',statement_timestamp())
+ ('71000000-0000-0000-0000-000000000016','second-seller-member@example.test',statement_timestamp()),
+ ('71000000-0000-0000-0000-000000000017','unverified-member@example.test',null)
 on conflict (id) do nothing;
 
 insert into public.profiles(user_id,display_name,platform_role) values
@@ -19,7 +20,8 @@ insert into public.profiles(user_id,display_name,platform_role) values
  ('71000000-0000-0000-0000-000000000013','Solicitante comprador CI','member'),
  ('71000000-0000-0000-0000-000000000014','Solicitante transportista CI','member'),
  ('71000000-0000-0000-0000-000000000015','Usuario externo CI','member'),
- ('71000000-0000-0000-0000-000000000016','Segundo miembro vendedor CI','member')
+ ('71000000-0000-0000-0000-000000000016','Segundo miembro vendedor CI','member'),
+ ('71000000-0000-0000-0000-000000000017','Miembro sin correo verificado CI','member')
 on conflict (user_id) do nothing;
 
 -- 1) Each company submits its own authenticated registration request.
@@ -90,7 +92,8 @@ select set_config('fia.unapproved_org_id', :'unapproved_org_id', false);
 insert into public.organization_members(organization_id,user_id,member_role,status)
 values
  (current_setting('fia.seller_org_id')::uuid,'71000000-0000-0000-0000-000000000016','member','active'),
- (current_setting('fia.unapproved_org_id')::uuid,'71000000-0000-0000-0000-000000000016','member','active');
+ (current_setting('fia.unapproved_org_id')::uuid,'71000000-0000-0000-0000-000000000016','member','active'),
+ (current_setting('fia.seller_org_id')::uuid,'71000000-0000-0000-0000-000000000017','member','active');
 
 -- Even a platform CEO cannot appoint a company authority before the company's
 -- registration has been manually approved.
@@ -112,6 +115,27 @@ begin
   end;
 end
 $unapproved_company_cannot_receive_authority$;
+reset role;
+
+-- The candidate list and the RPC both require a verified account email.
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000008';
+set role authenticated;
+do $unverified_member_cannot_receive_authority$
+begin
+  begin
+    perform public.authorize_organization_l3_authority(
+      current_setting('fia.seller_org_id')::uuid,
+      '71000000-0000-0000-0000-000000000017',
+      'zone_manager','grant','ci://registration-to-closure/unverified-member-attempt',
+      statement_timestamp()+interval '30 days',
+      '82000000-0000-0000-0000-000000000019'
+    );
+    raise exception 'UNVERIFIED_MEMBER_RECEIVED_COMPANY_AUTHORITY';
+  exception when insufficient_privilege then
+    if sqlerrm <> 'TARGET_USER_VERIFIED_EMAIL_REQUIRED' then raise; end if;
+  end;
+end
+$unverified_member_cannot_receive_authority$;
 reset role;
 
 do $approved_companies_start_restricted$
