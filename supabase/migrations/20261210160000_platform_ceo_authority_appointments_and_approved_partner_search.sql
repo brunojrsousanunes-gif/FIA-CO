@@ -121,7 +121,7 @@ begin
        or existing_event.target_user_id is distinct from target_user
        or existing_event.actor_id is distinct from caller
        or existing_event.authority_type is distinct from target_authority_type
-       or existing_event.action is distinct from case when decision='grant' then 'granted' else 'revoked' end
+       or existing_event.action is distinct from (case when decision='grant' then 'granted' else 'revoked' end)
        or existing_event.evidence_ref is distinct from normalized_evidence
        or existing_event.valid_until is distinct from authority_valid_until then
       raise exception 'IDEMPOTENCY_KEY_REUSED' using errcode='22023';
