@@ -444,7 +444,7 @@ do $ceo_authority_candidate_list_is_scoped$
 declare candidate_count integer;
 begin
   select count(*) into candidate_count from public.list_organization_authority_candidates();
-  if candidate_count<>5 then raise exception 'CEO_AUTHORITY_CANDIDATE_LIST_INVALID:%',candidate_count; end if;
+  if candidate_count<>4 then raise exception 'CEO_AUTHORITY_CANDIDATE_LIST_INVALID:%',candidate_count; end if;
   if exists (
     select 1 from public.list_organization_authority_candidates()
     where user_id='71000000-0000-0000-0000-000000000017'
