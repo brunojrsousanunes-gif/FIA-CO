@@ -145,7 +145,7 @@ create or replace function public.request_business_registration(
   target_contact_name text,
   target_contact_phone text,
   target_website text,
-  request_key uuid
+  target_request_key uuid
 )
 returns public.business_registration_requests
 language plpgsql
@@ -165,7 +165,7 @@ declare
   normalized_country text := upper(btrim(target_country_code));
 begin
   if caller is null then raise exception 'AUTH_REQUIRED' using errcode = '42501'; end if;
-  if request_key is null then raise exception 'REQUEST_KEY_REQUIRED' using errcode = '22023'; end if;
+  if target_request_key is null then raise exception 'REQUEST_KEY_REQUIRED' using errcode = '22023'; end if;
 
   select lower(u.email) into caller_email
   from auth.users u
@@ -189,7 +189,7 @@ begin
 
   select r.* into result
   from public.business_registration_requests r
-  where r.request_key = request_business_registration.request_key;
+  where r.request_key = target_request_key;
 
   if found then
     if result.requester_id <> caller
@@ -221,14 +221,14 @@ begin
     (request_key,requester_id,requester_email,company_legal_name,trade_name,
      country_code,tax_id_last4,contact_name,contact_phone,website)
   values
-    (request_key,caller,caller_email,normalized_legal_name,normalized_trade_name,
+    (target_request_key,caller,caller_email,normalized_legal_name,normalized_trade_name,
      normalized_country,normalized_tax_id_last4,normalized_contact_name,normalized_phone,normalized_website)
   returning * into result;
 
   insert into private.business_registration_events
     (request_id,actor_id,action,request_key,event_data)
   values
-    (result.id,caller,'submitted',request_key,
+    (result.id,caller,'submitted',target_request_key,
      jsonb_build_object('country_code',normalized_country));
 
   return result;
@@ -262,7 +262,7 @@ create or replace function public.review_business_registration(
   target_request uuid,
   decision text,
   review_note text,
-  request_key uuid
+  target_request_key uuid
 )
 returns public.business_registration_requests
 language plpgsql
@@ -280,7 +280,7 @@ begin
   if not private.is_platform_ceo() then
     raise exception 'PLATFORM_CEO_REQUIRED' using errcode = '42501';
   end if;
-  if target_request is null or request_key is null
+  if target_request is null or target_request_key is null
      or decision is null or decision not in ('approve','reject')
      or (normalized_note is not null and char_length(normalized_note) > 500) then
     raise exception 'BUSINESS_REGISTRATION_REVIEW_INPUT_INVALID' using errcode = '22023';
@@ -297,7 +297,7 @@ begin
   -- simultaneous CEO retries for the same decision.
   select e.* into existing_event
   from private.business_registration_events e
-  where e.request_key = review_business_registration.request_key;
+  where e.request_key = target_request_key;
 
   if found then
     if existing_event.request_id <> target_request
@@ -360,7 +360,7 @@ begin
   values
     (target_request,caller,
      case when decision = 'approve' then 'approved' else 'rejected' end,
-     request_key,
+     target_request_key,
      jsonb_build_object(
        'decision',decision,
        'organization_id',created_organization,
@@ -370,6 +370,218 @@ begin
   return application;
 end;
 $function$;
+
+
+create table if not exists private.platform_admin_authorization_events (
+  id uuid primary key default gen_random_uuid(),
+  target_user_id uuid not null references auth.users(id) on delete restrict,
+  actor_id uuid not null references auth.users(id) on delete restrict,
+  action text not null check (action in ('granted','revoked')),
+  previous_role text not null check (previous_role in ('member','operator','admin')),
+  new_role text not null check (new_role in ('member','admin')),
+  request_key uuid not null unique,
+  created_at timestamptz not null default clock_timestamp()
+);
+
+alter table private.platform_admin_authorization_events enable row level security;
+revoke all on table private.platform_admin_authorization_events from public, anon, authenticated, service_role;
+
+create table if not exists private.organization_admin_authorization_events (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete restrict,
+  target_user_id uuid not null references auth.users(id) on delete restrict,
+  actor_id uuid not null references auth.users(id) on delete restrict,
+  action text not null check (action in ('granted','revoked')),
+  previous_role text not null check (previous_role in ('member','manager','admin','ceo')),
+  new_role text not null check (new_role in ('member','admin')),
+  request_key uuid not null unique,
+  created_at timestamptz not null default clock_timestamp()
+);
+
+alter table private.organization_admin_authorization_events enable row level security;
+revoke all on table private.organization_admin_authorization_events from public, anon, authenticated, service_role;
+
+create or replace function public.authorize_platform_admin(
+  target_user uuid,
+  decision text,
+  request_key uuid
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  caller uuid := (select auth.uid());
+  target_email text;
+  previous_role text;
+  new_role text;
+  existing_event private.platform_admin_authorization_events;
+  event_id uuid;
+begin
+  if caller is null then raise exception 'AUTH_REQUIRED' using errcode = '42501'; end if;
+  if not private.is_platform_ceo() then
+    raise exception 'PLATFORM_CEO_REQUIRED' using errcode = '42501';
+  end if;
+  if target_user is null or request_key is null
+     or decision is null or decision not in ('grant','revoke') then
+    raise exception 'PLATFORM_ADMIN_DECISION_INVALID' using errcode = '22023';
+  end if;
+
+  select lower(u.email) into target_email
+  from auth.users u
+  where u.id = target_user and u.email_confirmed_at is not null
+  for update;
+  if not found or target_email is null then
+    raise exception 'TARGET_USER_VERIFIED_EMAIL_REQUIRED' using errcode = '42501';
+  end if;
+
+  select p.platform_role into previous_role
+  from public.profiles p
+  where p.user_id = target_user
+  for update;
+  if not found then raise exception 'TARGET_PROFILE_REQUIRED' using errcode = 'P0002'; end if;
+
+  select e.* into existing_event
+  from private.platform_admin_authorization_events e
+  where e.request_key = authorize_platform_admin.request_key;
+
+  if found then
+    if existing_event.target_user_id <> target_user
+       or existing_event.actor_id <> caller
+       or existing_event.action <> case when decision = 'grant' then 'granted' else 'revoked' end then
+      raise exception 'IDEMPOTENCY_KEY_REUSED' using errcode = '22023';
+    end if;
+    return existing_event.id;
+  end if;
+
+  if decision = 'grant' then
+    if previous_role = 'admin' then
+      raise exception 'TARGET_ALREADY_PLATFORM_ADMIN' using errcode = '22023';
+    end if;
+    new_role := 'admin';
+  else
+    if exists (
+      select 1 from private.platform_authorities a
+      where a.authority_key = 'platform_ceo' and a.user_id = target_user
+    ) then
+      raise exception 'PLATFORM_CEO_CANNOT_BE_REVOKED_HERE' using errcode = '42501';
+    end if;
+    if previous_role <> 'admin' then
+      raise exception 'TARGET_NOT_PLATFORM_ADMIN' using errcode = '22023';
+    end if;
+    new_role := 'member';
+  end if;
+
+  update public.profiles
+  set platform_role = new_role, updated_at = statement_timestamp()
+  where user_id = target_user;
+
+  insert into private.platform_admin_authorization_events
+    (target_user_id,actor_id,action,previous_role,new_role,request_key)
+  values
+    (target_user,caller,
+     case when decision = 'grant' then 'granted' else 'revoked' end,
+     previous_role,new_role,request_key)
+  returning id into event_id;
+
+  return event_id;
+end;
+$function$;
+
+create or replace function public.authorize_organization_admin(
+  target_organization uuid,
+  target_user uuid,
+  decision text,
+  request_key uuid
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  caller uuid := (select auth.uid());
+  organization_status text;
+  previous_role text;
+  new_role text;
+  existing_event private.organization_admin_authorization_events;
+  event_id uuid;
+begin
+  if caller is null then raise exception 'AUTH_REQUIRED' using errcode = '42501'; end if;
+  if not private.is_platform_ceo() then
+    raise exception 'PLATFORM_CEO_REQUIRED' using errcode = '42501';
+  end if;
+  if target_organization is null or target_user is null or request_key is null
+     or decision is null or decision not in ('grant','revoke') then
+    raise exception 'ORGANIZATION_ADMIN_DECISION_INVALID' using errcode = '22023';
+  end if;
+
+  select o.status into organization_status
+  from public.organizations o
+  where o.id = target_organization
+  for update;
+  if not found or organization_status <> 'active' then
+    raise exception 'ORGANIZATION_NOT_ACTIVE' using errcode = '42501';
+  end if;
+
+  select om.member_role into previous_role
+  from public.organization_members om
+  where om.organization_id = target_organization
+    and om.user_id = target_user
+    and om.status = 'active'
+  for update;
+  if not found then
+    raise exception 'ACTIVE_ORGANIZATION_MEMBERSHIP_REQUIRED' using errcode = '42501';
+  end if;
+
+  select e.* into existing_event
+  from private.organization_admin_authorization_events e
+  where e.request_key = authorize_organization_admin.request_key;
+
+  if found then
+    if existing_event.organization_id <> target_organization
+       or existing_event.target_user_id <> target_user
+       or existing_event.actor_id <> caller
+       or existing_event.action <> case when decision = 'grant' then 'granted' else 'revoked' end then
+      raise exception 'IDEMPOTENCY_KEY_REUSED' using errcode = '22023';
+    end if;
+    return existing_event.id;
+  end if;
+
+  if decision = 'grant' then
+    if previous_role <> 'member' then
+      raise exception 'TARGET_MUST_BE_ACTIVE_MEMBER' using errcode = '22023';
+    end if;
+    new_role := 'admin';
+  else
+    if previous_role <> 'admin' then
+      raise exception 'TARGET_NOT_ORGANIZATION_ADMIN' using errcode = '22023';
+    end if;
+    new_role := 'member';
+  end if;
+
+  update public.organization_members
+  set member_role = new_role
+  where organization_id = target_organization and user_id = target_user;
+
+  insert into private.organization_admin_authorization_events
+    (organization_id,target_user_id,actor_id,action,previous_role,new_role,request_key)
+  values
+    (target_organization,target_user,caller,
+     case when decision = 'grant' then 'granted' else 'revoked' end,
+     previous_role,new_role,request_key)
+  returning id into event_id;
+
+  return event_id;
+end;
+$function$;
+
+revoke all on function public.authorize_platform_admin(uuid,text,uuid) from public, anon;
+grant execute on function public.authorize_platform_admin(uuid,text,uuid) to authenticated;
+
+revoke all on function public.authorize_organization_admin(uuid,uuid,text,uuid) from public, anon;
+grant execute on function public.authorize_organization_admin(uuid,uuid,text,uuid) to authenticated;
 
 revoke all on function public.request_business_registration(text,text,text,text,text,text,text,uuid) from public, anon;
 grant execute on function public.request_business_registration(text,text,text,text,text,text,text,uuid) to authenticated;
