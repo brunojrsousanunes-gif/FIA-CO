@@ -335,6 +335,8 @@ reset role;
 
 -- A second active member cannot be appointed as company CEO while one is
 -- already assigned. The platform CEO must explicitly revoke the former CEO first.
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000008';
+set role authenticated;
 do $organization_has_only_one_active_ceo$
 begin
   begin
