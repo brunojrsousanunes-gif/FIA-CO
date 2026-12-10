@@ -1610,3 +1610,39 @@ end
 $synthetic_operation_accepts_only_after_three_parties$;
 
 select 'SYNTHETIC THREE-PARTY ACCEPTANCE LIFECYCLE: PASS' as synthetic_acceptance_result;
+
+
+
+-- Repeating a pilot request must update only the caller's pending request.
+-- It must not grant membership or provide a path to self-approval.
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000005';
+set role authenticated;
+do $pilot_access_retry_is_scoped_to_authenticated_caller$
+declare first_request public.pilot_access_requests; second_request public.pilot_access_requests;
+begin
+  first_request := public.request_pilot_access('SYN-NARINO','Usuario de prueba');
+  second_request := public.request_pilot_access('SYN-RECALVO','Usuario de prueba actualizado');
+  if first_request.id is distinct from second_request.id then
+    raise exception 'PILOT_ACCESS_RETRY_CREATED_DUPLICATE_PENDING_REQUEST';
+  end if;
+  if (select count(*) from public.pilot_access_requests
+      where user_id='71000000-0000-0000-0000-000000000005' and status='pending')<>1 then
+    raise exception 'PILOT_ACCESS_RETRY_PENDING_REQUEST_COUNT_INVALID';
+  end if;
+  if not exists(
+    select 1 from public.pilot_access_requests r
+    join public.organizations o on o.id=r.organization_id
+    where r.id=second_request.id and r.user_id='71000000-0000-0000-0000-000000000005'
+      and r.status='pending' and o.demo_code='SYN-RECALVO'
+  ) then raise exception 'PILOT_ACCESS_RETRY_DID_NOT_UPDATE_CALLERS_PENDING_REQUEST'; end if;
+  if exists(select 1 from public.organization_members where user_id='71000000-0000-0000-0000-000000000005') then
+    raise exception 'PILOT_ACCESS_REQUEST_GRANTED_MEMBERSHIP_WITHOUT_APPROVAL';
+  end if;
+  if not exists(select 1 from public.profiles where user_id='71000000-0000-0000-0000-000000000005' and platform_role='member' and display_name='Usuario de prueba actualizado') then
+    raise exception 'PILOT_ACCESS_PROFILE_UPDATE_INVALID';
+  end if;
+end
+$pilot_access_retry_is_scoped_to_authenticated_caller$;
+reset role;
+
+select 'PILOT ACCESS REQUEST RETRY + NO SELF-APPROVAL: PASS' as pilot_access_retry_result;
