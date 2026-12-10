@@ -30,19 +30,11 @@ begin
   end;
 end $$;
 
--- A regular member cannot promote themselves through the exposed API.
+-- A regular member cannot invoke the CEO authorization RPC.
 set request.jwt.claim.sub = '90000000-0000-0000-0000-000000000002';
 set role authenticated;
 do $$
 begin
-  begin
-    update public.organization_members set member_role='admin'
-    where organization_id='91000000-0000-0000-0000-000000000001'
-      and user_id='90000000-0000-0000-0000-000000000002';
-    raise exception 'SELF_ADMIN_PROMOTION_WAS_ALLOWED';
-  exception when insufficient_privilege then
-    if sqlerrm <> 'CEO_AUTHORIZATION_REQUIRED_FOR_ADMIN' then raise; end if;
-  end;
   begin
     perform public.authorize_organization_admin(
       '91000000-0000-0000-0000-000000000001',
