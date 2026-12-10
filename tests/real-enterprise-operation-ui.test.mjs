@@ -10,7 +10,7 @@ assert.match(html,/data-synthetic-scenario/,'Los controles de simulación deben 
 
 assert.match(js,/organizations\.is_synthetic=eq\.false&organizations\.status=eq\.active/,'La lista de empresas del usuario debe limitarse a sus membresías reales y activas.');
 assert.match(js,/is_synthetic=eq\.false&order=updated_at\.desc/,'La consulta de operaciones reales debe quedar filtrada y protegida por RLS.');
-assert.match(js,/state\.realOperations=operations\.filter\(item=>item\.is_synthetic===false&&item\.status!=='draft'\)/,'Solo se publican en el listado compartido los expedientes reales no borrador.');
+assert.match(js,/state\.realOperations=operations\.filter\(item=>item\.is_synthetic===false\)/,'El listado debe incluir los borradores reales propios además de operaciones compartidas.');
 assert.match(js,/state\.soloFirstOperations=operations\.filter\(item=>item\.is_synthetic===false&&item\.created_by===state\.user\?\.id/,'La gestión de enlaces externos debe quedar limitada al creador de la operación.');
 assert.match(js,/button\.addEventListener\('click',\(\)=>loadDetail\(operation\)\)/,'Las operaciones compartidas deben abrir el detalle autenticado existente.');
 assert.match(js,/\$\('\[data-synthetic-scenario\]',ui\.detail\)\.hidden=op\.is_synthetic!==true/,'Las simulaciones no deben aparecer en operaciones reales.');
@@ -27,14 +27,24 @@ assert.match(html,/data-real-operation-create-message/,'El formulario debe expli
 assert.match(html,/name="seller"/,'Debe seleccionar una empresa vendedora.');
 assert.match(html,/name="carrier"/,'Debe seleccionar una empresa transportista.');
 assert.match(html,/name="buyer"/,'Debe seleccionar una empresa compradora.');
-assert.match(html,/La publicación compartida sigue bloqueada hasta que las tres empresas cumplan la autorización L3/,'La interfaz debe distinguir borrador de publicación compartida.');
-assert.match(js,/organizations\.length<3/,'El formulario no debe habilitarse si el usuario no tiene tres membresías empresariales reales.');
+assert.match(html,/data-search-partner="seller"/,'Debe existir búsqueda de empresas vendedoras aprobadas.');
+assert.match(html,/data-search-partner="carrier"/,'Debe existir búsqueda de empresas transportistas aprobadas.');
+assert.match(html,/data-search-partner="buyer"/,'Debe existir búsqueda de empresas compradoras aprobadas.');
+assert.match(js,/organizations\.length===0/,'El formulario debe poder iniciarse desde una sola empresa propia.');
 assert.match(js,/create_real_operation_draft/,'La creación real debe tener clave idempotente propia.');
 assert.match(js,/\/rest\/v1\/rpc\/create_operation_draft/,'La interfaz debe llamar al RPC real de borradores, no al RPC sintético.');
 assert.match(js,/target_seller_organization:\s*seller/,'La solicitud debe enviar el vendedor al RPC real.');
 assert.match(js,/target_carrier_organization:\s*carrier/,'La solicitud debe enviar el transportista al RPC real.');
 assert.match(js,/target_buyer_organization:\s*buyer/,'La solicitud debe enviar el comprador al RPC real.');
-assert.match(js,/Todavía no está publicado ni se han enviado invitaciones/,'La confirmación no debe presentar el borrador como publicado.');
-assert.match(js,/state\.soloFirstOrganizations\.some\(item=>item\.organization_id===id\)/,'No se deben poder enviar organizaciones fuera de las membresías cargadas.');
+assert.match(js,/state\.soloFirstOrganizations\.some\(item=>item\.organization_id===owner\)/,'La empresa responsable debe pertenecer al usuario.');
+assert.match(js,/rpc\/search_operation_partner_organizations/,'La búsqueda debe usar el RPC restringido del servidor.');
+assert.match(js,/state\.partnerSearchResults\.seller\.some/,'Cada papel debe seleccionarse entre los resultados devueltos por el servidor.');
+assert.match(js,/async function publishRealOperationDraft[\s\S]*?rpc\/transition_operation/,'La publicación debe pasar por la transición protegida por L3.');
+assert.match(js,/TRUST_LEVEL_REQUIRED:L3_SHARED/,'La interfaz debe explicar el bloqueo de publicación sin L3.');
+assert.match(html,/data-ceo-authority-panel/,'Debe existir el panel privado de nombramiento empresarial controlado por el CEO.');
+assert.match(js,/rpc\/list_organization_authority_candidates/,'La lista de candidatos debe estar protegida por el servidor.');
+assert.match(js,/rpc\/authorize_organization_l3_authority/,'El nombramiento debe usar el RPC auditado del CEO.');
+assert.match(js,/No se ha concedido administración de plataforma/,'El nombramiento de autoridad empresarial no debe conceder administración de plataforma.');
+assert.match(js,/Las invitaciones todavía no están publicadas y no se han enviado correos/,'La creación debe diferenciar borrador de invitación publicada y no enviar correos.');
 
 console.log('Real enterprise operation UI contract passed');
