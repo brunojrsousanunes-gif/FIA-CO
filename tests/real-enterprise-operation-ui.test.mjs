@@ -22,4 +22,19 @@ assert.match(js,/async function resolveRealIncident\(incident\)[\s\S]*?state\.se
 assert.match(js,/realIncidentActions\.append\(button\)/,'Las incidencias abiertas deben ofrecer resolución cuando corresponda.');
 assert.match(js,/op\.is_synthetic===false&&acceptedRealParticipant&&op\.created_by===state\.user\?\.id/,'Solo el creador que haya aceptado su participación puede resolver incidencias reales.');
 
+assert.match(html,/data-real-operation-create-form/,'Debe existir un formulario para crear borradores tripartitos reales.');
+assert.match(html,/data-real-operation-create-message/,'El formulario debe explicar los requisitos de acceso empresarial.');
+assert.match(html,/name="seller"/,'Debe seleccionar una empresa vendedora.');
+assert.match(html,/name="carrier"/,'Debe seleccionar una empresa transportista.');
+assert.match(html,/name="buyer"/,'Debe seleccionar una empresa compradora.');
+assert.match(html,/La publicación compartida sigue bloqueada hasta que las tres empresas cumplan la autorización L3/,'La interfaz debe distinguir borrador de publicación compartida.');
+assert.match(js,/organizations\.length<3/,'El formulario no debe habilitarse si el usuario no tiene tres membresías empresariales reales.');
+assert.match(js,/create_real_operation_draft/,'La creación real debe tener clave idempotente propia.');
+assert.match(js,/\/rest\/v1\/rpc\/create_operation_draft/,'La interfaz debe llamar al RPC real de borradores, no al RPC sintético.');
+assert.match(js,/target_seller_organization: seller/,'La solicitud debe enviar el vendedor al RPC real.');
+assert.match(js,/target_carrier_organization: carrier/,'La solicitud debe enviar el transportista al RPC real.');
+assert.match(js,/target_buyer_organization: buyer/,'La solicitud debe enviar el comprador al RPC real.');
+assert.match(js,/Todavía no está publicado ni se han enviado invitaciones/,'La confirmación no debe presentar el borrador como publicado.');
+assert.match(js,/state\.soloFirstOrganizations\.some\(item=>item\.organization_id===id\)/,'No se deben poder enviar organizaciones fuera de las membresías cargadas.');
+
 console.log('Real enterprise operation UI contract passed');
