@@ -20,6 +20,22 @@ insert into public.organizations(id,name,status) values
  ('72000000-0000-0000-0000-000000000002','Comprador Demo CI','active'),
  ('72000000-0000-0000-0000-000000000003','Transportista Demo CI','active');
 
+-- These are pre-approved test companies; the dedicated registration
+-- rehearsal separately exercises the CEO review and approval path.
+insert into public.business_registration_requests
+ (request_key,requester_id,requester_email,company_legal_name,country_code,contact_name,
+  status,organization_id,reviewed_by,reviewed_at)
+values
+ ('75000000-0000-0000-0000-000000000001','71000000-0000-0000-0000-000000000001',
+  'seller@example.test','Vendedor Demo CI','ES','Contacto vendedor','approved',
+  '72000000-0000-0000-0000-000000000001','71000000-0000-0000-0000-000000000001',statement_timestamp()),
+ ('75000000-0000-0000-0000-000000000002','71000000-0000-0000-0000-000000000002',
+  'buyer@example.test','Comprador Demo CI','ES','Contacto comprador','approved',
+  '72000000-0000-0000-0000-000000000002','71000000-0000-0000-0000-000000000001',statement_timestamp()),
+ ('75000000-0000-0000-0000-000000000003','71000000-0000-0000-0000-000000000003',
+  'carrier@example.test','Transportista Demo CI','ES','Contacto transportista','approved',
+  '72000000-0000-0000-0000-000000000003','71000000-0000-0000-0000-000000000001',statement_timestamp());
+
 insert into public.organization_members(organization_id,user_id,member_role,status) values
  ('72000000-0000-0000-0000-000000000001','71000000-0000-0000-0000-000000000001','ceo','active'),
  ('72000000-0000-0000-0000-000000000002','71000000-0000-0000-0000-000000000002','manager','active'),
