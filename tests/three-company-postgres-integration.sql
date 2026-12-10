@@ -1361,3 +1361,154 @@ end
 $company_verification_column_visibility$;
 
 select 'COMPANY VERIFICATION DATA MINIMIZATION: PASS' as privacy_result;
+
+
+-- Synthetic-only three-company draft: three active demo companies, one
+-- responsible company, distinct seller/carrier/buyer roles, and idempotent retry.
+-- Seed the synthetic memberships with the database test owner before switching
+-- to the authenticated caller for the RPC assertions below.
+reset role;
+insert into public.organization_members(organization_id,user_id,member_role,status)
+select id,'71000000-0000-0000-0000-000000000001','ceo','active'
+from public.organizations where demo_code='SYN-NARINO'
+on conflict (organization_id,user_id) do update set member_role='ceo',status='active';
+insert into public.organization_members(organization_id,user_id,member_role,status)
+select id,'71000000-0000-0000-0000-000000000002','manager','active'
+from public.organizations where demo_code='SYN-RECALVO'
+on conflict (organization_id,user_id) do update set member_role='manager',status='active';
+insert into public.organization_members(organization_id,user_id,member_role,status)
+select id,'71000000-0000-0000-0000-000000000003','manager','active'
+from public.organizations where demo_code='SYN-AGRICOLA-MORENO'
+on conflict (organization_id,user_id) do update set member_role='manager',status='active';
+
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000001';
+set role authenticated;
+do $synthetic_three_party_draft_isolated_and_idempotent$
+declare owner_org uuid; seller_org uuid; carrier_org uuid; buyer_org uuid; first_id uuid; retry_id uuid;
+begin
+  select id into owner_org from public.organizations where demo_code='SYN-NARINO' and is_synthetic and status='active';
+  select id into seller_org from public.organizations where demo_code='SYN-RECALVO' and is_synthetic and status='active';
+  select id into carrier_org from public.organizations where demo_code='SYN-AGRICOLA-MORENO' and is_synthetic and status='active';
+  buyer_org := owner_org;
+  if owner_org is null or seller_org is null or carrier_org is null then
+    raise exception 'SYNTHETIC_COMPANY_FIXTURE_MISSING';
+  end if;
+  first_id := public.create_synthetic_operation_draft(
+    'Expediente sintético de integración','standard',owner_org,seller_org,carrier_org,buyer_org,
+    '74000000-0000-0000-0000-000000000201'
+  );
+  retry_id := public.create_synthetic_operation_draft(
+    'Expediente sintético de integración','standard',owner_org,seller_org,carrier_org,buyer_org,
+    '74000000-0000-0000-0000-000000000201'
+  );
+  if first_id is distinct from retry_id then raise exception 'SYNTHETIC_DRAFT_RETRY_CREATED_DUPLICATE'; end if;
+  if not exists(select 1 from public.operations where id=first_id and is_synthetic and status='invited') then
+    raise exception 'SYNTHETIC_DRAFT_NOT_CREATED_AS_DRAFT';
+  end if;
+  if (select count(*) from public.operation_participants where operation_id=first_id)<>3
+     or not exists(select 1 from public.operation_participants where operation_id=first_id and organization_id=seller_org and participant_role='seller' and status='invited')
+     or not exists(select 1 from public.operation_participants where operation_id=first_id and organization_id=carrier_org and participant_role='carrier' and status='invited')
+     or not exists(select 1 from public.operation_participants where operation_id=first_id and organization_id=buyer_org and participant_role='buyer' and status='invited') then
+    raise exception 'SYNTHETIC_DRAFT_PARTICIPANTS_INVALID';
+  end if;
+  begin
+    perform public.create_synthetic_operation_draft(
+      'Otro título','standard',owner_org,seller_org,carrier_org,buyer_org,
+      '74000000-0000-0000-0000-000000000201'
+    );
+    raise exception 'SYNTHETIC_DRAFT_KEY_REUSED_WITH_DIFFERENT_PAYLOAD';
+  exception when invalid_parameter_value then
+    if sqlerrm<>'IDEMPOTENCY_KEY_REUSED' then raise; end if;
+  end;
+  begin
+    perform public.create_synthetic_operation_draft(
+      'Operación no sintética','standard',
+      owner_org,
+      owner_org,
+      '72000000-0000-0000-0000-000000000003',
+      '72000000-0000-0000-0000-000000000002',
+      '74000000-0000-0000-0000-000000000202'
+    );
+    raise exception 'REAL_COMPANY_ACCEPTED_BY_SYNTHETIC_DRAFT_RPC';
+  exception when insufficient_privilege then
+    if sqlerrm<>'ALL_THREE_SYNTHETIC_ORGANIZATIONS_MUST_BE_ACTIVE' then raise; end if;
+  end;
+end
+$synthetic_three_party_draft_isolated_and_idempotent$;
+reset role;
+select 'SYNTHETIC THREE-PARTY DRAFT CREATION, ISOLATION AND IDEMPOTENCY: PASS' as synthetic_draft_result;
+
+-- Each company accepts only its own invitation. The third acceptance advances
+-- the operation automatically to accepted.
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000002';
+set role authenticated;
+select public.accept_operation_invitation(
+  (select id from public.operations where title='Expediente sintético de integración' and is_synthetic order by created_at desc limit 1),
+  'seller','74000000-0000-0000-0000-000000000211'
+);
+reset role;
+
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000003';
+set role authenticated;
+select public.accept_operation_invitation(
+  (select id from public.operations where title='Expediente sintético de integración' and is_synthetic order by created_at desc limit 1),
+  'carrier','74000000-0000-0000-0000-000000000212'
+);
+reset role;
+
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000001';
+set role authenticated;
+select public.accept_operation_invitation(
+  (select id from public.operations where title='Expediente sintético de integración' and is_synthetic order by created_at desc limit 1),
+  'buyer','74000000-0000-0000-0000-000000000213'
+);
+reset role;
+
+do $synthetic_operation_accepts_only_after_three_parties$
+begin
+  if (select status from public.operations where title='Expediente sintético de integración' and is_synthetic order by created_at desc limit 1)<>'accepted' then
+    raise exception 'SYNTHETIC_OPERATION_DID_NOT_ADVANCE_AFTER_THREE_ACCEPTANCES';
+  end if;
+end
+$synthetic_operation_accepts_only_after_three_parties$;
+select 'SYNTHETIC THREE-PARTY ACCEPTANCE LIFECYCLE: PASS' as synthetic_acceptance_result;
+
+-- Retrying a pending pilot request updates only the caller's own request.
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000005';
+set role authenticated;
+do $pilot_access_retry_is_scoped_to_authenticated_caller$
+declare first_request public.pilot_access_requests; second_request public.pilot_access_requests;
+begin
+  first_request := public.request_pilot_access('SYN-NARINO','Usuario de prueba');
+  second_request := public.request_pilot_access('SYN-RECALVO','Usuario de prueba actualizado');
+  if first_request.id is distinct from second_request.id then
+    raise exception 'PILOT_ACCESS_RETRY_CREATED_DUPLICATE_PENDING_REQUEST';
+  end if;
+  if (select count(*) from public.pilot_access_requests
+      where user_id='71000000-0000-0000-0000-000000000005' and status='pending')<>1 then
+    raise exception 'PILOT_ACCESS_RETRY_PENDING_REQUEST_COUNT_INVALID';
+  end if;
+  if not exists(
+    select 1 from public.pilot_access_requests r
+    join public.organizations o on o.id=r.organization_id
+    where r.id=second_request.id and r.user_id='71000000-0000-0000-0000-000000000005'
+      and r.status='pending' and o.demo_code='SYN-RECALVO'
+  ) then raise exception 'PILOT_ACCESS_RETRY_DID_NOT_UPDATE_CALLERS_PENDING_REQUEST'; end if;
+  if exists(select 1 from public.organization_members where user_id='71000000-0000-0000-0000-000000000005') then
+    raise exception 'PILOT_ACCESS_REQUEST_GRANTED_MEMBERSHIP_WITHOUT_APPROVAL';
+  end if;
+  begin
+    update public.pilot_access_requests
+    set status='approved',reviewed_by='71000000-0000-0000-0000-000000000005',reviewed_at=pg_catalog.now()
+    where id=second_request.id;
+    raise exception 'PILOT_ACCESS_CALLER_APPROVED_OWN_REQUEST';
+  exception when insufficient_privilege then
+    null;
+  end;
+  if not exists(select 1 from public.profiles where user_id='71000000-0000-0000-0000-000000000005' and platform_role='member' and display_name='Usuario de prueba actualizado') then
+    raise exception 'PILOT_ACCESS_PROFILE_UPDATE_INVALID';
+  end if;
+end
+$pilot_access_retry_is_scoped_to_authenticated_caller$;
+reset role;
+select 'PILOT ACCESS REQUEST RETRY + NO SELF-APPROVAL: PASS' as pilot_access_retry_result;

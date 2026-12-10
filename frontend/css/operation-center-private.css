@@ -36,3 +36,11 @@
 .ceo-request-actions{display:flex;gap:.7rem;flex-wrap:wrap}
 .ceo-request-actions button{flex:1;min-width:150px}
 @media(max-width:700px){.business-registration-panel form{grid-template-columns:1fr}.business-registration-panel form button{grid-column:auto}.ceo-request-actions{display:grid;grid-template-columns:1fr}}
+
+
+.operation-create{margin:1.5rem 0;padding:1.2rem;border:1px solid var(--gold);border-radius:14px;background:#d9ab5208}
+.operation-create form{max-width:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.operation-create label:first-child{grid-column:1/-1}
+.operation-create button{grid-column:1/-1}
+.operation-create select{width:100%;padding:.9rem 1rem;border:1px solid var(--line);border-radius:10px;background:#071018;color:var(--text)}
+@media(max-width:700px){.operation-create form{grid-template-columns:1fr}.operation-create label:first-child,.operation-create button{grid-column:auto}}

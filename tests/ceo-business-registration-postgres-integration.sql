@@ -8,17 +8,27 @@ insert into auth.users(id,email,email_confirmed_at) values
  ('71000000-0000-0000-0000-000000000010','applicant-two@example.test',statement_timestamp()),
  ('71000000-0000-0000-0000-000000000011','other-admin@example.test',statement_timestamp());
 
-insert into public.profiles(user_id,display_name,platform_role) values
- ('71000000-0000-0000-0000-000000000008','CEO CI','admin'),
- ('71000000-0000-0000-0000-000000000009','Solicitante Uno','member'),
- ('71000000-0000-0000-0000-000000000010','Solicitante Dos','member'),
- ('71000000-0000-0000-0000-000000000011','Admin sin autoridad CEO','admin');
-
 insert into private.platform_authorities
  (authority_key,user_id,email_at_binding,status)
 values
  ('platform_ceo','71000000-0000-0000-0000-000000000008',
   'brunojrsousanunes@gmail.com','active');
+
+insert into public.profiles(user_id,display_name,platform_role) values
+ ('71000000-0000-0000-0000-000000000008','CEO CI','admin'),
+ ('71000000-0000-0000-0000-000000000009','Solicitante Uno','member'),
+ ('71000000-0000-0000-0000-000000000010','Solicitante Dos','member'),
+ ('71000000-0000-0000-0000-000000000011','Admin sin autoridad CEO','member');
+
+-- Create the second global admin only through the CEO RPC, so the guard
+-- verifies the same audited transaction path used by the application.
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000008';
+set role authenticated;
+select public.authorize_platform_admin(
+ '71000000-0000-0000-0000-000000000011','grant',
+ '74000000-0000-0000-0000-000000000299'
+);
+reset role;
 
 -- A normal authenticated user can submit a request, but cannot create an
 -- organization or membership through that request.
@@ -157,6 +167,20 @@ end
 $users_cannot_grant_themselves_admin$;
 
 reset role;
+-- A privileged SQL path that bypasses RLS must still fail without an
+-- authorization event created by the CEO RPC in this same transaction.
+do $privileged_sql_cannot_bypass_platform_admin_guard$
+begin
+  begin
+    update public.profiles set platform_role='admin'
+    where user_id='71000000-0000-0000-0000-000000000009';
+    raise exception 'PRIVILEGED_PLATFORM_ADMIN_PROMOTION_WAS_ALLOWED';
+  exception when insufficient_privilege then
+    if sqlerrm <> 'CEO_AUTHORIZATION_REQUIRED_FOR_ADMIN' then raise; end if;
+  end;
+end
+$privileged_sql_cannot_bypass_platform_admin_guard$;
+
 
 -- A second company request exercises the manual rejection path.
 set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000010';
@@ -241,6 +265,22 @@ begin
 end
 $approved_company_has_only_basic_membership$;
 
+-- Even the database-owner path cannot promote a member directly: the CEO RPC
+-- must create a matching audit event in the same transaction.
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000008';
+do $privileged_sql_cannot_bypass_company_admin_guard$
+begin
+  begin
+    update public.organization_members set member_role='admin'
+    where organization_id=current_setting('test.approved_organization_id')::uuid
+      and user_id='71000000-0000-0000-0000-000000000009';
+    raise exception 'PRIVILEGED_COMPANY_ADMIN_PROMOTION_WAS_ALLOWED';
+  exception when insufficient_privilege then
+    if sqlerrm <> 'CEO_AUTHORIZATION_REQUIRED_FOR_ADMIN' then raise; end if;
+  end;
+end
+$privileged_sql_cannot_bypass_company_admin_guard$;
+
 set role authenticated;
 -- Admin roles can be granted and revoked only through CEO-authorized RPCs.
 select public.authorize_organization_admin(
@@ -267,6 +307,20 @@ begin
   end if;
 end
 $company_admin_grant_is_audited$;
+
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000008';
+do $direct_company_admin_revocation_requires_ceo_rpc$
+begin
+  begin
+    update public.organization_members set member_role='member'
+    where organization_id=current_setting('test.approved_organization_id')::uuid
+      and user_id='71000000-0000-0000-0000-000000000009';
+    raise exception 'DIRECT_COMPANY_ADMIN_REVOCATION_WAS_ALLOWED';
+  exception when insufficient_privilege then
+    if sqlerrm <> 'CEO_AUTHORIZATION_REQUIRED_FOR_ADMIN' then raise; end if;
+  end;
+end
+$direct_company_admin_revocation_requires_ceo_rpc$;
 
 set role authenticated;
 select public.authorize_organization_admin(
@@ -316,6 +370,19 @@ begin
   end if;
 end
 $platform_admin_grant_is_audited$;
+
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000008';
+do $direct_platform_admin_revocation_requires_ceo_rpc$
+begin
+  begin
+    update public.profiles set platform_role='member'
+    where user_id='71000000-0000-0000-0000-000000000009';
+    raise exception 'DIRECT_PLATFORM_ADMIN_REVOCATION_WAS_ALLOWED';
+  exception when insufficient_privilege then
+    if sqlerrm <> 'CEO_AUTHORIZATION_REQUIRED_FOR_ADMIN' then raise; end if;
+  end;
+end
+$direct_platform_admin_revocation_requires_ceo_rpc$;
 
 set role authenticated;
 -- A newly authorized global admin still cannot act as the platform CEO.
