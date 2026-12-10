@@ -15,10 +15,26 @@ insert into auth.users(id) values
  ('71000000-0000-0000-0000-000000000006'),
  ('71000000-0000-0000-0000-000000000007');
 
-insert into public.organizations(id,name,status) values
- ('72000000-0000-0000-0000-000000000001','Vendedor Demo CI','active'),
- ('72000000-0000-0000-0000-000000000002','Comprador Demo CI','active'),
- ('72000000-0000-0000-0000-000000000003','Transportista Demo CI','active');
+insert into public.organizations(id,name,status,is_synthetic) values
+ ('72000000-0000-0000-0000-000000000001','Vendedor Demo CI','active',false),
+ ('72000000-0000-0000-0000-000000000002','Comprador Demo CI','active',false),
+ ('72000000-0000-0000-0000-000000000003','Transportista Demo CI','active',false);
+
+-- These are pre-approved test companies; the dedicated registration
+-- rehearsal separately exercises the CEO review and approval path.
+insert into public.business_registration_requests
+ (request_key,requester_id,requester_email,company_legal_name,country_code,contact_name,
+  status,organization_id,reviewed_by,reviewed_at)
+values
+ ('75000000-0000-0000-0000-000000000001','71000000-0000-0000-0000-000000000001',
+  'seller@example.test','Vendedor Demo CI','ES','Contacto vendedor','approved',
+  '72000000-0000-0000-0000-000000000001','71000000-0000-0000-0000-000000000001',statement_timestamp()),
+ ('75000000-0000-0000-0000-000000000002','71000000-0000-0000-0000-000000000002',
+  'buyer@example.test','Comprador Demo CI','ES','Contacto comprador','approved',
+  '72000000-0000-0000-0000-000000000002','71000000-0000-0000-0000-000000000001',statement_timestamp()),
+ ('75000000-0000-0000-0000-000000000003','71000000-0000-0000-0000-000000000003',
+  'carrier@example.test','Transportista Demo CI','ES','Contacto transportista','approved',
+  '72000000-0000-0000-0000-000000000003','71000000-0000-0000-0000-000000000001',statement_timestamp());
 
 insert into public.organization_members(organization_id,user_id,member_role,status) values
  ('72000000-0000-0000-0000-000000000001','71000000-0000-0000-0000-000000000001','ceo','active'),
@@ -239,10 +255,11 @@ $participants_can_identify_counterpart_companies$;
 reset role;
 
 
--- Creator access is also tenant-scoped: creator status alone is not a permanent grant.
+-- This fixture is already published: after the creator loses owner-company
+-- membership, their still-active buyer membership may read but cannot manage it.
 insert into public.operations(id,reference,title,status,created_by,owner_organization_id)
 values ('73000000-0000-0000-0000-000000000003','FIA-PILOT-OWNER-REVOKE-001',
-        'Revocación de pertenencia del creador — ensayo','draft',
+        'Revocación de pertenencia del creador — ensayo','invited',
         '71000000-0000-0000-0000-000000000007','72000000-0000-0000-0000-000000000001');
 insert into public.operation_participants
  (operation_id,organization_id,participant_role,status,invited_by)

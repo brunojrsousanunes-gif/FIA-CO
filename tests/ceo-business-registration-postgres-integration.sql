@@ -500,4 +500,13 @@ end
 $unverified_ceo_email_is_rejected$;
 
 reset role;
+
+-- Restore the disposable CI CEO fixture so later integration tests start
+-- from a verified bound identity. The revocation assertions above have already
+-- proved that changed and unverified email states are denied.
+update auth.users
+set email='brunojrsousanunes@gmail.com',
+    email_confirmed_at=statement_timestamp()
+where id='71000000-0000-0000-0000-000000000008';
+
 select 'PLATFORM CEO AUTHORITY AND MANUAL BUSINESS REGISTRATION: PASS' as result;
