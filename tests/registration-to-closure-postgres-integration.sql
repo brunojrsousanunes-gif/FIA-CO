@@ -631,6 +631,66 @@ values
    'Desajuste de horario detectado en ensayo CI',false,auth.uid())
 returning id as incident_id \gset
 select set_config('fia.incident_id', :'incident_id', false);
+
+-- A blocking incident must stop the operation and prevent confirmations.
+-- Resolving it must restore the exact pre-block state before progress resumes.
+update public.operation_incidents
+set blocks_progress=true
+where id=current_setting('fia.incident_id')::uuid;
+
+do $blocking_incident_stops_progress$
+begin
+  if not exists (
+    select 1 from public.operations
+    where id=current_setting('fia.operation_id')::uuid
+      and status='blocked' and status_before_block='accepted'
+  ) then
+    raise exception 'BLOCKING_INCIDENT_DID_NOT_BLOCK_OPERATION';
+  end if;
+end
+$blocking_incident_stops_progress$;
+
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000012';
+do $blocked_operation_rejects_confirmation$
+begin
+  begin
+    insert into public.operation_confirmations
+      (operation_id,participant_role,confirmation_type,confirmed_by,idempotency_key,metadata)
+    values
+      (current_setting('fia.operation_id')::uuid,'seller','terms',auth.uid(),
+       '83000000-0000-0000-0000-000000000099','{"source":"ci_blocking_incident_attempt"}'::jsonb);
+    raise exception 'BLOCKED_OPERATION_ACCEPTED_CONFIRMATION';
+  exception when insufficient_privilege then
+    if sqlerrm <> 'OPERATION_BLOCKED' then raise; end if;
+  end;
+  if exists (
+    select 1 from public.operation_confirmations
+    where idempotency_key='83000000-0000-0000-0000-000000000099'
+  ) then
+    raise exception 'BLOCKED_CONFIRMATION_WAS_PERSISTED';
+  end if;
+end
+$blocked_operation_rejects_confirmation$;
+
+update public.operation_incidents
+set status='resolved',
+    resolved_by=auth.uid(),
+    resolved_at='2000-01-01 00:00:00+00',
+    resolution_note='Bloqueo retirado tras revisión en ensayo CI'
+where id=current_setting('fia.incident_id')::uuid;
+
+do $resolved_blocking_incident_restores_progress$
+begin
+  if not exists (
+    select 1 from public.operations
+    where id=current_setting('fia.operation_id')::uuid
+      and status='accepted' and status_before_block is null
+  ) then
+    raise exception 'RESOLVED_BLOCKING_INCIDENT_DID_NOT_RESTORE_OPERATION';
+  end if;
+end
+$resolved_blocking_incident_restores_progress$;
+
 reset role;
 
 set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000012';
