@@ -1,14 +1,39 @@
 begin;
 
--- Keep the browser least-privileged while allowing a caller to safely retry
--- their own pending pilot-access request after direct UPDATE was revoked.
+-- A caller may retarget only their own pending synthetic pilot request.
+-- Approval fields remain immutable to authenticated browser clients.
+drop policy if exists pilot_access_requests_self_update on public.pilot_access_requests;
+create policy pilot_access_requests_self_update
+on public.pilot_access_requests
+for update
+to authenticated
+using (
+  user_id=(select auth.uid())
+  and status='pending'
+)
+with check (
+  user_id=(select auth.uid())
+  and requested_member_role='member'
+  and status='pending'
+  and exists (
+    select 1 from public.organizations o
+    where o.id=organization_id
+      and o.is_synthetic=true
+      and o.status='active'
+  )
+);
+
+-- The earlier hardening migration revoked table-wide UPDATE. Restore only the
+-- organization_id column required by the self-scoped pending-request retry.
+grant update (organization_id) on public.pilot_access_requests to authenticated;
+
 create or replace function public.request_pilot_access(
   target_demo_code text,
   target_display_name text
 )
 returns public.pilot_access_requests
 language plpgsql
-security definer
+security invoker
 set search_path = ''
 as $function$
 declare
@@ -20,7 +45,7 @@ begin
     raise exception 'AUTH_REQUIRED' using errcode='42501';
   end if;
   if target_demo_code is null or target_display_name is null
-     or char_length(btrim(target_display_name)) not between 2 and 120 then
+     or pg_catalog.char_length(pg_catalog.btrim(target_display_name)) not between 2 and 120 then
     raise exception 'INVALID_DISPLAY_NAME_OR_ORGANIZATION' using errcode='22023';
   end if;
 
@@ -34,17 +59,16 @@ begin
     raise exception 'PILOT_ORGANIZATION_NOT_AVAILABLE' using errcode='22023';
   end if;
 
-  insert into public.profiles as current_profile(user_id,display_name,platform_role)
-  values(caller,btrim(target_display_name),'member')
+  insert into public.profiles(user_id,display_name,platform_role)
+  values(caller,pg_catalog.btrim(target_display_name),'member')
   on conflict(user_id) do update
     set display_name=excluded.display_name,updated_at=pg_catalog.now()
-    where current_profile.user_id=caller;
+    where profiles.user_id=caller;
 
-  insert into public.pilot_access_requests as current_request(user_id,organization_id)
+  insert into public.pilot_access_requests(user_id,organization_id)
   values(caller,target_org)
   on conflict(user_id) where status='pending'
-  do update set organization_id=excluded.organization_id,updated_at=pg_catalog.now()
-  where current_request.user_id=caller
+  do update set organization_id=excluded.organization_id
   returning * into result;
 
   if result.id is null then
