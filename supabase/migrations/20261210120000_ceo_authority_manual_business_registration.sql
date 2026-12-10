@@ -29,7 +29,6 @@ begin
   where lower(u.email) = 'brunojrsousanunes@gmail.com'
     and u.email_confirmed_at is not null
     and p.platform_role = 'admin'
-  order by u.created_at
   limit 1;
 
   -- Empty local CI databases have no real CEO account. Production already has
@@ -177,7 +176,212 @@ begin
 
   if normalized_legal_name is null or char_length(normalized_legal_name) not between 2 and 200
      or (normalized_trade_name is not null and char_length(normalized_trade_name) not between 2 and 160)
-     or normalized_country !~ '^[A-Z]{2}$'
+     or normalized_country is null or normalized_country !~ '^[A-Z]{2}
+     or (normalized_tax_id_last4 is not null and normalized_tax_id_last4 !~ '^[A-Z0-9]{4}$')
+     or normalized_contact_name is null or char_length(normalized_contact_name) not between 2 and 120
+     or (normalized_phone is not null and char_length(normalized_phone) not between 5 and 40)
+     or (normalized_website is not null and (
+       char_length(normalized_website) > 2048
+       or normalized_website !~ '^https://[^[:space:]]+$'
+     )) then
+    raise exception 'BUSINESS_REGISTRATION_INPUT_INVALID' using errcode = '22023';
+  end if;
+
+  select r.* into result
+  from public.business_registration_requests r
+  where r.request_key = request_business_registration.request_key;
+
+  if found then
+    if result.requester_id <> caller
+       or result.requester_email <> caller_email
+       or result.company_legal_name <> normalized_legal_name
+       or result.trade_name is distinct from normalized_trade_name
+       or result.country_code <> normalized_country
+       or result.tax_id_last4 is distinct from normalized_tax_id_last4
+       or result.contact_name <> normalized_contact_name
+       or result.contact_phone is distinct from normalized_phone
+       or result.website is distinct from normalized_website then
+      raise exception 'IDEMPOTENCY_KEY_REUSED' using errcode = '22023';
+    end if;
+    return result;
+  end if;
+
+  if exists (
+    select 1 from public.business_registration_requests r
+    where r.requester_id = caller and r.status = 'pending'
+  ) then
+    raise exception 'BUSINESS_REGISTRATION_ALREADY_PENDING' using errcode = '23505';
+  end if;
+
+  insert into public.profiles(user_id,display_name,platform_role)
+  values (caller,normalized_contact_name,'member')
+  on conflict (user_id) do nothing;
+
+  insert into public.business_registration_requests
+    (request_key,requester_id,requester_email,company_legal_name,trade_name,
+     country_code,tax_id_last4,contact_name,contact_phone,website)
+  values
+    (request_key,caller,caller_email,normalized_legal_name,normalized_trade_name,
+     normalized_country,normalized_tax_id_last4,normalized_contact_name,normalized_phone,normalized_website)
+  returning * into result;
+
+  insert into private.business_registration_events
+    (request_id,actor_id,action,request_key,event_data)
+  values
+    (result.id,caller,'submitted',request_key,
+     jsonb_build_object('country_code',normalized_country));
+
+  return result;
+exception
+  when unique_violation then
+    raise exception 'BUSINESS_REGISTRATION_ALREADY_PENDING' using errcode = '23505';
+end;
+$function$;
+
+create or replace function public.list_pending_business_registration_requests()
+returns setof public.business_registration_requests
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $function$
+begin
+  if not private.is_platform_ceo() then
+    raise exception 'PLATFORM_CEO_REQUIRED' using errcode = '42501';
+  end if;
+
+  return query
+    select r.*
+    from public.business_registration_requests r
+    where r.status = 'pending'
+    order by r.created_at,r.id;
+end;
+$function$;
+
+create or replace function public.review_business_registration(
+  target_request uuid,
+  decision text,
+  review_note text,
+  request_key uuid
+)
+returns public.business_registration_requests
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  caller uuid := (select auth.uid());
+  existing_event private.business_registration_events;
+  application public.business_registration_requests;
+  created_organization uuid;
+  normalized_note text := nullif(btrim(review_note),'');
+begin
+  if caller is null then raise exception 'AUTH_REQUIRED' using errcode = '42501'; end if;
+  if not private.is_platform_ceo() then
+    raise exception 'PLATFORM_CEO_REQUIRED' using errcode = '42501';
+  end if;
+  if target_request is null or request_key is null
+     or decision is null or decision not in ('approve','reject')
+     or (normalized_note is not null and char_length(normalized_note) > 500) then
+    raise exception 'BUSINESS_REGISTRATION_REVIEW_INPUT_INVALID' using errcode = '22023';
+  end if;
+
+  select r.* into application
+  from public.business_registration_requests r
+  where r.id = target_request
+  for update;
+
+  if not found then raise exception 'BUSINESS_REGISTRATION_NOT_FOUND' using errcode = 'P0002'; end if;
+
+  -- Locking the application before checking the idempotency event serializes
+  -- simultaneous CEO retries for the same decision.
+  select e.* into existing_event
+  from private.business_registration_events e
+  where e.request_key = review_business_registration.request_key;
+
+  if found then
+    if existing_event.request_id <> target_request
+       or existing_event.actor_id <> caller
+       or existing_event.action <> case when decision = 'approve' then 'approved' else 'rejected' end then
+      raise exception 'IDEMPOTENCY_KEY_REUSED' using errcode = '22023';
+    end if;
+    return application;
+  end if;
+
+  if application.status <> 'pending' then
+    raise exception 'BUSINESS_REGISTRATION_NOT_PENDING' using errcode = '22023';
+  end if;
+
+  if decision = 'approve' then
+    insert into public.organizations(name,status,is_synthetic)
+    values (coalesce(application.trade_name,application.company_legal_name),'active',false)
+    returning id into created_organization;
+
+    insert into public.organization_verifications
+      (organization_id,verification_status,verification_method,legal_name,tax_id_last4)
+    values
+      (created_organization,'pending','manual_ceo_intake',
+       application.company_legal_name,application.tax_id_last4);
+
+    insert into private.organization_security_profiles
+      (organization_id,trust_level,verification_status)
+    values
+      (created_organization,'L0_DEMO','pending');
+
+    -- Approval activates ordinary participation only. Administrative roles
+    -- require a separate, explicit CEO authorization workflow.
+    insert into public.organization_members
+      (organization_id,user_id,member_role,status)
+    values
+      (created_organization,application.requester_id,'member','active');
+
+    update public.business_registration_requests
+    set status = 'approved',
+        organization_id = created_organization,
+        reviewed_by = caller,
+        reviewed_at = statement_timestamp(),
+        review_note = normalized_note,
+        updated_at = statement_timestamp()
+    where id = target_request
+    returning * into application;
+  else
+    update public.business_registration_requests
+    set status = 'rejected',
+        reviewed_by = caller,
+        reviewed_at = statement_timestamp(),
+        review_note = normalized_note,
+        updated_at = statement_timestamp()
+    where id = target_request
+    returning * into application;
+  end if;
+
+  insert into private.business_registration_events
+    (request_id,actor_id,action,request_key,event_data)
+  values
+    (target_request,caller,
+     case when decision = 'approve' then 'approved' else 'rejected' end,
+     request_key,
+     jsonb_build_object(
+       'decision',decision,
+       'organization_id',created_organization,
+       'review_note',normalized_note
+     ));
+
+  return application;
+end;
+$function$;
+
+revoke all on function public.request_business_registration(text,text,text,text,text,text,text,uuid) from public, anon;
+grant execute on function public.request_business_registration(text,text,text,text,text,text,text,uuid) to authenticated;
+
+revoke all on function public.list_pending_business_registration_requests() from public, anon;
+grant execute on function public.list_pending_business_registration_requests() to authenticated;
+
+revoke all on function public.review_business_registration(uuid,text,text,uuid) from public, anon;
+grant execute on function public.review_business_registration(uuid,text,text,uuid) to authenticated;
+
+commit;
+
      or (normalized_tax_id_last4 is not null and normalized_tax_id_last4 !~ '^[A-Z0-9]{4}$')
      or normalized_contact_name is null or char_length(normalized_contact_name) not between 2 and 120
      or (normalized_phone is not null and char_length(normalized_phone) not between 5 and 40)
