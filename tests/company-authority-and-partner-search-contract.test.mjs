@@ -7,6 +7,8 @@ const html=readFileSync('frontend/operation-center-private.html','utf8');
 const js=readFileSync('frontend/js/operation-center-private.js','utf8');
 
 assert.match(migration,/create table if not exists private\.organization_l3_authority_appointment_events/i);
+assert.match(migration,/drop policy if exists organizations_member_select on public\.organizations/i,
+  'La política antigua no debe seguir permitiendo visibilidad por una segunda regla RLS.');
 assert.match(migration,/create or replace function private\.can_access_operation[\s\S]*?o\.status<>'draft'/i,
   'Las empresas participantes no deben ver borradores antes de publicar invitaciones.');
 assert.match(migration,/owner_org\.status='active'[\s\S]*?participant_org\.status='active'/i,
