@@ -14,7 +14,7 @@ assert.match(sql,/requested_member_role='member'/);
 assert.doesNotMatch(sql,/security definer|service_role|sb_secret_/);
 assert.match(client,/function signUp/);
 assert.match(app,/request_business_registration/);
-assert.doesNotMatch(app,/async function signUp\\(event\\)[\\s\\S]*?fia_pending_pilot_access/);
+assert.doesNotMatch(app,/async function signUp\(event\)[\s\S]*?fia_pending_pilot_access/);
 assert.match(html,/Crear cuenta de acceso/);
 assert.match(html,/El CEO de FIA&CO revisará el alta/);
 assert.match(html,/enterprise-operations-v2/);
