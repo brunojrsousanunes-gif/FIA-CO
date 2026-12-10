@@ -56,6 +56,21 @@ jobs:
         run: bash scripts/run-mvp-tests.sh
       - name: Install PostgreSQL client
         run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Build clean-room database and simulate three companies from zero
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE fia_three_company_clean"
+          psql -h localhost -U postgres -d fia_three_company_clean -v ON_ERROR_STOP=1 -f tests/inventory-postgres-bootstrap.sql
+          for baseline in supabase/baseline/*.sql; do
+            echo "Applying clean-room baseline $baseline"
+            psql -h localhost -U postgres -d fia_three_company_clean -v ON_ERROR_STOP=1 -f "$baseline"
+          done
+          for migration in supabase/migrations/*.sql; do
+            echo "Applying clean-room migration $migration"
+            psql -h localhost -U postgres -d fia_three_company_clean -v ON_ERROR_STOP=1 -f "$migration"
+          done
+          psql -h localhost -U postgres -d fia_three_company_clean -v ON_ERROR_STOP=1 -f tests/three-company-from-zero-postgres-integration.sql
       - name: Apply complete Supabase migration chain and test inventory
         env:
           PGPASSWORD: postgres
