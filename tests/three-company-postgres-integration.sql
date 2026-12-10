@@ -1516,3 +1516,51 @@ where organization_id='72000000-0000-0000-0000-000000000001'
 
 select 'DISTINCT ACCEPTOR IDENTITY PER ROLE: PASS' as acceptor_identity_result;
 
+
+-- Synthetic-only draft creation is available to an active company manager.
+update public.organization_members
+set status='active'
+where organization_id=(select id from public.organizations where demo_code='SYN-NARINO')
+  and user_id='71000000-0000-0000-0000-000000000001';
+
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000001';
+set role authenticated;
+do $synthetic_three_party_draft_isolated_and_idempotent$
+declare owner_org uuid; seller_org uuid; carrier_org uuid; buyer_org uuid; first_id uuid; retry_id uuid;
+begin
+  select id into owner_org from public.organizations where demo_code='SYN-NARINO' and is_synthetic;
+  select id into seller_org from public.organizations where demo_code='SYN-RECALVO' and is_synthetic;
+  select id into carrier_org from public.organizations where demo_code='SYN-AGRICOLA-MORENO' and is_synthetic;
+  buyer_org := owner_org;
+  first_id := public.create_synthetic_operation_draft(
+    'Expediente sintético de integración','standard',owner_org,seller_org,carrier_org,buyer_org,
+    '74000000-0000-0000-0000-000000000201'
+  );
+  retry_id := public.create_synthetic_operation_draft(
+    'Expediente sintético de integración','standard',owner_org,seller_org,carrier_org,buyer_org,
+    '74000000-0000-0000-0000-000000000201'
+  );
+  if first_id is distinct from retry_id then raise exception 'SYNTHETIC_DRAFT_RETRY_CREATED_DUPLICATE'; end if;
+  if not exists(select 1 from public.operations where id=first_id and is_synthetic and status='draft') then
+    raise exception 'SYNTHETIC_DRAFT_NOT_CREATED_AS_DRAFT';
+  end if;
+  if (select count(*) from public.operation_participants where operation_id=first_id)<>3
+     or not exists(select 1 from public.operation_participants where operation_id=first_id and organization_id=seller_org and participant_role='seller' and status='invited')
+     or not exists(select 1 from public.operation_participants where operation_id=first_id and organization_id=carrier_org and participant_role='carrier' and status='invited')
+     or not exists(select 1 from public.operation_participants where operation_id=first_id and organization_id=buyer_org and participant_role='buyer' and status='invited') then
+    raise exception 'SYNTHETIC_DRAFT_PARTICIPANTS_INVALID';
+  end if;
+  begin
+    perform public.create_synthetic_operation_draft(
+      'Otro título','standard',owner_org,seller_org,carrier_org,buyer_org,
+      '74000000-0000-0000-0000-000000000201'
+    );
+    raise exception 'SYNTHETIC_DRAFT_KEY_REUSED_WITH_DIFFERENT_PAYLOAD';
+  exception when invalid_parameter_value then
+    if sqlerrm<>'IDEMPOTENCY_KEY_REUSED' then raise; end if;
+  end;
+end
+$synthetic_three_party_draft_isolated_and_idempotent$;
+reset role;
+
+select 'SYNTHETIC THREE-PARTY DRAFT CREATION AND ISOLATION: PASS' as synthetic_draft_result;
