@@ -266,7 +266,7 @@ async function loadSoloFirstWorkspace(){
   state.soloFirstOrganizations=memberships.filter(item=>item.status==='active'&&!seen.has(item.organization_id)&&seen.add(item.organization_id));
   const ownedOrganizationIds=new Set(state.soloFirstOrganizations.map(item=>item.organization_id));
   state.realOperations=operations.filter(item=>item.is_synthetic===false&&item.status!=='draft');
-  state.soloFirstOperations=operations.filter(item=>item.is_synthetic===false&&ownedOrganizationIds.has(item.owner_organization_id)&&item.status==='draft');
+  state.soloFirstOperations=operations.filter(item=>item.is_synthetic===false&&item.created_by===state.user?.id&&ownedOrganizationIds.has(item.owner_organization_id)&&item.status==='draft');
   renderRealOperations();renderSoloFirstWorkspace();
  }catch(error){
   state.soloFirstOrganizations=[];state.soloFirstOperations=[];state.realOperations=[];
