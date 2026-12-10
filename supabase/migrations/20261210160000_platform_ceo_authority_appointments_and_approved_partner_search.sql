@@ -31,6 +31,44 @@ create index if not exists organization_l3_authority_appointment_org_created_idx
 alter table private.organization_l3_authority_appointment_events enable row level security;
 revoke all on table private.organization_l3_authority_appointment_events from public,anon,authenticated,service_role;
 
+-- Drafts are visible only to their creator until the creator publishes invitations.
+-- Participant RLS and every operation child-table policy share this predicate.
+create or replace function private.can_access_operation(target_operation uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+  select (select auth.uid()) is not null
+     and (
+       exists (
+         select 1
+         from public.operations o
+         join public.organization_members om
+           on om.organization_id=o.owner_organization_id
+          and om.user_id=(select auth.uid())
+          and om.status='active'
+         where o.id=target_operation
+           and o.created_by=(select auth.uid())
+       )
+       or exists (
+         select 1
+         from public.operation_participants op
+         join public.operations o on o.id=op.operation_id
+         join public.organization_members om
+           on om.organization_id=op.organization_id
+          and om.user_id=(select auth.uid())
+          and om.status='active'
+         where op.operation_id=target_operation
+           and op.status in ('invited','accepted')
+           and o.status<>'draft'
+       )
+     );
+$function$;
+revoke all on function private.can_access_operation(uuid) from public,anon;
+grant execute on function private.can_access_operation(uuid) to authenticated;
+
 -- Keep the generic L3 predicate aligned with verification revocation/expiry.
 -- This prevents any caller of the helper from accepting a stale authorization.
 create or replace function private.organization_has_l3_authorization(target_organization uuid)
