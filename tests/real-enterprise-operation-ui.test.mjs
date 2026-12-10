@@ -47,11 +47,11 @@ assert.match(js,/rpc\/authorize_organization_l3_authority/,'El nombramiento debe
 assert.match(js,/No se ha concedido administración de plataforma/,'El nombramiento de autoridad empresarial no debe conceder administración de plataforma.');
 assert.match(js,/Las invitaciones todavía no están publicadas y no se han enviado correos/,'La creación debe diferenciar borrador de invitación publicada y no enviar correos.');
 
-assert.match(js,/operation_confirmations\\?select=id,participant_role,confirmation_type,confirmed_by,confirmed_at/,'El detalle real debe consultar las confirmaciones registradas para evitar acciones duplicadas.');
-assert.match(js,/if\\(role==='seller'&&status==='accepted'\\)[\\s\\S]*?add\\('terms','Confirmar condiciones'\\)[\\s\\S]*?add\\('dispatch','Confirmar expedición'\\)/,'El vendedor debe confirmar condiciones antes de expedir.');
-assert.match(js,/else if\\(role==='carrier'&&status==='accepted'\\)[\\s\\S]*?add\\('pickup','Confirmar recogida'\\)/,'El transportista solo puede confirmar recogida mientras la operación está aceptada.');
-assert.match(js,/else if\\(role==='carrier'&&status==='in_transit'\\)[\\s\\S]*?add\\('delivery','Confirmar entrega'\\)/,'La entrega solo debe ofrecerse cuando la operación esté en tránsito.');
-assert.match(js,/else if\\(role==='buyer'&&\\['delivered','completed'\\]\\.includes\\(status\\)\\)[\\s\\S]*?add\\('receipt','Confirmar recepción'\\)[\\s\\S]*?add\\('completion','Confirmar cierre'\\)/,'El comprador debe poder confirmar recepción y cierre sin perder la segunda acción al completarse el expediente.');
-assert.match(js,/async function refreshRealOperation\\(operationId\\)[\\s\\S]*?state\\.realOperations\\.find\\(item=>item\\.id===operationId\\)[\\s\\S]*?loadDetail\\(updated\\)/,'Las acciones reales deben recargar el expediente real y no depender del listado sintético.');
+assert.ok(js.includes("operation_confirmations?select=id,participant_role,confirmation_type,confirmed_by,confirmed_at"),'El detalle real debe consultar las confirmaciones registradas para evitar acciones duplicadas.');
+assert.ok(js.includes("if(role==='seller'&&status==='accepted')")&&js.includes("add('terms','Confirmar condiciones')")&&js.indexOf("add('terms','Confirmar condiciones')")<js.indexOf("add('dispatch','Confirmar expedición')"),'El vendedor debe confirmar condiciones antes de expedir.');
+assert.ok(js.includes("else if(role==='carrier'&&status==='accepted')")&&js.includes("add('pickup','Confirmar recogida')"),'El transportista solo puede confirmar recogida mientras la operación está aceptada.');
+assert.ok(js.includes("else if(role==='carrier'&&status==='in_transit')")&&js.includes("add('delivery','Confirmar entrega')"),'La entrega solo debe ofrecerse cuando la operación esté en tránsito.');
+assert.ok(js.includes("else if(role==='buyer'&&['delivered','completed'].includes(status))")&&js.includes("add('receipt','Confirmar recepción')")&&js.includes("add('completion','Confirmar cierre')"),'El comprador debe poder confirmar recepción y cierre sin perder la segunda acción al completarse el expediente.');
+assert.ok(js.includes("async function refreshRealOperation(operationId)")&&js.includes("state.realOperations.find(item=>item.id===operationId)")&&js.includes("loadDetail(updated)"),'Las acciones reales deben recargar el expediente real y no depender del listado sintético.');
 
 console.log('Real enterprise operation UI contract passed');
