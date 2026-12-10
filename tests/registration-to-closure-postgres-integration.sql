@@ -88,7 +88,31 @@ returning id as unapproved_org_id \gset
 select set_config('fia.unapproved_org_id', :'unapproved_org_id', false);
 
 insert into public.organization_members(organization_id,user_id,member_role,status)
-values (current_setting('fia.seller_org_id')::uuid,'71000000-0000-0000-0000-000000000016','member','active');
+values
+ (current_setting('fia.seller_org_id')::uuid,'71000000-0000-0000-0000-000000000016','member','active'),
+ (current_setting('fia.unapproved_org_id')::uuid,'71000000-0000-0000-0000-000000000016','member','active');
+
+-- Even a platform CEO cannot appoint a company authority before the company's
+-- registration has been manually approved.
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000008';
+set role authenticated;
+do $unapproved_company_cannot_receive_authority$
+begin
+  begin
+    perform public.authorize_organization_l3_authority(
+      current_setting('fia.unapproved_org_id')::uuid,
+      '71000000-0000-0000-0000-000000000016',
+      'ceo','grant','ci://registration-to-closure/unapproved-company-attempt',
+      statement_timestamp()+interval '30 days',
+      '82000000-0000-0000-0000-000000000018'
+    );
+    raise exception 'UNAPPROVED_COMPANY_RECEIVED_CEO_AUTHORITY';
+  exception when insufficient_privilege then
+    if sqlerrm <> 'ORGANIZATION_CEO_APPROVAL_REQUIRED' then raise; end if;
+  end;
+end
+$unapproved_company_cannot_receive_authority$;
+reset role;
 
 do $approved_companies_start_restricted$
 begin
