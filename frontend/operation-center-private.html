@@ -46,6 +46,27 @@
 <section class="card" data-private-app hidden>
 <div class="toolbar"><span data-identity></span><button class="secondary" type="button" data-refresh>Actualizar</button><button type="button" data-logout>Salir</button></div>
 <div class="access-state" data-access-state></div>
+<section class="business-registration-panel" data-business-registration>
+<h2>Alta empresarial · entorno de pruebas</h2>
+<p>Este formulario permite probar la solicitud de una empresa real con una cuenta verificada. Esta pantalla sigue siendo un entorno de pruebas: utiliza datos ficticios. No adjuntes documentos ni introduzcas CIF/NIF completo.</p>
+<p class="business-request-state" data-business-request-state role="status" aria-live="polite"></p>
+<form data-business-registration-form>
+<label>Razón social<input type="text" data-business-legal-name minlength="2" maxlength="200" required></label>
+<label>Nombre comercial (opcional)<input type="text" data-business-trade-name minlength="2" maxlength="160"></label>
+<label>País<select data-business-country required><option value="ES" selected>España</option><option value="PT">Portugal</option><option value="FR">Francia</option><option value="DE">Alemania</option><option value="IT">Italia</option></select></label>
+<label>Últimos 4 caracteres del identificador fiscal (opcional)<input type="text" data-business-tax-last4 maxlength="4" minlength="4" pattern="[A-Za-z0-9]{4}" autocomplete="off"></label>
+<label>Nombre de contacto<input type="text" data-business-contact-name minlength="2" maxlength="120" required></label>
+<label>Teléfono de contacto (opcional)<input type="tel" data-business-phone minlength="5" maxlength="40" autocomplete="tel"></label>
+<label>Web corporativa HTTPS (opcional)<input type="url" data-business-website placeholder="https://empresa.example" maxlength="2048"></label>
+<button type="submit">Enviar solicitud para aprobación manual</button>
+</form>
+<small>La solicitud no crea una empresa activa ni concede permisos hasta que el CEO la apruebe. La aprobación inicial asigna únicamente participación básica; la verificación documental y los permisos administrativos se revisan por separado.</small>
+</section>
+<section class="ceo-business-queue" data-ceo-business-queue hidden>
+<h2>Revisión de altas · control CEO</h2>
+<p>Solo aparece para la identidad CEO autorizada por el servidor. Aprobar o rechazar queda registrado y no concede administración automáticamente.</p>
+<div data-ceo-business-requests></div>
+</section>
 <section class="access-request" data-access-request hidden>
 <h2>Solicitar acceso piloto</h2>
 <p>Tu cuenta todavía no pertenece a ninguna empresa. Puedes solicitar una entidad ficticia; FIA&CO revisará la petición antes de habilitar operaciones.</p>
@@ -124,6 +145,6 @@
 </section>
 <p data-private-message role="status" aria-live="polite"></p>
 </main>
-<script type="module" src="js/operation-center-private.js?v=pilot-security-v6"></script>
+<script type="module" src="js/operation-center-private.js?v=ceo-business-onboarding-v1"></script>
 </body>
 </html>
