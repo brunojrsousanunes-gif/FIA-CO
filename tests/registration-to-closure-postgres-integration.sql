@@ -366,24 +366,6 @@ begin
 end
 $ceo_authority_candidate_list_is_scoped$;
 
--- Exercise revocation and re-appointment: revocation demotes the manager and
--- invalidates the previous verification; a new CEO approval creates a fresh one.
-select public.authorize_organization_l3_authority(
- current_setting('fia.buyer_org_id')::uuid,
- '71000000-0000-0000-0000-000000000013',
- 'zone_manager','revoke','ci://registration-to-closure/buyer-manager-revoked',
- null,
- '82000000-0000-0000-0000-000000000015'
-);
-select public.authorize_organization_l3_authority(
- current_setting('fia.buyer_org_id')::uuid,
- '71000000-0000-0000-0000-000000000013',
- 'zone_manager','grant','ci://registration-to-closure/buyer-manager-reappointed',
- statement_timestamp()+interval '30 days',
- '82000000-0000-0000-0000-000000000016'
-);
-reset role;
-
 do $company_authority_appointments_are_audited$
 begin
   if not exists (
@@ -449,6 +431,54 @@ select public.authorize_organization_l3(
   '82000000-0000-0000-0000-000000000003',
   statement_timestamp()+interval '15 days'
 );
+
+-- The platform CEO revokes the buyer's manager authority after it has already
+-- authorized L3. Both the general L3 predicate and the trust-level predicate
+-- must fail immediately, even though the old authorization event still exists.
+reset role;
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000008';
+set role authenticated;
+select public.authorize_organization_l3_authority(
+ current_setting('fia.buyer_org_id')::uuid,
+ '71000000-0000-0000-0000-000000000013',
+ 'zone_manager','revoke','ci://registration-to-closure/buyer-manager-revoked',
+ null,
+ '82000000-0000-0000-0000-000000000015'
+);
+reset role;
+
+do $buyer_l3_is_revoked_immediately$
+begin
+  if private.organization_has_l3_authorization(current_setting('fia.buyer_org_id')::uuid) then
+    raise exception 'BUYER_L3_REMAINS_ACTIVE_AFTER_AUTHORITY_REVOCATION';
+  end if;
+  if private.organization_has_trust_level(current_setting('fia.buyer_org_id')::uuid,'L3_SHARED') then
+    raise exception 'BUYER_L3_TRUST_LEVEL_REMAINS_ACTIVE_AFTER_AUTHORITY_REVOCATION';
+  end if;
+end
+$buyer_l3_is_revoked_immediately$;
+
+-- Re-appointment is a new CEO decision with new evidence and a new expiry.
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000008';
+set role authenticated;
+select public.authorize_organization_l3_authority(
+ current_setting('fia.buyer_org_id')::uuid,
+ '71000000-0000-0000-0000-000000000013',
+ 'zone_manager','grant','ci://registration-to-closure/buyer-manager-reappointed',
+ statement_timestamp()+interval '30 days',
+ '82000000-0000-0000-0000-000000000016'
+);
+reset role;
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000013';
+set role authenticated;
+select public.authorize_organization_l3(
+  current_setting('fia.buyer_org_id')::uuid,
+  '82000000-0000-0000-0000-000000000004',
+  statement_timestamp()+interval '15 days'
+);
+reset role;
+
+do $company_authority_appointments_are_audited$;
 
 -- 5) The seller publishes the operation only after all three L3 authorizations.
 set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000012';
