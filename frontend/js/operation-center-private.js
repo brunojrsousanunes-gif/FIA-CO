@@ -3,8 +3,8 @@ import { createSupabaseBrowserClient } from './supabase-browser-client.js?v=auth
 
 const $=(selector,root=document)=>root.querySelector(selector);
 const $$=(selector,root=document)=>[...root.querySelectorAll(selector)];
-const state={accessToken:'',refreshToken:'',expiresAt:0,user:null,operations:[],selected:null,detail:null,memberships:[],accessRequests:[],businessRequests:[],businessRegistrationAvailable:false,ceoBusinessRequests:[],soloFirstOrganizations:[],soloFirstOperations:[],selectedSoloOperation:null,syntheticOrganizations:[]};
-const ui={auth:$('[data-auth]'),app:$('[data-private-app]'),form:$('[data-login-form]'),email:$('[data-email]'),password:$('[data-password]'),registerForm:$('[data-register-form]'),registerName:$('[data-register-name]'),registerEmail:$('[data-register-email]'),registerPassword:$('[data-register-password]'),registerCompany:$('[data-register-company]'),accessRequest:$('[data-access-request]'),accessRequestForm:$('[data-access-request-form]'),accessName:$('[data-access-name]'),accessCompany:$('[data-access-company]'),accessState:$('[data-access-state]'),businessRegistration:$('[data-business-registration]'),businessRegistrationForm:$('[data-business-registration-form]'),businessRequestState:$('[data-business-request-state]'),businessLegalName:$('[data-business-legal-name]'),businessTradeName:$('[data-business-trade-name]'),businessCountry:$('[data-business-country]'),businessTaxLast4:$('[data-business-tax-last4]'),businessContactName:$('[data-business-contact-name]'),businessPhone:$('[data-business-phone]'),businessWebsite:$('[data-business-website]'),ceoBusinessQueue:$('[data-ceo-business-queue]'),ceoBusinessRequests:$('[data-ceo-business-requests]'),message:$('[data-private-message]'),identity:$('[data-identity]'),list:$('[data-operation-list]'),refresh:$('[data-refresh]'),logout:$('[data-logout]'),detail:$('[data-operation-detail]'),createForm:$('[data-operation-create-form]'),soloFirst:$('[data-solo-first]'),soloCreateForm:$('[data-solo-create]'),soloOwnerOrg:$('[data-solo-owner-org]'),soloMessage:$('[data-solo-first-message]'),soloOperationList:$('[data-solo-operation-list]'),soloWorkspace:$('[data-solo-operation-workspace]'),soloInviteForm:$('[data-solo-invite]'),soloInviteRole:$('[data-solo-invite-role]'),soloInviteOutput:$('[data-solo-invite-output]'),soloInviteUrl:$('[data-solo-invite-url]'),soloInvitePin:$('[data-solo-invite-pin]'),soloInvitations:$('[data-solo-invitations]'),soloEvents:$('[data-solo-events]'),soloEvidence:$('[data-solo-evidence]')};
+const state={accessToken:'',refreshToken:'',expiresAt:0,user:null,operations:[],realOperations:[],selected:null,detail:null,memberships:[],accessRequests:[],businessRequests:[],businessRegistrationAvailable:false,ceoBusinessRequests:[],soloFirstOrganizations:[],soloFirstOperations:[],selectedSoloOperation:null,syntheticOrganizations:[]};
+const ui={auth:$('[data-auth]'),app:$('[data-private-app]'),form:$('[data-login-form]'),email:$('[data-email]'),password:$('[data-password]'),registerForm:$('[data-register-form]'),registerName:$('[data-register-name]'),registerEmail:$('[data-register-email]'),registerPassword:$('[data-register-password]'),registerCompany:$('[data-register-company]'),accessRequest:$('[data-access-request]'),accessRequestForm:$('[data-access-request-form]'),accessName:$('[data-access-name]'),accessCompany:$('[data-access-company]'),accessState:$('[data-access-state]'),businessRegistration:$('[data-business-registration]'),businessRegistrationForm:$('[data-business-registration-form]'),businessRequestState:$('[data-business-request-state]'),businessLegalName:$('[data-business-legal-name]'),businessTradeName:$('[data-business-trade-name]'),businessCountry:$('[data-business-country]'),businessTaxLast4:$('[data-business-tax-last4]'),businessContactName:$('[data-business-contact-name]'),businessPhone:$('[data-business-phone]'),businessWebsite:$('[data-business-website]'),ceoBusinessQueue:$('[data-ceo-business-queue]'),ceoBusinessRequests:$('[data-ceo-business-requests]'),message:$('[data-private-message]'),identity:$('[data-identity]'),list:$('[data-operation-list]'),refresh:$('[data-refresh]'),logout:$('[data-logout]'),detail:$('[data-operation-detail]'),createForm:$('[data-operation-create-form]'),soloFirst:$('[data-solo-first]'),soloCreateForm:$('[data-solo-create]'),soloOwnerOrg:$('[data-solo-owner-org]'),soloMessage:$('[data-solo-first-message]'),soloOperationList:$('[data-solo-operation-list]'),soloWorkspace:$('[data-solo-operation-workspace]'),soloInviteForm:$('[data-solo-invite]'),soloInviteRole:$('[data-solo-invite-role]'),soloInviteOutput:$('[data-solo-invite-output]'),soloInviteUrl:$('[data-solo-invite-url]'),soloInvitePin:$('[data-solo-invite-pin]'),soloInvitations:$('[data-solo-invitations]'),soloEvents:$('[data-solo-events]'),soloEvidence:$('[data-solo-evidence]'),realOperationList:$('[data-real-operation-list]')};
 const supabase=createSupabaseBrowserClient({url:SUPABASE_URL,publishableKey:SUPABASE_PUBLISHABLE_KEY,getAccessToken:()=>state.accessToken});
 let refreshPromise=null;
 const pendingRequestKeys=new Map();
@@ -28,7 +28,7 @@ function setMessage(text,type=''){ui.message.textContent=text;ui.message.classNa
 const money=cents=>cents==null?'Pendiente':new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(Number(cents)/100);
 const line=(strong,small='')=>{const p=document.createElement('p'),b=document.createElement('strong');b.textContent=strong;p.append(b);if(small){const span=document.createElement('span');span.className='muted';span.textContent=` · ${small}`;p.append(span);}return p;};
 
-function clearSession(){state.accessToken='';state.refreshToken='';state.expiresAt=0;refreshPromise=null;state.user=null;state.operations=[];state.selected=null;state.detail=null;state.memberships=[];state.accessRequests=[];state.syntheticOrganizations=[];state.businessRequests=[];state.businessRegistrationAvailable=false;state.ceoBusinessRequests=[];if(ui.ceoBusinessQueue)ui.ceoBusinessQueue.hidden=true;state.soloFirstOrganizations=[];state.soloFirstOperations=[];state.selectedSoloOperation=null;inventory.items=[];inventory.reservations=[];if(inventoryHost)inventoryHost.hidden=true;ui.password.value='';if(ui.soloInviteOutput)ui.soloInviteOutput.hidden=true;if(ui.soloWorkspace)ui.soloWorkspace.hidden=true;if(ui.createForm?.closest('[data-operation-create]'))ui.createForm.closest('[data-operation-create]').hidden=true;render();}
+function clearSession(){state.accessToken='';state.refreshToken='';state.expiresAt=0;refreshPromise=null;state.user=null;state.operations=[];state.realOperations=[];state.selected=null;state.detail=null;state.memberships=[];state.accessRequests=[];state.syntheticOrganizations=[];state.businessRequests=[];state.businessRegistrationAvailable=false;state.ceoBusinessRequests=[];if(ui.ceoBusinessQueue)ui.ceoBusinessQueue.hidden=true;state.soloFirstOrganizations=[];state.soloFirstOperations=[];state.selectedSoloOperation=null;inventory.items=[];inventory.reservations=[];if(inventoryHost)inventoryHost.hidden=true;ui.password.value='';if(ui.soloInviteOutput)ui.soloInviteOutput.hidden=true;if(ui.soloWorkspace)ui.soloWorkspace.hidden=true;if(ui.createForm?.closest('[data-operation-create]'))ui.createForm.closest('[data-operation-create]').hidden=true;render();}
 async function logout(){
  const hasSession=Boolean(state.accessToken),remoteRequest=hasSession?supabase.signOut():null;
  clearSession();
@@ -260,18 +260,30 @@ async function loadSoloFirstWorkspace(){
  try{
   const [memberships,operations]=await Promise.all([
    api('/rest/v1/organization_members?select=organization_id,member_role,status,organizations!inner(name,status,is_synthetic)&status=eq.active&organizations.is_synthetic=eq.false&organizations.status=eq.active&order=created_at.desc'),
-   api('/rest/v1/operations?select=id,reference,title,status,operation_type,owner_organization_id,created_at,updated_at,is_synthetic&is_synthetic=eq.false&order=updated_at.desc&limit=50')
+   api('/rest/v1/operations?select=id,reference,title,status,version,operation_type,owner_organization_id,created_by,created_at,updated_at,is_synthetic&is_synthetic=eq.false&order=updated_at.desc&limit=50')
   ]);
   const seen=new Set();
   state.soloFirstOrganizations=memberships.filter(item=>item.status==='active'&&!seen.has(item.organization_id)&&seen.add(item.organization_id));
   const ownedOrganizationIds=new Set(state.soloFirstOrganizations.map(item=>item.organization_id));
-  state.soloFirstOperations=operations.filter(item=>item.is_synthetic===false&&ownedOrganizationIds.has(item.owner_organization_id));
-  renderSoloFirstWorkspace();
+  state.realOperations=operations.filter(item=>item.is_synthetic===false&&item.status!=='draft');
+  state.soloFirstOperations=operations.filter(item=>item.is_synthetic===false&&item.created_by===state.user?.id&&ownedOrganizationIds.has(item.owner_organization_id)&&item.status==='draft');
+  renderRealOperations();renderSoloFirstWorkspace();
  }catch(error){
-  state.soloFirstOrganizations=[];state.soloFirstOperations=[];
-  renderSoloFirstWorkspace();
+  state.soloFirstOrganizations=[];state.soloFirstOperations=[];state.realOperations=[];
+  renderRealOperations();renderSoloFirstWorkspace();
   setSoloMessage('No se pudo cargar el espacio solo-first. Comprueba los permisos de la empresa.', 'error');
  }
+}
+function renderRealOperations(){
+ if(!ui.realOperationList)return;
+ ui.realOperationList.replaceChildren();
+ if(!state.realOperations.length){ui.realOperationList.append(line('No hay operaciones empresariales compartidas','Cuando tu empresa sea invitada a un expediente y la invitación esté publicada, aparecerá aquí.'));return;}
+ state.realOperations.forEach(operation=>{
+  const row=document.createElement('li'),button=document.createElement('button');
+  button.type='button';button.className='secondary';
+  button.textContent=`${operation.reference} · ${operation.title} · ${operation.status}`;
+  button.addEventListener('click',()=>loadDetail(operation));row.append(button);ui.realOperationList.append(row);
+ });
 }
 function renderSoloFirstWorkspace(){
  if(!ui.soloFirst)return;
@@ -411,8 +423,13 @@ fill($('[data-participants]'),d.participants,'Sin participantes',item=>line(`${(
 fill($('[data-quotes]'),d.quotes,'Sin presupuestos logísticos',item=>{const wrap=document.createElement('div');wrap.append(line(item.organizations?.name||item.label,`${money(item.amount_cents)} · ${item.eta_days??'—'} días · ${item.status}`));if(item.status!=='selected'){const button=document.createElement('button');button.type='button';button.className='secondary';button.textContent='Seleccionar';button.addEventListener('click',()=>selectQuote(item.id));wrap.append(button);}return wrap;});
 fill($('[data-cost-items]'),d.costs,finance?'Sin partidas de coste':'Información interna solo visible para la empresa titular',item=>line(item.label,`${item.category} · ${money(item.amount_cents)}`));
 const incidents=[...d.incidents,...d.recoveries.map(item=>({description:`Suboperación ${item.reference}: ${item.title}`,status:item.status,incident_type:'recovery'}))];fill($('[data-incidents]'),incidents,'Sin incidencias abiertas',item=>line(item.description,`${item.incident_type} · ${item.status}`));
+ const activeOrganizationIds=new Set(state.memberships.filter(item=>item.status==='active').map(item=>item.organization_id));const acceptedRealParticipant=d.participants.some(item=>activeOrganizationIds.has(item.organization_id)&&item.status==='accepted'&&item.accepted_by===state.user?.id);
+ const realIncidentActions=$('[data-real-incident-actions]',ui.detail);realIncidentActions.replaceChildren();
+ if(op.is_synthetic===false&&acceptedRealParticipant&&op.created_by===state.user?.id&&['draft','invited','accepted','blocked'].includes(op.status)){
+  d.incidents.filter(item=>item.status==='open').forEach(item=>{const button=document.createElement('button');button.type='button';button.className='secondary';button.textContent='Resolver incidencia';button.addEventListener('click',()=>resolveRealIncident(item));realIncidentActions.append(button);});
+ }
 fill($('[data-audit]'),d.audit,'Sin eventos',item=>{const row=line(item.event_type,new Date(item.created_at).toLocaleString('es-ES'));row.className='audit-row';return row;});
-const blocked=op.status==='blocked';$('[data-recovery]',ui.detail).forEach(button=>button.disabled=!blocked);$('[data-resolve-incident]').disabled=!d.incidents.some(item=>item.status==='open');renderQuoteSubmission();renderConfirmationActions();}
+const blocked=op.status==='blocked';$('[data-recovery]',ui.detail).forEach(button=>button.disabled=!blocked);$('[data-resolve-incident]').disabled=!d.incidents.some(item=>item.status==='open');$('[data-synthetic-scenario]',ui.detail).hidden=op.is_synthetic!==true;$('[data-real-incident-form]',ui.detail).hidden=op.is_synthetic===true||['completed','cancelled'].includes(op.status)||!acceptedRealParticipant;renderQuoteSubmission();renderConfirmationActions();}
 
 function eligibleCarrier(){const activeOrgIds=new Set(state.memberships.filter(item=>item.status==='active').map(item=>item.organization_id));return state.detail?.participants.find(item=>item.participant_role==='carrier'&&item.status==='accepted'&&item.accepted_by===state.user?.id&&activeOrgIds.has(item.organization_id))||null;}
 function renderQuoteSubmission(){const form=$('[data-quote-submit]');if(!form)return;const carrier=eligibleCarrier(),allowed=Boolean(carrier&&['invited','accepted'].includes(state.selected?.status));form.hidden=!allowed;if(allowed)$('[data-quote-provider]').textContent=carrier.organizations?.name||'Transportista autorizado';}
@@ -449,7 +466,7 @@ async function submitLogisticsQuote(event){
  }catch(error){setMessage('No se pudo enviar la oferta: '+(error.message||error.code)+'.','error');}
 }
 async function confirmAction(role,type){
- const payload={operation_id:state.selected.id,participant_role:role,confirmation_type:type,confirmed_by:state.user.id,metadata:{synthetic:true}},pending=await getPendingRequestKey('operation_confirmation',payload);
+ const payload={operation_id:state.selected.id,participant_role:role,confirmation_type:type,confirmed_by:state.user.id,metadata:{synthetic:state.selected?.is_synthetic===true}},pending=await getPendingRequestKey('operation_confirmation',payload);
  setMessage('Procesando…');
  try{
   const rows=await api('/rest/v1/operation_confirmations?on_conflict=operation_id,idempotency_key',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'resolution=ignore-duplicates,return=representation'},body:JSON.stringify({...payload,idempotency_key:pending.key})});
@@ -462,6 +479,39 @@ async function confirmAction(role,type){
   setMessage('Confirmación registrada; el estado se recalculó automáticamente.','success');
   await loadOperations();
  }catch(error){setMessage(`Acción bloqueada: ${error.message||error.code}.`,'error');}
+}
+async function submitRealIncident(event){
+ event.preventDefault();
+ if(!state.selected||state.selected.is_synthetic!==false){setMessage('La incidencia empresarial requiere un expediente real.','error');return;}
+ const form=event.currentTarget,data=new FormData(form);
+ const payload={operation_id:state.selected.id,incident_type:String(data.get('incident_type')||''),description:String(data.get('description')||'').trim(),blocks_progress:data.get('blocks_progress')==='on',opened_by:state.user.id};
+ if(!['data_error','logistics','documentation','security','other'].includes(payload.incident_type)||payload.description.length<3||payload.description.length>1000){setMessage('Revisa el tipo y la descripción de la incidencia (3–1000 caracteres).','error');return;}
+ const pending=await getPendingRequestKey('real_operation_incident',payload),row={id:pending.key,...payload};
+ setMessage('Registrando incidencia empresarial…');
+ try{
+  const rows=await api('/rest/v1/operation_incidents?on_conflict=id',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'resolution=ignore-duplicates,return=representation'},body:JSON.stringify(row)});
+  if(!Array.isArray(rows)||rows.length===0){
+   const existing=await api(`/rest/v1/operation_incidents?select=id,operation_id,incident_type,description,blocks_progress,opened_by,status&id=eq.${encodeURIComponent(pending.key)}`);
+   const prior=existing[0];
+   if(!prior||prior.operation_id!==payload.operation_id||prior.incident_type!==payload.incident_type||prior.description!==payload.description||prior.blocks_progress!==payload.blocks_progress||prior.opened_by!==state.user.id||prior.status!=='open')throw new Error('IDEMPOTENCY_KEY_REUSED');
+  }
+  clearPendingRequestKey(pending.storageKey);form.reset();setMessage('Incidencia registrada. El expediente se actualizará según su gravedad.','success');await loadOperations();
+ }catch(error){setMessage(`No se pudo registrar la incidencia: ${error.message||error.code}.`,'error');}
+}
+async function resolveRealIncident(incident){
+ if(!state.selected||state.selected.is_synthetic!==false||state.selected.created_by!==state.user?.id)return;
+ const note=window.prompt('Describe la resolución (3–1000 caracteres):','');
+ if(note===null)return;
+ const resolution=note.trim();if(resolution.length<3||resolution.length>1000){setMessage('La nota de resolución debe tener entre 3 y 1000 caracteres.','error');return;}
+ const payload={status:'resolved',resolved_by:state.user.id,resolution_note:resolution};
+ try{
+  const rows=await api(`/rest/v1/operation_incidents?id=eq.${encodeURIComponent(incident.id)}`,{method:'PATCH',headers:{'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify(payload)});
+  if(!Array.isArray(rows)||rows.length===0){
+   const current=await api(`/rest/v1/operation_incidents?select=id,status,resolved_by,resolution_note&id=eq.${encodeURIComponent(incident.id)}`);
+   const prior=current[0];if(!prior||prior.status!=='resolved'||prior.resolved_by!==state.user.id||prior.resolution_note!==resolution)throw new Error('INCIDENT_RESOLUTION_NOT_CONFIRMED');
+  }
+  setMessage('Resolución registrada y auditada.','success');await loadOperations();
+ }catch(error){setMessage(`No se pudo resolver la incidencia: ${error.message||error.code}.`,'error');}
 }
 async function openIncident(){if(state.detail?.incidents.some(item=>item.status==='open'))return;await mutate('/rest/v1/operation_incidents',{operation_id:state.selected.id,incident_type:'logistics',description:'Fallo sintético de una pieza detectado antes de finalizar el tractor',status:'open',blocks_progress:true,opened_by:state.user.id},'Pieza fallida: expediente bloqueado y recuperación disponible.',true);}
 async function createRecovery(value){const [sender,carrier]=value.split('|'),payload={target_parent:state.selected.id,sender_demo_code:sender,carrier_demo_code:carrier,part_description:'Pieza de sustitución sintética'},pending=await getPendingRequestKey('create_synthetic_part_recovery',payload);await mutate('/rest/v1/rpc/create_synthetic_part_recovery',{...payload,request_key:pending.key},'Suboperación de pieza creada y vinculada.',false,'POST',pending.storageKey);}
@@ -486,6 +536,7 @@ async function createInventoryItem(event){event.preventDefault();const data=new 
 async function recordInventoryMovement(event){event.preventDefault();const data=new FormData(event.currentTarget),payload={target_item:data.get('item'),movement:data.get('movement'),amount:Number(data.get('quantity')),explanation:String(data.get('note')).trim(),linked_operation:null};try{const pending=await getPendingRequestKey('record_inventory_movement',payload);await api('/rest/v1/rpc/record_inventory_movement',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...payload,p_request_key:pending.key})});clearPendingRequestKey(pending.storageKey);event.currentTarget.reset();inventoryMessage('Movimiento registrado.','success');await loadInventory();}catch(error){inventoryMessage('Movimiento rechazado: '+(error.message||error.code),'error');}}
 async function reserveInventory(event){event.preventDefault();const data=new FormData(event.currentTarget),payload={target_item:data.get('item'),target_operation:data.get('operation'),amount:Number(data.get('quantity'))};try{const pending=await getPendingRequestKey('reserve_inventory_item',payload);await api('/rest/v1/rpc/reserve_inventory_item',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...payload,p_request_key:pending.key})});clearPendingRequestKey(pending.storageKey);event.currentTarget.reset();inventoryMessage('Reserva creada. El stock físico no se ha descontado.','success');await loadInventory();}catch(error){inventoryMessage('No se pudo reservar: '+(error.message||error.code),'error');}}
 async function closeInventoryReservation(id,status){const question=status==='fulfilled'?'Se registrará una salida real del stock. ¿Confirmas el cumplimiento?':'¿Liberar esta reserva?';if(!window.confirm(question))return;try{await api('/rest/v1/rpc/release_inventory_reservation',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({target_reservation:id,final_status:status})});inventoryMessage(status==='fulfilled'?'Reserva cumplida y salida descontada.':'Reserva liberada.','success');await loadInventory();}catch(error){inventoryMessage('No se pudo cerrar la reserva: '+(error.message||error.code),'error');}}
+$('[data-real-incident-form]')?.addEventListener('submit',submitRealIncident);
 $('[data-inventory-item-form]')?.addEventListener('submit',createInventoryItem);
 $('[data-inventory-movement-form]')?.addEventListener('submit',recordInventoryMovement);
 $('[data-inventory-reservation-form]')?.addEventListener('submit',reserveInventory);
