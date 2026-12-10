@@ -11,6 +11,7 @@ assert.match(html,/data-synthetic-scenario/,'Los controles de simulación deben 
 assert.match(js,/organizations\.is_synthetic=eq\.false&organizations\.status=eq\.active/,'La lista de empresas del usuario debe limitarse a sus membresías reales y activas.');
 assert.match(js,/is_synthetic=eq\.false&order=updated_at\.desc/,'La consulta de operaciones reales debe quedar filtrada y protegida por RLS.');
 assert.match(js,/state\.realOperations=operations\.filter\(item=>item\.is_synthetic===false&&item\.status!=='draft'\)/,'Solo se publican en el listado compartido los expedientes reales no borrador.');
+assert.match(js,/state\.soloFirstOperations=operations\.filter\(item=>item\.is_synthetic===false&&item\.created_by===state\.user\?\.id/,'La gestión de enlaces externos debe quedar limitada al creador de la operación.');
 assert.match(js,/button\.addEventListener\('click',\(\)=>loadDetail\(operation\)\)/,'Las operaciones compartidas deben abrir el detalle autenticado existente.');
 assert.match(js,/\$\('\[data-synthetic-scenario\]',ui\.detail\)\.hidden=op\.is_synthetic!==true/,'Las simulaciones no deben aparecer en operaciones reales.');
 assert.match(js,/\$\('\[data-real-incident-form\]',ui\.detail\)\.hidden=op\.is_synthetic===true\|\|\['completed','cancelled'\]\.includes\(op\.status\)/,'No se deben abrir incidencias nuevas en expedientes cerrados.');
