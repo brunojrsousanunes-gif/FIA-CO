@@ -3,8 +3,8 @@ import { createSupabaseBrowserClient } from './supabase-browser-client.js?v=auth
 
 const $=(selector,root=document)=>root.querySelector(selector);
 const $$=(selector,root=document)=>[...root.querySelectorAll(selector)];
-const state={accessToken:'',refreshToken:'',expiresAt:0,user:null,operations:[],realOperations:[],selected:null,detail:null,memberships:[],accessRequests:[],businessRequests:[],businessRegistrationAvailable:false,ceoBusinessRequests:[],soloFirstOrganizations:[],soloFirstOperations:[],selectedSoloOperation:null,syntheticOrganizations:[]};
-const ui={auth:$('[data-auth]'),app:$('[data-private-app]'),form:$('[data-login-form]'),email:$('[data-email]'),password:$('[data-password]'),registerForm:$('[data-register-form]'),registerName:$('[data-register-name]'),registerEmail:$('[data-register-email]'),registerPassword:$('[data-register-password]'),registerCompany:$('[data-register-company]'),accessRequest:$('[data-access-request]'),accessRequestForm:$('[data-access-request-form]'),accessName:$('[data-access-name]'),accessCompany:$('[data-access-company]'),accessState:$('[data-access-state]'),businessRegistration:$('[data-business-registration]'),businessRegistrationForm:$('[data-business-registration-form]'),businessRequestState:$('[data-business-request-state]'),businessLegalName:$('[data-business-legal-name]'),businessTradeName:$('[data-business-trade-name]'),businessCountry:$('[data-business-country]'),businessTaxLast4:$('[data-business-tax-last4]'),businessContactName:$('[data-business-contact-name]'),businessPhone:$('[data-business-phone]'),businessWebsite:$('[data-business-website]'),ceoBusinessQueue:$('[data-ceo-business-queue]'),ceoBusinessRequests:$('[data-ceo-business-requests]'),message:$('[data-private-message]'),identity:$('[data-identity]'),list:$('[data-operation-list]'),refresh:$('[data-refresh]'),logout:$('[data-logout]'),detail:$('[data-operation-detail]'),createForm:$('[data-operation-create-form]'),soloFirst:$('[data-solo-first]'),soloCreateForm:$('[data-solo-create]'),soloOwnerOrg:$('[data-solo-owner-org]'),soloMessage:$('[data-solo-first-message]'),soloOperationList:$('[data-solo-operation-list]'),soloWorkspace:$('[data-solo-operation-workspace]'),soloInviteForm:$('[data-solo-invite]'),soloInviteRole:$('[data-solo-invite-role]'),soloInviteOutput:$('[data-solo-invite-output]'),soloInviteUrl:$('[data-solo-invite-url]'),soloInvitePin:$('[data-solo-invite-pin]'),soloInvitations:$('[data-solo-invitations]'),soloEvents:$('[data-solo-events]'),soloEvidence:$('[data-solo-evidence]'),realOperationList:$('[data-real-operation-list]'),realOperationCreateForm:$('[data-real-operation-create-form]'),realOperationCreateMessage:$('[data-real-operation-create-message]')};
+const state={accessToken:'',refreshToken:'',expiresAt:0,user:null,operations:[],realOperations:[],selected:null,detail:null,memberships:[],accessRequests:[],businessRequests:[],businessRegistrationAvailable:false,ceoBusinessRequests:[],soloFirstOrganizations:[],soloFirstOperations:[],selectedSoloOperation:null,syntheticOrganizations:[],partnerSearchResults:{seller:[],carrier:[],buyer:[]},ceoAuthorityCandidates:[]};
+const ui={auth:$('[data-auth]'),app:$('[data-private-app]'),form:$('[data-login-form]'),email:$('[data-email]'),password:$('[data-password]'),registerForm:$('[data-register-form]'),registerName:$('[data-register-name]'),registerEmail:$('[data-register-email]'),registerPassword:$('[data-register-password]'),registerCompany:$('[data-register-company]'),accessRequest:$('[data-access-request]'),accessRequestForm:$('[data-access-request-form]'),accessName:$('[data-access-name]'),accessCompany:$('[data-access-company]'),accessState:$('[data-access-state]'),businessRegistration:$('[data-business-registration]'),businessRegistrationForm:$('[data-business-registration-form]'),businessRequestState:$('[data-business-request-state]'),businessLegalName:$('[data-business-legal-name]'),businessTradeName:$('[data-business-trade-name]'),businessCountry:$('[data-business-country]'),businessTaxLast4:$('[data-business-tax-last4]'),businessContactName:$('[data-business-contact-name]'),businessPhone:$('[data-business-phone]'),businessWebsite:$('[data-business-website]'),ceoBusinessQueue:$('[data-ceo-business-queue]'),ceoBusinessRequests:$('[data-ceo-business-requests]'),message:$('[data-private-message]'),identity:$('[data-identity]'),list:$('[data-operation-list]'),refresh:$('[data-refresh]'),logout:$('[data-logout]'),detail:$('[data-operation-detail]'),createForm:$('[data-operation-create-form]'),soloFirst:$('[data-solo-first]'),soloCreateForm:$('[data-solo-create]'),soloOwnerOrg:$('[data-solo-owner-org]'),soloMessage:$('[data-solo-first-message]'),soloOperationList:$('[data-solo-operation-list]'),soloWorkspace:$('[data-solo-operation-workspace]'),soloInviteForm:$('[data-solo-invite]'),soloInviteRole:$('[data-solo-invite-role]'),soloInviteOutput:$('[data-solo-invite-output]'),soloInviteUrl:$('[data-solo-invite-url]'),soloInvitePin:$('[data-solo-invite-pin]'),soloInvitations:$('[data-solo-invitations]'),soloEvents:$('[data-solo-events]'),soloEvidence:$('[data-solo-evidence]'),realOperationList:$('[data-real-operation-list]'),realOperationCreateForm:$('[data-real-operation-create-form]'),realOperationCreateMessage:$('[data-real-operation-create-message]'),ceoAuthorityPanel:$('[data-ceo-authority-panel]'),ceoAuthorityForm:$('[data-ceo-authority-form]'),ceoAuthorityOrganization:$('[data-ceo-authority-organization]'),ceoAuthorityUser:$('[data-ceo-authority-user]'),ceoAuthorityState:$('[data-ceo-authority-state]'),ceoAuthorityCandidatesHost:$('[data-ceo-authority-candidates]')};
 const supabase=createSupabaseBrowserClient({url:SUPABASE_URL,publishableKey:SUPABASE_PUBLISHABLE_KEY,getAccessToken:()=>state.accessToken});
 let refreshPromise=null;
 const pendingRequestKeys=new Map();
@@ -28,7 +28,7 @@ function setMessage(text,type=''){ui.message.textContent=text;ui.message.classNa
 const money=cents=>cents==null?'Pendiente':new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(Number(cents)/100);
 const line=(strong,small='')=>{const p=document.createElement('p'),b=document.createElement('strong');b.textContent=strong;p.append(b);if(small){const span=document.createElement('span');span.className='muted';span.textContent=` · ${small}`;p.append(span);}return p;};
 
-function clearSession(){state.accessToken='';state.refreshToken='';state.expiresAt=0;refreshPromise=null;state.user=null;state.operations=[];state.realOperations=[];state.selected=null;state.detail=null;state.memberships=[];state.accessRequests=[];state.syntheticOrganizations=[];state.businessRequests=[];state.businessRegistrationAvailable=false;state.ceoBusinessRequests=[];if(ui.ceoBusinessQueue)ui.ceoBusinessQueue.hidden=true;state.soloFirstOrganizations=[];state.soloFirstOperations=[];state.selectedSoloOperation=null;inventory.items=[];inventory.reservations=[];if(inventoryHost)inventoryHost.hidden=true;ui.password.value='';if(ui.soloInviteOutput)ui.soloInviteOutput.hidden=true;if(ui.soloWorkspace)ui.soloWorkspace.hidden=true;if(ui.createForm?.closest('[data-operation-create]'))ui.createForm.closest('[data-operation-create]').hidden=true;render();}
+function clearSession(){state.accessToken='';state.refreshToken='';state.expiresAt=0;refreshPromise=null;state.user=null;state.operations=[];state.realOperations=[];state.selected=null;state.detail=null;state.memberships=[];state.accessRequests=[];state.syntheticOrganizations=[];state.businessRequests=[];state.businessRegistrationAvailable=false;state.ceoBusinessRequests=[];state.ceoAuthorityCandidates=[];state.partnerSearchResults={seller:[],carrier:[],buyer:[]};if(ui.ceoBusinessQueue)ui.ceoBusinessQueue.hidden=true;if(ui.ceoAuthorityPanel)ui.ceoAuthorityPanel.hidden=true;state.soloFirstOrganizations=[];state.soloFirstOperations=[];state.selectedSoloOperation=null;inventory.items=[];inventory.reservations=[];if(inventoryHost)inventoryHost.hidden=true;ui.password.value='';if(ui.soloInviteOutput)ui.soloInviteOutput.hidden=true;if(ui.soloWorkspace)ui.soloWorkspace.hidden=true;if(ui.createForm?.closest('[data-operation-create]'))ui.createForm.closest('[data-operation-create]').hidden=true;render();}
 async function logout(){
  const hasSession=Boolean(state.accessToken),remoteRequest=hasSession?supabase.signOut():null;
  clearSession();
@@ -192,11 +192,86 @@ async function loadCeoBusinessRequests(){
   state.ceoBusinessRequests=Array.isArray(result)?result:[];
   ui.ceoBusinessQueue.hidden=false;
   renderCeoBusinessRequests();
+  await loadCeoAuthorityCandidates();
  }catch(error){
   state.ceoBusinessRequests=[];
   ui.ceoBusinessQueue.hidden=true;
+  if(ui.ceoAuthorityPanel)ui.ceoAuthorityPanel.hidden=true;
   ui.ceoBusinessRequests.replaceChildren();
  }
+}
+
+async function loadCeoAuthorityCandidates(){
+ if(!ui.ceoAuthorityPanel)return;
+ try{
+  const result=await api('/rest/v1/rpc/list_organization_authority_candidates',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+  state.ceoAuthorityCandidates=Array.isArray(result)?result:[];
+  ui.ceoAuthorityPanel.hidden=false;
+  renderCeoAuthorityCandidates();
+ }catch(error){
+  state.ceoAuthorityCandidates=[];
+  ui.ceoAuthorityPanel.hidden=true;
+  ui.ceoAuthorityCandidatesHost?.replaceChildren();
+ }
+}
+function renderCeoAuthorityCandidates(){
+ const organizations=ui.ceoAuthorityOrganization,users=ui.ceoAuthorityUser;
+ if(!organizations||!users)return;
+ const orgMap=new Map();
+ state.ceoAuthorityCandidates.forEach(item=>orgMap.set(item.organization_id,item.organization_name));
+ const previousOrg=organizations.value;
+ organizations.replaceChildren();
+ const orgPlaceholder=document.createElement('option');orgPlaceholder.value='';orgPlaceholder.textContent='Selecciona una empresa';organizations.append(orgPlaceholder);
+ [...orgMap.entries()].forEach(([id,name])=>{const option=document.createElement('option');option.value=id;option.textContent=name;organizations.append(option);});
+ if(orgMap.has(previousOrg))organizations.value=previousOrg;
+ const previousUser=users.value;
+ users.replaceChildren();
+ const userPlaceholder=document.createElement('option');userPlaceholder.value='';userPlaceholder.textContent='Selecciona un miembro activo';users.append(userPlaceholder);
+ state.ceoAuthorityCandidates.filter(item=>item.organization_id===organizations.value).forEach(item=>{
+  const option=document.createElement('option');option.value=item.user_id;
+  option.textContent=`${item.display_name||item.user_email} · ${item.user_email} · ${item.member_role}`;
+  users.append(option);
+ });
+ if([...users.options].some(option=>option.value===previousUser))users.value=previousUser;
+ if(ui.ceoAuthorityCandidatesHost){
+  ui.ceoAuthorityCandidatesHost.replaceChildren();
+  if(!state.ceoAuthorityCandidates.length)ui.ceoAuthorityCandidatesHost.append(line('No hay miembros de empresas aprobadas para revisar.'));
+  state.ceoAuthorityCandidates.forEach(item=>ui.ceoAuthorityCandidatesHost.append(line(item.organization_name+' · '+(item.display_name||item.user_email),item.user_email+' · '+item.member_role)));
+ }
+}
+async function submitCeoAuthorityDecision(event){
+ event.preventDefault();
+ const form=event.currentTarget,data=new FormData(form);
+ const organization=String(data.get('organization')||''),user=String(data.get('user')||'');
+ const authorityType=String(data.get('authority_type')||''),decision=String(data.get('decision')||'');
+ const evidence=String(data.get('evidence_ref')||'').trim();
+ const candidate=state.ceoAuthorityCandidates.find(item=>item.organization_id===organization&&item.user_id===user);
+ if(!candidate){setMessage('Selecciona un miembro activo de una empresa aprobada.','error');return;}
+ if(evidence.length<3||evidence.length>240){setMessage('La referencia de evidencia debe tener entre 3 y 240 caracteres.','error');return;}
+ if(decision==='grant'&&candidate.member_role!=='member'){setMessage('Solo se puede designar a un miembro básico. Revoca primero la autoridad anterior si procede.','error');return;}
+ if(decision==='revoke'&&candidate.member_role!==(authorityType==='ceo'?'ceo':'manager')){setMessage('La autoridad seleccionada no coincide con el cargo actual del miembro.','error');return;}
+ let validUntil=null;
+ if(decision==='grant'){
+  const date=String(data.get('valid_until')||'');
+  if(!date){setMessage('Indica la fecha de caducidad de la autoridad.','error');return;}
+  validUntil=new Date(date+'T23:59:59.999Z');
+  if(Number.isNaN(validUntil.getTime())||validUntil<=new Date()||validUntil>new Date(Date.now()+365*24*60*60*1000)){setMessage('La vigencia debe terminar dentro de los próximos 365 días.','error');return;}
+  validUntil=validUntil.toISOString();
+ }
+ const payload={target_organization:organization,target_user:user,target_authority_type:authorityType,decision,evidence_ref:evidence,authority_valid_until:validUntil};
+ if(!window.confirm(decision==='grant'?'¿Confirmas designar y verificar esta autoridad empresarial hasta la fecha indicada?':'¿Confirmas revocar esta autoridad empresarial?'))return;
+ const button=form.querySelector('button[type="submit"]');
+ if(button)button.disabled=true;
+ try{
+  const pending=await getPendingRequestKey('authorize_organization_l3_authority',payload);
+  await api('/rest/v1/rpc/authorize_organization_l3_authority',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...payload,target_request_key:pending.key})});
+  clearPendingRequestKey(pending.storageKey);
+  form.elements.evidence_ref.value='';
+  form.elements.valid_until.value='';
+  setMessage(decision==='grant'?'Autoridad empresarial designada y registrada. No se ha concedido administración de plataforma.':'Autoridad revocada y registrada.','success');
+  await loadCeoAuthorityCandidates();
+ }catch(error){setMessage('No se pudo registrar la decisión del CEO: '+(error.message||error.code),'error');}
+ finally{if(button)button.disabled=false;}
 }
 
 async function submitBusinessRegistration(event){
@@ -265,7 +340,7 @@ async function loadSoloFirstWorkspace(){
   const seen=new Set();
   state.soloFirstOrganizations=memberships.filter(item=>item.status==='active'&&!seen.has(item.organization_id)&&seen.add(item.organization_id));
   const ownedOrganizationIds=new Set(state.soloFirstOrganizations.map(item=>item.organization_id));
-  state.realOperations=operations.filter(item=>item.is_synthetic===false&&item.status!=='draft');
+  state.realOperations=operations.filter(item=>item.is_synthetic===false);
   state.soloFirstOperations=operations.filter(item=>item.is_synthetic===false&&item.created_by===state.user?.id&&ownedOrganizationIds.has(item.owner_organization_id)&&item.status==='draft');
   renderRealOperations();renderSoloFirstWorkspace();renderRealOperationCreate();
  }catch(error){
