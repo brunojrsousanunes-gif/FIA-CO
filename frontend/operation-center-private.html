@@ -134,6 +134,21 @@
 <section class="enterprise-operations" data-enterprise-operations>
 <h2>Operaciones empresariales compartidas</h2>
 <p>Se muestran los expedientes reales en los que participa tu empresa y que ya han sido publicados. El servidor aplica los permisos de cada empresa; los borradores no publicados no aparecen a otros participantes.</p>
+<section class="real-operation-create">
+<h3>Crear borrador de expediente tripartito real</h3>
+<p>Solo se ofrecen empresas reales a las que tu cuenta ya pertenece. Debes tener acceso activo a las tres; no se consulta un directorio privado ni se incorpora a terceros automáticamente.</p>
+<p data-real-operation-create-message role="status" aria-live="polite"></p>
+<form data-real-operation-create-form hidden>
+<label>Título del expediente<input name="title" type="text" minlength="3" maxlength="180" required></label>
+<label>Tipo de operación<select name="operation_type" required><option value="standard">Operación estándar</option><option value="machinery_purchase">Compra de maquinaria</option><option value="goods_delivery">Entrega de mercancía</option><option value="repair_part_delivery">Entrega de pieza de reparación</option></select></label>
+<label>Empresa responsable<select name="owner" required></select></label>
+<label>Vendedor<select name="seller" required></select></label>
+<label>Transportista<select name="carrier" required></select></label>
+<label>Comprador<select name="buyer" required></select></label>
+<button type="submit">Crear borrador real</button>
+</form>
+<small>Crear el borrador no publica la operación ni envía invitaciones. La publicación compartida sigue bloqueada hasta que las tres empresas cumplan la autorización L3.</small>
+</section>
 <ul data-real-operation-list></ul>
 </section>
 <h1>Operaciones autorizadas</h1>
