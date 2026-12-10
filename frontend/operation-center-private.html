@@ -131,6 +131,11 @@
 </section>
 </div>
 </section>
+<section class="enterprise-operations" data-enterprise-operations>
+<h2>Operaciones empresariales compartidas</h2>
+<p>Se muestran los expedientes reales en los que participa tu empresa y que ya han sido publicados. El servidor aplica los permisos de cada empresa; los borradores no publicados no aparecen a otros participantes.</p>
+<ul data-real-operation-list></ul>
+</section>
 <h1>Operaciones autorizadas</h1>
 <p>Solo aparecen operaciones permitidas por las políticas RLS de tu empresa y rol.</p>
 <ul data-operation-list></ul>
@@ -151,7 +156,10 @@
 </form>
 <div data-quotes></div></article>
 <article><h3>Coste desglosado</h3><div data-cost-items></div></article>
-<article><h3>Incidencias y recuperación</h3><div data-incidents></div><button class="danger" type="button" data-open-incident>Simular fallo de una pieza</button><div class="actions" data-recovery-actions><button type="button" data-recovery="SYN-FRAN|SYN-GSM">Fran + GSM</button><button type="button" data-recovery="SYN-INFA|SYN-AGRICOLA-MORENO">Infa + Agrícola Moreno</button></div><button class="secondary" type="button" data-resolve-incident>Resolver tras entregar la pieza</button></article>
+<article><h3>Incidencias y recuperación</h3><div data-incidents></div>
+<div data-synthetic-scenario><button class="danger" type="button" data-open-incident>Simular fallo de una pieza</button><div class="actions" data-recovery-actions><button type="button" data-recovery="SYN-FRAN|SYN-GSM">Fran + GSM</button><button type="button" data-recovery="SYN-INFA|SYN-AGRICOLA-MORENO">Infa + Agrícola Moreno</button></div><button class="secondary" type="button" data-resolve-incident>Resolver tras entregar la pieza</button></div>
+<form data-real-incident-form hidden><h4>Comunicar una incidencia real</h4><label>Tipo<select name="incident_type" required><option value="logistics">Logística</option><option value="data_error">Error de datos</option><option value="documentation">Documentación</option><option value="security">Seguridad</option><option value="other">Otra</option></select></label><label>Descripción<textarea name="description" minlength="3" maxlength="1000" required></textarea></label><label><input type="checkbox" name="blocks_progress" checked> Bloquea el avance de la operación</label><button class="secondary" type="submit">Registrar incidencia</button></form>
+<div data-real-incident-actions></div></article>
 <article><h3>Confirmaciones automáticas</h3><div class="actions" data-confirmation-actions></div></article>
 <article><h3>Trazabilidad inalterable</h3><div data-audit></div></article>
 </div>
