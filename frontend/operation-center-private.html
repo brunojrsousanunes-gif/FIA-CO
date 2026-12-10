@@ -67,6 +67,21 @@
 <p>Solo aparece para la identidad CEO autorizada por el servidor. Aprobar o rechazar queda registrado y no concede administración automáticamente.</p>
 <div data-ceo-business-requests></div>
 </section>
+<section class="ceo-authority-panel" data-ceo-authority-panel hidden>
+<h2>Nombramiento de responsables empresariales · control CEO</h2>
+<p>Solo el CEO de FIA&CO puede designar o revocar al CEO de una empresa o a un responsable de zona. La decisión queda registrada y la autoridad L3 caduca en la fecha indicada. Esto no concede administración de plataforma.</p>
+<form data-ceo-authority-form>
+<label>Empresa<select name="organization" data-ceo-authority-organization required></select></label>
+<label>Miembro activo<select name="user" data-ceo-authority-user required></select></label>
+<label>Autoridad<select name="authority_type" required><option value="ceo">CEO de empresa</option><option value="zone_manager">Responsable de zona</option></select></label>
+<label>Decisión<select name="decision" required><option value="grant">Designar / verificar</option><option value="revoke">Revocar autoridad</option></select></label>
+<label>Referencia de evidencia o expediente<input name="evidence_ref" minlength="3" maxlength="240" required placeholder="Referencia interna de la revisión"></label>
+<label>Vigencia hasta (solo para designación)<input name="valid_until" type="date"></label>
+<button type="submit">Registrar decisión del CEO</button>
+</form>
+<p data-ceo-authority-state role="status" aria-live="polite"></p>
+<div data-ceo-authority-candidates></div>
+</section>
 <section class="access-request" data-access-request hidden>
 <h2>Solicitar acceso piloto</h2>
 <p>Tu cuenta todavía no pertenece a ninguna empresa. Puedes solicitar una entidad ficticia; FIA&CO revisará la petición antes de habilitar operaciones.</p>
@@ -133,21 +148,36 @@
 </section>
 <section class="enterprise-operations" data-enterprise-operations>
 <h2>Operaciones empresariales compartidas</h2>
-<p>Se muestran los expedientes reales en los que participa tu empresa y que ya han sido publicados. El servidor aplica los permisos de cada empresa; los borradores no publicados no aparecen a otros participantes.</p>
+<p>Se muestran los expedientes reales en los que participa tu empresa y los borradores que has creado. Al publicar, las empresas participantes verán su invitación al iniciar sesión; no se envían correos automáticamente.</p>
 <section class="real-operation-create">
-<h3>Crear borrador de expediente tripartito real</h3>
-<p>Solo se ofrecen empresas reales a las que tu cuenta ya pertenece. Debes tener acceso activo a las tres; no se consulta un directorio privado ni se incorpora a terceros automáticamente.</p>
+<h3>Crear expediente tripartito real</h3>
+<p>Tu cuenta debe pertenecer a la empresa responsable. Puedes buscar otras empresas ya aprobadas por FIA&CO; no necesitas ser miembro de ellas y no se concede acceso automáticamente.</p>
 <p data-real-operation-create-message role="status" aria-live="polite"></p>
 <form data-real-operation-create-form hidden>
 <label>Título del expediente<input name="title" type="text" minlength="3" maxlength="180" required></label>
 <label>Tipo de operación<select name="operation_type" required><option value="standard">Operación estándar</option><option value="machinery_purchase">Compra de maquinaria</option><option value="goods_delivery">Entrega de mercancía</option><option value="repair_part_delivery">Entrega de pieza de reparación</option></select></label>
 <label>Empresa responsable<select name="owner" required></select></label>
-<label>Vendedor<select name="seller" required></select></label>
-<label>Transportista<select name="carrier" required></select></label>
-<label>Comprador<select name="buyer" required></select></label>
+<div class="real-partner-search">
+<label>Buscar empresa vendedora<input name="seller_query" type="search" minlength="3" maxlength="80" placeholder="Escribe al menos 3 caracteres"></label>
+<button type="button" class="secondary" data-search-partner="seller">Buscar vendedor</button>
+<label>Vendedor<select name="seller" required disabled></select></label>
+<p data-partner-search-state="seller" role="status" aria-live="polite"></p>
+</div>
+<div class="real-partner-search">
+<label>Buscar empresa transportista<input name="carrier_query" type="search" minlength="3" maxlength="80" placeholder="Escribe al menos 3 caracteres"></label>
+<button type="button" class="secondary" data-search-partner="carrier">Buscar transportista</button>
+<label>Transportista<select name="carrier" required disabled></select></label>
+<p data-partner-search-state="carrier" role="status" aria-live="polite"></p>
+</div>
+<div class="real-partner-search">
+<label>Buscar empresa compradora<input name="buyer_query" type="search" minlength="3" maxlength="80" placeholder="Escribe al menos 3 caracteres"></label>
+<button type="button" class="secondary" data-search-partner="buyer">Buscar comprador</button>
+<label>Comprador<select name="buyer" required disabled></select></label>
+<p data-partner-search-state="buyer" role="status" aria-live="polite"></p>
+</div>
 <button type="submit">Crear borrador real</button>
 </form>
-<small>Crear el borrador no publica la operación ni envía invitaciones. La publicación compartida sigue bloqueada hasta que las tres empresas cumplan la autorización L3.</small>
+<small>Solo aparecen empresas activas con alta aprobada por el CEO. El borrador no se publica hasta que las tres tengan autorización L3 vigente. Al publicarlo, las invitaciones aparecen en el área privada de cada empresa, sin correo automático.</small>
 </section>
 <ul data-real-operation-list></ul>
 </section>
@@ -182,6 +212,6 @@
 </section>
 <p data-private-message role="status" aria-live="polite"></p>
 </main>
-<script type="module" src="js/operation-center-private.js?v=enterprise-operations-v1"></script>
+<script type="module" src="js/operation-center-private.js?v=enterprise-operations-v2"></script>
 </body>
 </html>
