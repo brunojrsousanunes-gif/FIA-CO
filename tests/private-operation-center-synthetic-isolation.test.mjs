@@ -4,12 +4,16 @@ import { readFileSync } from 'node:fs';
 const source = readFileSync(new URL('../frontend/js/operation-center-private.js', import.meta.url), 'utf8');
 
 assert.ok(
-  source.includes('/rest/v1/operations?select=id,reference,title,status,version,operation_type,parent_operation_id,item_description,updated_at,is_synthetic&is_synthetic=eq.true'),
+  source.includes('/rest/v1/operations?select=id,reference,title,status,version,operation_type,parent_operation_id,item_description,updated_at,is_synthetic,created_by,owner_organization_id&is_synthetic=eq.true'),
   'El centro privado solo debe consultar operaciones sintéticas.'
 );
 assert.ok(
-  source.includes('/rest/v1/organization_members?select=organization_id,status,member_role,organizations!inner(is_synthetic)&organizations.is_synthetic=eq.true'),
+  source.includes('/rest/v1/organization_members?select=organization_id,status,member_role,organizations!inner(name,demo_code,is_synthetic)&organizations.is_synthetic=eq.true'),
   'Las pertenencias visibles en el entorno privado deben pertenecer a organizaciones sintéticas.'
+);
+assert.ok(
+  source.includes('/rest/v1/organizations?select=id,name,demo_code,is_synthetic,status&is_synthetic=eq.true&status=eq.active'),
+  'El selector del borrador solo debe listar empresas sintéticas activas.'
 );
 assert.ok(
   source.includes('/rest/v1/pilot_access_requests?select=id,status,created_at,updated_at,organizations!inner(name,demo_code,is_synthetic)&organizations.is_synthetic=eq.true'),
