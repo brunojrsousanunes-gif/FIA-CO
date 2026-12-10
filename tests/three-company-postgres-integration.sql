@@ -1365,6 +1365,9 @@ select 'COMPANY VERIFICATION DATA MINIMIZATION: PASS' as privacy_result;
 
 -- Synthetic-only three-company draft: three active demo companies, one
 -- responsible company, distinct seller/carrier/buyer roles, and idempotent retry.
+-- Seed the synthetic memberships with the database test owner before switching
+-- to the authenticated caller for the RPC assertions below.
+reset role;
 insert into public.organization_members(organization_id,user_id,member_role,status)
 select id,'71000000-0000-0000-0000-000000000001','ceo','active'
 from public.organizations where demo_code='SYN-NARINO'
