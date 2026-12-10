@@ -43,7 +43,8 @@ const expectedNewMigrations = [
   '20261202120000_revoke_access_when_organization_suspended.sql',
   '20261203120000_solo_first_guest_collaboration.sql',
   '20261205120000_enforce_server_side_event_integrity.sql',
-  '20261206120000_harden_guest_session_writes.sql'
+  '20261206120000_harden_guest_session_writes.sql',
+  '20261210120000_ceo_authority_manual_business_registration.sql'
 ];
 const operationRpcHardening = fs.readFileSync(
   'supabase/migrations/20261115020000_harden_operation_rpc_idempotency.sql', 'utf8'

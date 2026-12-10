@@ -1,11 +1,15 @@
 name: MVP tests
+# Isolated CEO-authority branch: run PostgreSQL integration without deploying Supabase.
+# Migration validation is required before any production rollout.
+# Exercise CEO and company-admin grants only in disposable CI PostgreSQL.
+# Verify private onboarding markup and API cache version in the same battery.
 
 on:
   workflow_dispatch:
   pull_request:
     branches: [main]
   push:
-    branches: [fia-development, legal-use-cases, wallet-crypto-demo, multiuser-demo, multiuser-hardened, test/ceo-organization-data-boundaries-ci3, feat/solo-first-collaboration-foundation]
+    branches: [fia-development, legal-use-cases, wallet-crypto-demo, multiuser-demo, multiuser-hardened, test/ceo-organization-data-boundaries-ci3, feat/solo-first-collaboration-foundation, feat/ceo-authority-manual-business-registration]
 
 permissions:
   contents: read
@@ -68,6 +72,7 @@ jobs:
           done
           psql -h localhost -U postgres -d fia_inventory_test -v ON_ERROR_STOP=1 -f tests/inventory-postgres-integration.sql
           psql -h localhost -U postgres -d fia_inventory_test -v ON_ERROR_STOP=1 -f tests/three-company-postgres-integration.sql
+          psql -h localhost -U postgres -d fia_inventory_test -v ON_ERROR_STOP=1 -f tests/ceo-business-registration-postgres-integration.sql
           psql -h localhost -U postgres -d fia_inventory_test -v ON_ERROR_STOP=1 -f tests/guest-collaboration-postgres-integration.sql
           psql -h localhost -U postgres -d fia_inventory_test -v ON_ERROR_STOP=1 -f tests/financial-consistency-postgres-integration.sql
           bash tests/concurrency-postgres-integration.sh

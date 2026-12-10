@@ -3,8 +3,8 @@ import { createSupabaseBrowserClient } from './supabase-browser-client.js?v=auth
 
 const $=(selector,root=document)=>root.querySelector(selector);
 const $$=(selector,root=document)=>[...root.querySelectorAll(selector)];
-const state={accessToken:'',refreshToken:'',expiresAt:0,user:null,operations:[],selected:null,detail:null,memberships:[],accessRequests:[],soloFirstOrganizations:[],soloFirstOperations:[],selectedSoloOperation:null};
-const ui={auth:$('[data-auth]'),app:$('[data-private-app]'),form:$('[data-login-form]'),email:$('[data-email]'),password:$('[data-password]'),registerForm:$('[data-register-form]'),registerName:$('[data-register-name]'),registerEmail:$('[data-register-email]'),registerPassword:$('[data-register-password]'),registerCompany:$('[data-register-company]'),accessRequest:$('[data-access-request]'),accessRequestForm:$('[data-access-request-form]'),accessName:$('[data-access-name]'),accessCompany:$('[data-access-company]'),accessState:$('[data-access-state]'),message:$('[data-private-message]'),identity:$('[data-identity]'),list:$('[data-operation-list]'),refresh:$('[data-refresh]'),logout:$('[data-logout]'),detail:$('[data-operation-detail]'),soloFirst:$('[data-solo-first]'),soloCreateForm:$('[data-solo-create]'),soloOwnerOrg:$('[data-solo-owner-org]'),soloMessage:$('[data-solo-first-message]'),soloOperationList:$('[data-solo-operation-list]'),soloWorkspace:$('[data-solo-operation-workspace]'),soloInviteForm:$('[data-solo-invite]'),soloInviteRole:$('[data-solo-invite-role]'),soloInviteOutput:$('[data-solo-invite-output]'),soloInviteUrl:$('[data-solo-invite-url]'),soloInvitePin:$('[data-solo-invite-pin]'),soloInvitations:$('[data-solo-invitations]'),soloEvents:$('[data-solo-events]'),soloEvidence:$('[data-solo-evidence]')};
+const state={accessToken:'',refreshToken:'',expiresAt:0,user:null,operations:[],selected:null,detail:null,memberships:[],accessRequests:[],businessRequests:[],businessRegistrationAvailable:false,ceoBusinessRequests:[],soloFirstOrganizations:[],soloFirstOperations:[],selectedSoloOperation:null};
+const ui={auth:$('[data-auth]'),app:$('[data-private-app]'),form:$('[data-login-form]'),email:$('[data-email]'),password:$('[data-password]'),registerForm:$('[data-register-form]'),registerName:$('[data-register-name]'),registerEmail:$('[data-register-email]'),registerPassword:$('[data-register-password]'),registerCompany:$('[data-register-company]'),accessRequest:$('[data-access-request]'),accessRequestForm:$('[data-access-request-form]'),accessName:$('[data-access-name]'),accessCompany:$('[data-access-company]'),accessState:$('[data-access-state]'),businessRegistration:$('[data-business-registration]'),businessRegistrationForm:$('[data-business-registration-form]'),businessRequestState:$('[data-business-request-state]'),businessLegalName:$('[data-business-legal-name]'),businessTradeName:$('[data-business-trade-name]'),businessCountry:$('[data-business-country]'),businessTaxLast4:$('[data-business-tax-last4]'),businessContactName:$('[data-business-contact-name]'),businessPhone:$('[data-business-phone]'),businessWebsite:$('[data-business-website]'),ceoBusinessQueue:$('[data-ceo-business-queue]'),ceoBusinessRequests:$('[data-ceo-business-requests]'),message:$('[data-private-message]'),identity:$('[data-identity]'),list:$('[data-operation-list]'),refresh:$('[data-refresh]'),logout:$('[data-logout]'),detail:$('[data-operation-detail]'),soloFirst:$('[data-solo-first]'),soloCreateForm:$('[data-solo-create]'),soloOwnerOrg:$('[data-solo-owner-org]'),soloMessage:$('[data-solo-first-message]'),soloOperationList:$('[data-solo-operation-list]'),soloWorkspace:$('[data-solo-operation-workspace]'),soloInviteForm:$('[data-solo-invite]'),soloInviteRole:$('[data-solo-invite-role]'),soloInviteOutput:$('[data-solo-invite-output]'),soloInviteUrl:$('[data-solo-invite-url]'),soloInvitePin:$('[data-solo-invite-pin]'),soloInvitations:$('[data-solo-invitations]'),soloEvents:$('[data-solo-events]'),soloEvidence:$('[data-solo-evidence]')};
 const supabase=createSupabaseBrowserClient({url:SUPABASE_URL,publishableKey:SUPABASE_PUBLISHABLE_KEY,getAccessToken:()=>state.accessToken});
 let refreshPromise=null;
 const pendingRequestKeys=new Map();
@@ -28,7 +28,7 @@ function setMessage(text,type=''){ui.message.textContent=text;ui.message.classNa
 const money=cents=>cents==null?'Pendiente':new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(Number(cents)/100);
 const line=(strong,small='')=>{const p=document.createElement('p'),b=document.createElement('strong');b.textContent=strong;p.append(b);if(small){const span=document.createElement('span');span.className='muted';span.textContent=` · ${small}`;p.append(span);}return p;};
 
-function clearSession(){state.accessToken='';state.refreshToken='';state.expiresAt=0;refreshPromise=null;state.user=null;state.operations=[];state.selected=null;state.detail=null;state.memberships=[];state.accessRequests=[];state.soloFirstOrganizations=[];state.soloFirstOperations=[];state.selectedSoloOperation=null;inventory.items=[];inventory.reservations=[];if(inventoryHost)inventoryHost.hidden=true;ui.password.value='';if(ui.soloInviteOutput)ui.soloInviteOutput.hidden=true;if(ui.soloWorkspace)ui.soloWorkspace.hidden=true;render();}
+function clearSession(){state.accessToken='';state.refreshToken='';state.expiresAt=0;refreshPromise=null;state.user=null;state.operations=[];state.selected=null;state.detail=null;state.memberships=[];state.accessRequests=[];state.businessRequests=[];state.businessRegistrationAvailable=false;state.ceoBusinessRequests=[];if(ui.ceoBusinessQueue)ui.ceoBusinessQueue.hidden=true;state.soloFirstOrganizations=[];state.soloFirstOperations=[];state.selectedSoloOperation=null;inventory.items=[];inventory.reservations=[];if(inventoryHost)inventoryHost.hidden=true;ui.password.value='';if(ui.soloInviteOutput)ui.soloInviteOutput.hidden=true;if(ui.soloWorkspace)ui.soloWorkspace.hidden=true;render();}
 async function logout(){
  const hasSession=Boolean(state.accessToken),remoteRequest=hasSession?supabase.signOut():null;
  clearSession();
@@ -80,7 +80,127 @@ function renderOperations(){ui.list.replaceChildren();if(!state.operations.lengt
 function renderAccessState(){ui.accessState.replaceChildren();const active=state.memberships.some(item=>item.status==='active'),latest=state.accessRequests[0];ui.accessRequest.hidden=active||latest?.status==='pending';if(active){ui.accessState.append(line('Acceso empresarial activo','Las operaciones quedan limitadas por RLS y por el rol de tu empresa.'));return;}if(latest?.status==='pending'){ui.accessState.append(line('Solicitud pendiente de revisión',`${latest.organizations?.name||'Empresa piloto'} · no concede acceso hasta su aprobación.`));return;}if(latest?.status==='rejected')ui.accessState.append(line('Solicitud no aprobada','Puedes enviar una nueva solicitud con los datos correctos.'));}
 function render(){const signedIn=Boolean(state.accessToken&&state.user);ui.auth.hidden=signedIn;ui.app.hidden=!signedIn;ui.identity.textContent=signedIn?state.user.email||state.user.id:'';if(!signedIn){ui.detail.hidden=true;ui.accessRequest.hidden=true;if(ui.soloFirst)ui.soloFirst.hidden=true;}else{renderAccessState();if(ui.soloFirst)ui.soloFirst.hidden=false;}renderOperations();renderSoloFirstWorkspace();}
 
-async function loadOperations(){setMessage('Actualizando operaciones sintéticas y solo-first…');try{const [operations,memberships,accessRequests]=await Promise.all([api('/rest/v1/operations?select=id,reference,title,status,version,operation_type,parent_operation_id,item_description,updated_at,is_synthetic&is_synthetic=eq.true&order=updated_at.desc&limit=50'),api('/rest/v1/organization_members?select=organization_id,status,member_role,organizations!inner(is_synthetic)&organizations.is_synthetic=eq.true&order=created_at.desc'),api('/rest/v1/pilot_access_requests?select=id,status,created_at,updated_at,organizations!inner(name,demo_code,is_synthetic)&organizations.is_synthetic=eq.true&order=created_at.desc&limit=5')]);state.operations=operations.filter(item=>item.is_synthetic===true);state.memberships=memberships;state.accessRequests=accessRequests;render();await loadSoloFirstWorkspace();const inventoryLoaded=await loadInventory();setMessage(inventoryLoaded?'Acceso, operaciones, modo propietario e inventario sincronizados.':'Operaciones cargadas; el inventario no se pudo actualizar.',inventoryLoaded?'success':'error');if(state.selected){const updated=state.operations.find(item=>item.id===state.selected.id);if(updated)await loadDetail(updated);}}catch(error){if(error.status===401)clearSession();setMessage('No se pudieron cargar las operaciones. Revisa la sesión.','error');}}
+async function loadOperations(){setMessage('Actualizando operaciones sintéticas y solo-first…');try{const [operations,memberships,accessRequests]=await Promise.all([api('/rest/v1/operations?select=id,reference,title,status,version,operation_type,parent_operation_id,item_description,updated_at,is_synthetic&is_synthetic=eq.true&order=updated_at.desc&limit=50'),api('/rest/v1/organization_members?select=organization_id,status,member_role,organizations!inner(is_synthetic)&organizations.is_synthetic=eq.true&order=created_at.desc'),api('/rest/v1/pilot_access_requests?select=id,status,created_at,updated_at,organizations!inner(name,demo_code,is_synthetic)&organizations.is_synthetic=eq.true&order=created_at.desc&limit=5')]);state.operations=operations.filter(item=>item.is_synthetic===true);state.memberships=memberships;state.accessRequests=accessRequests;render();await Promise.all([loadSoloFirstWorkspace(),loadBusinessRegistrationRequests(),loadCeoBusinessRequests()]);const inventoryLoaded=await loadInventory();setMessage(inventoryLoaded?'Acceso, operaciones, modo propietario, altas e inventario sincronizados.':'Operaciones cargadas; el inventario no se pudo actualizar.',inventoryLoaded?'success':'error');if(state.selected){const updated=state.operations.find(item=>item.id===state.selected.id);if(updated)await loadDetail(updated);}}catch(error){if(error.status===401)clearSession();setMessage('No se pudieron cargar las operaciones. Revisa la sesión.','error');}}
+
+function renderBusinessRegistration(){
+ if(!ui.businessRegistration)return;
+ const latest=state.businessRequests[0];
+ if(!state.businessRegistrationAvailable){
+  ui.businessRegistrationForm.hidden=true;
+  ui.businessRequestState.textContent='El backend de altas manuales todavía no está desplegado en este entorno. No introduzcas datos reales aquí.';
+  return;
+ }
+ const pending=state.businessRequests.find(item=>item.status==='pending');
+ ui.businessRegistrationForm.hidden=Boolean(pending);
+ if(pending){
+  ui.businessRequestState.textContent='Solicitud pendiente de revisión CEO · '+pending.company_legal_name+'. La solicitud no concede acceso ni permisos administrativos.';
+ }else if(latest?.status==='approved'){
+  ui.businessRequestState.textContent='Última empresa aprobada: '+latest.company_legal_name+'. Se creó participación básica; la verificación documental sigue pendiente.';
+ }else if(latest?.status==='rejected'){
+  ui.businessRequestState.textContent='Última solicitud no aprobada: '+latest.company_legal_name+'. Puedes enviar una nueva solicitud corregida.';
+ }else{
+  ui.businessRequestState.textContent='No hay solicitudes empresariales pendientes para esta cuenta.';
+ }
+}
+
+async function loadBusinessRegistrationRequests(){
+ if(!ui.businessRegistration)return;
+ try{
+  state.businessRequests=await api('/rest/v1/business_registration_requests?select=id,company_legal_name,trade_name,status,organization_id,created_at,reviewed_at,review_note&order=created_at.desc&limit=10');
+  state.businessRegistrationAvailable=true;
+ }catch(error){
+  state.businessRequests=[];
+  state.businessRegistrationAvailable=false;
+ }
+ renderBusinessRegistration();
+}
+
+function renderCeoBusinessRequests(){
+ if(!ui.ceoBusinessQueue||!ui.ceoBusinessRequests)return;
+ ui.ceoBusinessRequests.replaceChildren();
+ if(!state.ceoBusinessRequests.length){
+  ui.ceoBusinessRequests.append(line('No hay solicitudes pendientes.'));
+  return;
+ }
+ state.ceoBusinessRequests.forEach(item=>{
+  const card=document.createElement('article');
+  card.className='ceo-request-card';
+  const heading=document.createElement('h3');
+  heading.textContent=item.trade_name?item.trade_name+' · '+item.company_legal_name:item.company_legal_name;
+  const details=document.createElement('p');
+  details.textContent=[item.requester_email,item.country_code,item.tax_id_last4?'ID termina en '+item.tax_id_last4:'ID no aportado',item.contact_name,item.contact_phone||'',item.website||'',new Date(item.created_at).toLocaleString('es-ES')].filter(Boolean).join(' · ');
+  const note=document.createElement('textarea');
+  note.maxLength=500;
+  note.placeholder='Nota de revisión (opcional; motivo recomendado para rechazar)';
+  const actions=document.createElement('div');
+  actions.className='ceo-request-actions';
+  [['approve','Aprobar empresa'],['reject','Rechazar solicitud']].forEach(([decision,label])=>{
+   const button=document.createElement('button');
+   button.type='button';
+   button.className=decision==='reject'?'danger':'secondary';
+   button.textContent=label;
+   button.addEventListener('click',()=>reviewBusinessRegistration(item,decision,note.value,button));
+   actions.append(button);
+  });
+  card.append(heading,details,note,actions);
+  ui.ceoBusinessRequests.append(card);
+ });
+}
+
+async function loadCeoBusinessRequests(){
+ if(!ui.ceoBusinessQueue)return;
+ try{
+  const result=await api('/rest/v1/rpc/list_pending_business_registration_requests',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+  state.ceoBusinessRequests=Array.isArray(result)?result:[];
+  ui.ceoBusinessQueue.hidden=false;
+  renderCeoBusinessRequests();
+ }catch(error){
+  state.ceoBusinessRequests=[];
+  ui.ceoBusinessQueue.hidden=true;
+  ui.ceoBusinessRequests.replaceChildren();
+ }
+}
+
+async function submitBusinessRegistration(event){
+ event.preventDefault();
+ const payload={
+  target_legal_name:ui.businessLegalName.value.trim(),
+  target_trade_name:ui.businessTradeName.value.trim()||null,
+  target_country_code:ui.businessCountry.value,
+  target_tax_id_last4:ui.businessTaxLast4.value.trim().toUpperCase()||null,
+  target_contact_name:ui.businessContactName.value.trim(),
+  target_contact_phone:ui.businessPhone.value.trim()||null,
+  target_website:ui.businessWebsite.value.trim()||null
+ };
+ if(!state.businessRegistrationAvailable){setMessage('El backend de altas no está disponible en este entorno.','error');return;}
+ try{
+  const pending=await getPendingRequestKey('request_business_registration',payload);
+  await api('/rest/v1/rpc/request_business_registration',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...payload,target_request_key:pending.key})});
+  clearPendingRequestKey(pending.storageKey);
+  ui.businessRegistrationForm.reset();
+  setMessage('Solicitud enviada. Queda pendiente de revisión manual del CEO; no se ha concedido administración.','success');
+  await loadOperations();
+ }catch(error){
+  setMessage('No se pudo enviar el alta empresarial: '+(error.message||error.code),'error');
+ }
+}
+
+async function reviewBusinessRegistration(item,decision,reviewNote,button){
+ if(!window.confirm(decision==='approve'?'¿Aprobar esta empresa? La aprobación solo creará participación básica, nunca administración.':'¿Rechazar esta solicitud?'))return;
+ button.disabled=true;
+ const payload={target_request:item.id,decision,review_note:reviewNote.trim()||null};
+ try{
+  const pending=await getPendingRequestKey('review_business_registration',payload);
+  await api('/rest/v1/rpc/review_business_registration',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...payload,target_request_key:pending.key})});
+  clearPendingRequestKey(pending.storageKey);
+  setMessage(decision==='approve'?'Empresa aprobada con permisos básicos. No se ha concedido administración.':'Solicitud rechazada y decisión registrada.','success');
+  await loadOperations();
+ }catch(error){
+  button.disabled=false;
+  setMessage('No se pudo revisar la solicitud: '+(error.message||error.code),'error');
+ }
+}
+
 
 function setSoloMessage(text,type=''){ui.soloMessage.textContent=text;ui.soloMessage.className=`solo-first-message ${type}`;}
 async function callGuestCollaboration(action,payload={}){
@@ -331,5 +451,5 @@ async function closeInventoryReservation(id,status){const question=status==='ful
 $('[data-inventory-item-form]')?.addEventListener('submit',createInventoryItem);
 $('[data-inventory-movement-form]')?.addEventListener('submit',recordInventoryMovement);
 $('[data-inventory-reservation-form]')?.addEventListener('submit',reserveInventory);
-$('[data-quote-submit]')?.addEventListener('submit',submitLogisticsQuote);ui.soloCreateForm?.addEventListener('submit',createSoloFirstDraft);ui.soloInviteForm?.addEventListener('submit',createSoloFirstInvitation);$('[data-copy-invite-url]')?.addEventListener('click',()=>copySoloFirstField(ui.soloInviteUrl));$('[data-copy-invite-pin]')?.addEventListener('click',()=>copySoloFirstField(ui.soloInvitePin));ui.form.addEventListener('submit',signIn);ui.registerForm.addEventListener('submit',signUp);ui.accessRequestForm.addEventListener('submit',submitAccessRequest);ui.refresh.addEventListener('click',loadOperations);ui.logout.addEventListener('click',logout);
+$('[data-quote-submit]')?.addEventListener('submit',submitLogisticsQuote);ui.soloCreateForm?.addEventListener('submit',createSoloFirstDraft);ui.soloInviteForm?.addEventListener('submit',createSoloFirstInvitation);$('[data-copy-invite-url]')?.addEventListener('click',()=>copySoloFirstField(ui.soloInviteUrl));$('[data-copy-invite-pin]')?.addEventListener('click',()=>copySoloFirstField(ui.soloInvitePin));ui.businessRegistrationForm?.addEventListener('submit',submitBusinessRegistration);ui.form.addEventListener('submit',signIn);ui.registerForm.addEventListener('submit',signUp);ui.accessRequestForm.addEventListener('submit',submitAccessRequest);ui.refresh.addEventListener('click',loadOperations);ui.logout.addEventListener('click',logout);
 });$('[data-open-incident]').addEventListener('click',openIncident);$('[data-resolve-incident]').addEventListener('click',resolveIncident);$$('[data-recovery]').forEach(button=>button.addEventListener('click',()=>createRecovery(button.dataset.recovery)));window.addEventListener('pagehide',clearSession);render();
