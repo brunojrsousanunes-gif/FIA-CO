@@ -35,7 +35,7 @@ revoke all on table private.organization_l3_authority_appointment_events
 create or replace function public.authorize_organization_l3_authority(
   target_organization uuid,
   target_user uuid,
-  authority_type text,
+  target_authority_type text,
   decision text,
   evidence_ref text,
   authority_valid_until timestamptz,
@@ -61,8 +61,8 @@ begin
     raise exception 'PLATFORM_CEO_REQUIRED' using errcode='42501';
   end if;
   if target_organization is null or target_user is null or target_request_key is null
-     or authority_type not in ('ceo','zone_manager')
-     or decision not in ('grant','revoke')
+     or target_authority_type is null or target_authority_type not in ('ceo','zone_manager')
+     or decision is null or decision not in ('grant','revoke')
      or normalized_evidence is null
      or char_length(normalized_evidence) not between 3 and 240 then
     raise exception 'ORGANIZATION_AUTHORITY_INPUT_INVALID' using errcode='22023';
@@ -93,7 +93,7 @@ begin
     if existing_event.organization_id is distinct from target_organization
        or existing_event.target_user_id is distinct from target_user
        or existing_event.actor_id is distinct from caller
-       or existing_event.authority_type is distinct from authority_type
+       or existing_event.authority_type is distinct from target_authority_type
        or existing_event.action is distinct from case when decision='grant' then 'granted' else 'revoked' end
        or existing_event.evidence_ref is distinct from normalized_evidence
        or existing_event.valid_until is distinct from authority_valid_until then
@@ -102,7 +102,7 @@ begin
     return existing_event.id;
   end if;
 
-  next_role := case when authority_type='ceo' then 'ceo' else 'manager' end;
+  next_role := case when target_authority_type='ceo' then 'ceo' else 'manager' end;
 
   if decision='grant' then
     if previous_role <> 'member' then
@@ -113,7 +113,7 @@ begin
        or authority_valid_until > statement_timestamp()+interval '365 days' then
       raise exception 'INVALID_AUTHORITY_EXPIRY' using errcode='22023';
     end if;
-    if authority_type='ceo' and exists (
+    if target_authority_type='ceo' and exists (
       select 1 from public.organization_members om
       where om.organization_id=target_organization
         and om.status='active'
@@ -136,7 +136,7 @@ begin
     (organization_id,target_user_id,actor_id,authority_type,action,
      previous_role,new_role,evidence_ref,valid_until,request_key)
   values
-    (target_organization,target_user,caller,authority_type,
+    (target_organization,target_user,caller,target_authority_type,
      case when decision='grant' then 'granted' else 'revoked' end,
      previous_role,next_role,normalized_evidence,authority_valid_until,target_request_key)
   returning id into event_id;
@@ -152,14 +152,14 @@ begin
       (organization_id,user_id,authority_type,verification_status,evidence_ref,
        verified_by,verified_at,valid_until)
     values
-      (target_organization,target_user,authority_type,'verified',normalized_evidence,
+      (target_organization,target_user,target_authority_type,'verified',normalized_evidence,
        caller,statement_timestamp(),authority_valid_until);
   else
     update private.organization_l3_authority_verifications
     set verification_status='revoked',updated_at=statement_timestamp()
     where organization_id=target_organization
       and user_id=target_user
-      and authority_type=authority_type
+      and v.authority_type=target_authority_type
       and verification_status<>'revoked';
   end if;
 
@@ -200,6 +200,7 @@ begin
     left join public.profiles p on p.user_id=om.user_id
     where o.status='active'
       and o.is_synthetic=false
+      and u.email_confirmed_at is not null
       and om.member_role in ('member','manager','ceo')
       and exists (
         select 1 from public.business_registration_requests r
