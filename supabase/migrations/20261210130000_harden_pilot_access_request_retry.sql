@@ -1,39 +1,14 @@
 begin;
 
--- A caller may retarget only their own pending synthetic pilot request.
--- Approval fields remain immutable to authenticated browser clients.
-drop policy if exists pilot_access_requests_self_update on public.pilot_access_requests;
-create policy pilot_access_requests_self_update
-on public.pilot_access_requests
-for update
-to authenticated
-using (
-  user_id=(select auth.uid())
-  and status='pending'
-)
-with check (
-  user_id=(select auth.uid())
-  and requested_member_role='member'
-  and status='pending'
-  and exists (
-    select 1 from public.organizations o
-    where o.id=organization_id
-      and o.is_synthetic=true
-      and o.status='active'
-  )
-);
-
--- The earlier hardening migration revoked table-wide UPDATE. Restore only the
--- organization_id column required by the self-scoped pending-request retry.
-grant update (organization_id) on public.pilot_access_requests to authenticated;
-
-create or replace function public.request_pilot_access(
+-- Keep the exposed RPC as SECURITY INVOKER. The private helper performs only
+-- the caller-scoped upsert that cannot be granted as a direct table UPDATE.
+create or replace function private.request_pilot_access(
   target_demo_code text,
   target_display_name text
 )
 returns public.pilot_access_requests
 language plpgsql
-security invoker
+security definer
 set search_path = ''
 as $function$
 declare
@@ -68,12 +43,35 @@ begin
   insert into public.pilot_access_requests(user_id,organization_id)
   values(caller,target_org)
   on conflict(user_id) where status='pending'
-  do update set organization_id=excluded.organization_id
+  do update set organization_id=excluded.organization_id,updated_at=pg_catalog.now()
   returning * into result;
 
   if result.id is null then
     raise exception 'PILOT_ACCESS_REQUEST_NOT_SAVED' using errcode='23514';
   end if;
+  return result;
+end;
+$function$;
+
+revoke all on function private.request_pilot_access(text,text) from public,anon,authenticated;
+grant usage on schema private to authenticated;
+grant execute on function private.request_pilot_access(text,text) to authenticated;
+
+-- Public Data API entry point remains invoker-scoped and exposes no extra
+-- table privileges; the private helper always derives the caller from auth.uid().
+create or replace function public.request_pilot_access(
+  target_demo_code text,
+  target_display_name text
+)
+returns public.pilot_access_requests
+language plpgsql
+security invoker
+set search_path = ''
+as $function$
+declare
+  result public.pilot_access_requests;
+begin
+  result := private.request_pilot_access(target_demo_code,target_display_name);
   return result;
 end;
 $function$;
