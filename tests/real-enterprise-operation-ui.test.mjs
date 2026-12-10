@@ -13,6 +13,7 @@ assert.match(js,/is_synthetic=eq\.false&order=updated_at\.desc/,'La consulta de 
 assert.match(js,/state\.realOperations=operations\.filter\(item=>item\.is_synthetic===false&&item\.status!=='draft'\)/,'Solo se publican en el listado compartido los expedientes reales no borrador.');
 assert.match(js,/button\.addEventListener\('click',\(\)=>loadDetail\(operation\)\)/,'Las operaciones compartidas deben abrir el detalle autenticado existente.');
 assert.match(js,/\$\('\[data-synthetic-scenario\]',ui\.detail\)\.hidden=op\.is_synthetic!==true/,'Las simulaciones no deben aparecer en operaciones reales.');
+assert.match(js,/\$\('\[data-real-incident-form\]',ui\.detail\)\.hidden=op\.is_synthetic===true\|\|\['completed','cancelled'\]\.includes\(op\.status\)/,'No se deben abrir incidencias nuevas en expedientes cerrados.');
 assert.match(js,/metadata:\{synthetic:state\.selected\?\.is_synthetic===true\}/,'La confirmación debe reflejar el tipo real de expediente.');
 assert.match(js,/async function submitRealIncident\(event\)[\s\S]*?getPendingRequestKey\('real_operation_incident'/,'El registro de incidencias reales debe reutilizar una clave idempotente.');
 assert.match(js,/IDEMPOTENCY_KEY_REUSED[\s\S]*?clearPendingRequestKey\(pending\.storageKey\)/,'Una incidencia repetida debe verificarse antes de confirmar.');
