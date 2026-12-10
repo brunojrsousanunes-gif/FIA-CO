@@ -266,8 +266,9 @@ select public.authorize_organization_l3(
 
 -- 5) The seller publishes the operation only after all three L3 authorizations.
 set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000012';
+select version as operation_version from public.operations where id=current_setting('fia.operation_id')::uuid \gset
 select public.transition_operation(
-  current_setting('fia.operation_id')::uuid,'invited',1,
+  current_setting('fia.operation_id')::uuid,'invited',:'operation_version'::integer,
   '84000000-0000-0000-0000-000000000002'
 );
 
@@ -316,8 +317,9 @@ select public.accept_operation_invitation(
 
 -- All three acceptances are required before the operation becomes accepted.
 set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000012';
+select version as operation_version from public.operations where id=current_setting('fia.operation_id')::uuid \gset
 select public.transition_operation(
-  current_setting('fia.operation_id')::uuid,'accepted',2,
+  current_setting('fia.operation_id')::uuid,'accepted',:'operation_version'::integer,
   '84000000-0000-0000-0000-000000000003'
 );
 
@@ -373,8 +375,9 @@ values
   (current_setting('fia.operation_id')::uuid,'carrier','pickup',auth.uid(),
    '83000000-0000-0000-0000-000000000002','{"source":"ci_rehearsal"}'::jsonb);
 
+select version as operation_version from public.operations where id=current_setting('fia.operation_id')::uuid \gset
 select public.transition_operation(
-  current_setting('fia.operation_id')::uuid,'in_transit',3,
+  current_setting('fia.operation_id')::uuid,'in_transit',:'operation_version'::integer,
   '84000000-0000-0000-0000-000000000004'
 );
 
@@ -384,8 +387,9 @@ values
   (current_setting('fia.operation_id')::uuid,'carrier','delivery',auth.uid(),
    '83000000-0000-0000-0000-000000000003','{"source":"ci_rehearsal"}'::jsonb);
 
+select version as operation_version from public.operations where id=current_setting('fia.operation_id')::uuid \gset
 select public.transition_operation(
-  current_setting('fia.operation_id')::uuid,'delivered',4,
+  current_setting('fia.operation_id')::uuid,'delivered',:'operation_version'::integer,
   '84000000-0000-0000-0000-000000000005'
 );
 
@@ -398,8 +402,9 @@ values
   (current_setting('fia.operation_id')::uuid,'buyer','completion',auth.uid(),
    '83000000-0000-0000-0000-000000000005','{"source":"ci_rehearsal"}'::jsonb);
 
+select version as operation_version from public.operations where id=current_setting('fia.operation_id')::uuid \gset
 select public.transition_operation(
-  current_setting('fia.operation_id')::uuid,'completed',5,
+  current_setting('fia.operation_id')::uuid,'completed',:'operation_version'::integer,
   '84000000-0000-0000-0000-000000000006'
 );
 reset role;
