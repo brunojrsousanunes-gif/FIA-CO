@@ -66,6 +66,16 @@ jobs:
             echo "Applying clean-room baseline $baseline"
             psql -h localhost -U postgres -d fia_three_company_clean -v ON_ERROR_STOP=1 -f "$baseline"
           done
+          # Reproduce the pre-existing, verified CEO account before migrations run.
+          # The CEO-authority migration must bind this identity automatically.
+          psql -h localhost -U postgres -d fia_three_company_clean -v ON_ERROR_STOP=1 <<'SQL'
+          insert into auth.users(id,email,email_confirmed_at)
+          values ('71000000-0000-0000-0000-000000000008',
+                  'brunojrsousanunes@gmail.com',statement_timestamp());
+          insert into public.profiles(user_id,display_name,platform_role)
+          values ('71000000-0000-0000-0000-000000000008',
+                  'CEO FIA&CO - fixture limpio','admin');
+          SQL
           for migration in supabase/migrations/*.sql; do
             echo "Applying clean-room migration $migration"
             psql -h localhost -U postgres -d fia_three_company_clean -v ON_ERROR_STOP=1 -f "$migration"
