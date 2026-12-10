@@ -101,7 +101,7 @@ begin
     reference,title,status,operation_type,created_by,owner_organization_id,is_synthetic
   )
   values(
-    generated_reference,btrim(target_title),'draft',target_operation_type,
+    generated_reference,btrim(target_title),'invited',target_operation_type,
     caller,target_owner_organization,true
   )
   returning id into new_operation_id;
