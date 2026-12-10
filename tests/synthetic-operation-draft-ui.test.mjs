@@ -19,6 +19,7 @@ assert.match(migration,/member_role in \('ceo','admin','manager'\)/);
 assert.match(migration,/set search_path = ''/);
 assert.match(migration,/revoke all on function public\.create_synthetic_operation_draft[\s\S]*from public, anon/);
 assert.match(migration,/grant execute on function public\.create_synthetic_operation_draft[\s\S]*to authenticated/);
-assert.doesNotMatch(js,/rpc\/create_operation_draft/);
+assert.match(js,/rpc\/create_synthetic_operation_draft/,'El formulario sintético debe seguir llamando exclusivamente a su RPC sintético.');
+assert.match(js,/ui\.createForm\?\.addEventListener\('submit',submitOperationDraft\)/,'El formulario sintético debe conservar su propio manejador.');
 
 console.log('Synthetic three-party draft UI contract passed');
