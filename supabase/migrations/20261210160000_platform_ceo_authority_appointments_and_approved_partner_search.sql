@@ -155,7 +155,7 @@ begin
       (target_organization,target_user,target_authority_type,'verified',normalized_evidence,
        caller,statement_timestamp(),authority_valid_until);
   else
-    update private.organization_l3_authority_verifications
+    update private.organization_l3_authority_verifications v
     set verification_status='revoked',updated_at=statement_timestamp()
     where organization_id=target_organization
       and user_id=target_user
