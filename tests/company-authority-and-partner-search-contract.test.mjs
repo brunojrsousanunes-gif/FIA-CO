@@ -9,6 +9,8 @@ const js=readFileSync('frontend/js/operation-center-private.js','utf8');
 assert.match(migration,/create table if not exists private\.organization_l3_authority_appointment_events/i);
 assert.match(migration,/create or replace function private\.can_access_operation[\s\S]*?o\.status<>'draft'/i,
   'Las empresas participantes no deben ver borradores antes de publicar invitaciones.');
+assert.match(migration,/owner_org\.status='active'[\s\S]*?participant_org\.status='active'/i,
+  'El nuevo control de borradores debe conservar el bloqueo de empresas suspendidas.');
 assert.match(migration,/create or replace function private\.organization_has_l3_authorization[\s\S]*?authority\.verification_status='verified'[\s\S]*?authority\.valid_until>statement_timestamp\(\)/i,
   'La revocación o caducidad de la autoridad debe invalidar inmediatamente la autorización L3.');
 assert.match(migration,/alter table private\.organization_l3_authority_appointment_events enable row level security/i);
