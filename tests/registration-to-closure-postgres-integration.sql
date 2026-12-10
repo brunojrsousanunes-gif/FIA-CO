@@ -628,16 +628,12 @@ insert into public.operation_incidents
   (operation_id,incident_type,description,blocks_progress,opened_by)
 values
   (current_setting('fia.operation_id')::uuid,'logistics',
-   'Desajuste de horario detectado en ensayo CI',false,auth.uid())
+   'Desajuste de horario detectado en ensayo CI',true,auth.uid())
 returning id as incident_id \gset
 select set_config('fia.incident_id', :'incident_id', false);
 
 -- A blocking incident must stop the operation and prevent confirmations.
 -- Resolving it must restore the exact pre-block state before progress resumes.
-update public.operation_incidents
-set blocks_progress=true
-where id=current_setting('fia.incident_id')::uuid;
-
 do $blocking_incident_stops_progress$
 begin
   if not exists (
