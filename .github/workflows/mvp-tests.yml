@@ -1,5 +1,6 @@
 name: MVP tests
 # Isolated CEO-authority branch: run PostgreSQL integration without deploying Supabase.
+# Migration validation is required before any production rollout.
 
 on:
   workflow_dispatch:
