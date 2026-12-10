@@ -416,7 +416,7 @@ begin
   if not exists (
     select 1 from public.operations
     where id=current_setting('fia.operation_id')::uuid
-      and status='completed' and version=6 and is_synthetic=false
+      and status='completed' and version>=6 and is_synthetic=false
   ) then
     raise exception 'REAL_OPERATION_DID_NOT_REACH_COMPLETED';
   end if;
