@@ -353,28 +353,54 @@ function renderRealOperationCreate(){
  const form=ui.realOperationCreateForm;
  if(!form)return;
  const organizations=state.soloFirstOrganizations;
- const fill=(selector)=>{
-  const node=form.querySelector(selector);
-  if(!node)return;
-  const previous=node.value;
-  node.replaceChildren();
-  const placeholder=document.createElement('option');
-  placeholder.value='';placeholder.textContent='Selecciona una empresa';node.append(placeholder);
-  organizations.forEach(item=>{
-   const option=document.createElement('option');
-   option.value=item.organization_id;
-   option.textContent=item.organizations?.name||item.organization_id;
-   node.append(option);
-  });
-  if(organizations.some(item=>item.organization_id===previous))node.value=previous;
- };
- ['[name="owner"]','[name="seller"]','[name="carrier"]','[name="buyer"]'].forEach(fill);
- form.hidden=organizations.length<3;
- if(ui.realOperationCreateMessage&&organizations.length<3){
-  ui.realOperationCreateMessage.textContent='Para crear un expediente necesitas tener acceso activo a tres empresas reales distintas. No se muestran empresas ajenas ni se concede acceso automáticamente.';
- }else if(ui.realOperationCreateMessage&&ui.realOperationCreateMessage.textContent.startsWith('Para crear un expediente')){
-  ui.realOperationCreateMessage.textContent='';
+ const owner=form.querySelector('[name="owner"]');
+ if(owner){
+  const previous=owner.value;
+  owner.replaceChildren();
+  const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='Selecciona tu empresa responsable';owner.append(placeholder);
+  organizations.forEach(item=>{const option=document.createElement('option');option.value=item.organization_id;option.textContent=item.organizations?.name||item.organization_id;owner.append(option);});
+  if(organizations.some(item=>item.organization_id===previous))owner.value=previous;
  }
+ ['seller','carrier','buyer'].forEach(role=>{
+  const select=form.querySelector(`[name="${role}"]`);
+  if(!select)return;
+  const previous=select.value;
+  select.replaceChildren();
+  const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='Busca y selecciona una empresa aprobada';select.append(placeholder);
+  const results=state.partnerSearchResults[role]||[];
+  results.forEach(item=>{const option=document.createElement('option');option.value=item.organization_id;option.textContent=item.organization_name;select.append(option);});
+  select.disabled=results.length===0;
+  if(results.some(item=>item.organization_id===previous))select.value=previous;
+ });
+ form.hidden=organizations.length===0;
+ if(ui.realOperationCreateMessage){
+  ui.realOperationCreateMessage.textContent=organizations.length===0
+   ?'Necesitas pertenecer a una empresa real activa y aprobada para crear un expediente.'
+   :'Selecciona tu empresa responsable y busca las otras empresas por nombre. Solo aparecen empresas aprobadas por FIA&CO.';
+ }
+}
+async function searchPartnerOrganizations(role,button){
+ const form=ui.realOperationCreateForm;
+ if(!form||!['seller','carrier','buyer'].includes(role))return;
+ const query=String(form.elements[role+'_query']?.value||'').trim();
+ const owner=String(form.elements.owner?.value||'');
+ const status=form.querySelector(`[data-partner-search-state="${role}"]`);
+ if(query.length<3){if(status)status.textContent='Escribe al menos 3 caracteres.';return;}
+ if(!owner){if(status)status.textContent='Selecciona primero tu empresa responsable.';return;}
+ if(button)button.disabled=true;
+ if(status)status.textContent='Buscando empresas aprobadas…';
+ try{
+  const result=await api('/rest/v1/rpc/search_operation_partner_organizations',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({target_owner_organization:owner,target_query:query,target_limit:10})});
+  state.partnerSearchResults[role]=Array.isArray(result)?result:[];
+  renderRealOperationCreate();
+  if(status)status.textContent=state.partnerSearchResults[role].length
+   ?`${state.partnerSearchResults[role].length} empresa(s) aprobada(s). Selecciona la correcta.`
+   :'No hay empresas aprobadas que coincidan con esa búsqueda.';
+ }catch(error){
+  state.partnerSearchResults[role]=[];
+  renderRealOperationCreate();
+  if(status)status.textContent='No se pudo buscar: '+(error.message||error.code);
+ }finally{if(button)button.disabled=false;}
 }
 async function submitRealOperationDraft(event){
  event.preventDefault();
@@ -384,8 +410,14 @@ async function submitRealOperationDraft(event){
  const owner=String(data.get('owner')||''),seller=String(data.get('seller')||'');
  const carrier=String(data.get('carrier')||''),buyer=String(data.get('buyer')||'');
  if(title.length<3||title.length>180){setSoloMessage('El título debe tener entre 3 y 180 caracteres.','error');return;}
- if(new Set([seller,carrier,buyer]).size!==3||[seller,carrier,buyer].some(id=>!state.soloFirstOrganizations.some(item=>item.organization_id===id))){setSoloMessage('Selecciona tres empresas reales distintas a las que tengas acceso activo.','error');return;}
- if(![seller,carrier,buyer].includes(owner)){setSoloMessage('La empresa responsable debe ser una de las tres participantes.','error');return;}
+ if(!state.soloFirstOrganizations.some(item=>item.organization_id===owner)){setSoloMessage('La empresa responsable debe ser una empresa activa a la que pertenezcas.','error');return;}
+ if(!state.partnerSearchResults.seller.some(item=>item.organization_id===seller)
+    ||!state.partnerSearchResults.carrier.some(item=>item.organization_id===carrier)
+    ||!state.partnerSearchResults.buyer.some(item=>item.organization_id===buyer)){
+  setSoloMessage('Busca y selecciona una empresa aprobada para cada papel.','error');return;
+ }
+ if(new Set([seller,carrier,buyer]).size!==3){setSoloMessage('Vendedor, transportista y comprador deben ser tres empresas distintas.','error');return;}
+ if(![seller,carrier,buyer].includes(owner)){setSoloMessage('Tu empresa responsable debe ser una de las tres participantes.','error');return;}
  const payload={target_title:title,target_operation_type:operationType,target_owner_organization:owner,target_seller_organization:seller,target_carrier_organization:carrier,target_buyer_organization:buyer};
  const pending=await getPendingRequestKey('create_real_operation_draft',payload);
  setSoloMessage('Creando borrador empresarial real…');
@@ -396,9 +428,10 @@ async function submitRealOperationDraft(event){
   const operationId=typeof result==='string'?result:result?.id||result?.create_operation_draft;
   if(!operationId)throw new Error('DRAFT_CREATION_NO_OPERATION_ID');
   clearPendingRequestKey(pending.storageKey);
-  form.elements.title.value='';
+  form.reset();
+  state.partnerSearchResults={seller:[],carrier:[],buyer:[]};
   await loadSoloFirstWorkspace();
-  setSoloMessage('Borrador real creado. Todavía no está publicado ni se han enviado invitaciones; antes debe completarse la autorización L3 de las empresas participantes.','success');
+  setSoloMessage('Borrador real creado. Las invitaciones todavía no están publicadas y no se han enviado correos. Publica el expediente cuando las tres empresas tengan L3 vigente.','success');
  }catch(error){
   setSoloMessage('No se pudo crear el borrador real: '+(error.message||error.code)+'. No se ha publicado ni enviado ninguna invitación.','error');
  }finally{if(button)button.disabled=false;}
@@ -406,13 +439,38 @@ async function submitRealOperationDraft(event){
 function renderRealOperations(){
  if(!ui.realOperationList)return;
  ui.realOperationList.replaceChildren();
- if(!state.realOperations.length){ui.realOperationList.append(line('No hay operaciones empresariales compartidas','Cuando tu empresa sea invitada a un expediente y la invitación esté publicada, aparecerá aquí.'));return;}
+ if(!state.realOperations.length){ui.realOperationList.append(line('No hay operaciones empresariales visibles','Los expedientes aparecerán cuando tu empresa participe o cuando crees un borrador.'));return;}
  state.realOperations.forEach(operation=>{
-  const row=document.createElement('li'),button=document.createElement('button');
-  button.type='button';button.className='secondary';
-  button.textContent=`${operation.reference} · ${operation.title} · ${operation.status}`;
-  button.addEventListener('click',()=>loadDetail(operation));row.append(button);ui.realOperationList.append(row);
+  const row=document.createElement('li'),open=document.createElement('button');
+  open.type='button';open.className='secondary';
+  open.textContent=`${operation.reference} · ${operation.title} · ${operation.status}`;
+  open.addEventListener('click',()=>loadDetail(operation));row.append(open);
+  const ownerMember=state.soloFirstOrganizations.some(item=>item.organization_id===operation.owner_organization_id);
+  if(operation.status==='draft'&&operation.created_by===state.user?.id&&ownerMember){
+   const publish=document.createElement('button');publish.type='button';publish.textContent='Publicar invitaciones';publish.className='secondary';
+   publish.addEventListener('click',()=>publishRealOperationDraft(operation,publish));row.append(publish);
+  }
+  ui.realOperationList.append(row);
  });
+}
+async function publishRealOperationDraft(operation,button){
+ if(!operation||operation.is_synthetic!==false||operation.status!=='draft'||operation.created_by!==state.user?.id)return;
+ if(!window.confirm('Se publicarán las invitaciones para las tres empresas. Cada empresa podrá verlas al entrar en FIA&CO. No se enviará ningún correo. La publicación exige autorización L3 vigente de las tres empresas. ¿Continuar?'))return;
+ const payload={target_operation:operation.id,target_status:'invited',expected_version:Number(operation.version)};
+ const pending=await getPendingRequestKey('publish_real_operation_draft',payload);
+ if(button)button.disabled=true;
+ setMessage('Comprobando L3 y publicando invitaciones…');
+ try{
+  await api('/rest/v1/rpc/transition_operation',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...payload,request_key:pending.key})});
+  clearPendingRequestKey(pending.storageKey);
+  await loadOperations();
+  setMessage('Invitaciones publicadas. Las empresas participantes ya pueden revisar y aceptar su papel al entrar en FIA&CO. No se ha enviado correo.','success');
+ }catch(error){
+  const reason=error.message||error.code||'ERROR';
+  setMessage(reason.includes('TRUST_LEVEL_REQUIRED:L3_SHARED')
+   ?'No se puede publicar todavía: las tres empresas deben tener L3 autorizado y vigente.'
+   :'No se pudieron publicar las invitaciones: '+reason,'error');
+ }finally{if(button)button.disabled=false;}
 }
 function renderSoloFirstWorkspace(){
  if(!ui.soloFirst)return;
