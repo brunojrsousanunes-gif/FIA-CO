@@ -118,6 +118,12 @@ function renderOperations(){ui.list.replaceChildren();if(!state.operations.lengt
 function renderAccessState(){ui.accessState.replaceChildren();const active=state.memberships.some(item=>item.status==='active'),latest=state.accessRequests[0];ui.accessRequest.hidden=active||latest?.status==='pending';if(active){ui.accessState.append(line('Acceso empresarial activo','Las operaciones quedan limitadas por RLS y por el rol de tu empresa.'));return;}if(latest?.status==='pending'){ui.accessState.append(line('Solicitud pendiente de revisión',`${latest.organizations?.name||'Empresa piloto'} · no concede acceso hasta su aprobación.`));return;}if(latest?.status==='rejected')ui.accessState.append(line('Solicitud no aprobada','Puedes enviar una nueva solicitud con los datos correctos.'));}
 function render(){const signedIn=Boolean(state.accessToken&&state.user);ui.auth.hidden=signedIn;ui.app.hidden=!signedIn;ui.identity.textContent=signedIn?state.user.email||state.user.id:'';if(!signedIn){ui.detail.hidden=true;ui.accessRequest.hidden=true;if(ui.soloFirst)ui.soloFirst.hidden=true;}else{renderAccessState();if(ui.soloFirst)ui.soloFirst.hidden=false;}renderOperations();renderSoloFirstWorkspace();}
 
+async function refreshRealOperation(operationId){
+ await loadOperations();
+ const updated=state.realOperations.find(item=>item.id===operationId);
+ if(updated)await loadDetail(updated);
+}
+
 async function loadOperations(){setMessage('Actualizando operaciones sintéticas, tripartitas y modo propietario…');try{const [operations,memberships,accessRequests,syntheticOrganizations]=await Promise.all([api('/rest/v1/operations?select=id,reference,title,status,version,operation_type,parent_operation_id,item_description,updated_at,is_synthetic,created_by,owner_organization_id&is_synthetic=eq.true&order=updated_at.desc&limit=50'),api('/rest/v1/organization_members?select=organization_id,status,member_role,organizations!inner(name,demo_code,is_synthetic,status)&organizations.is_synthetic=eq.true&organizations.status=eq.active&order=created_at.desc'),api('/rest/v1/pilot_access_requests?select=id,status,created_at,updated_at,organizations!inner(name,demo_code,is_synthetic)&organizations.is_synthetic=eq.true&order=created_at.desc&limit=5'),api('/rest/v1/organizations?select=id,name,demo_code,is_synthetic,status&is_synthetic=eq.true&status=eq.active&order=name')]);state.operations=operations.filter(item=>item.is_synthetic===true);state.memberships=memberships;state.accessRequests=accessRequests;state.syntheticOrganizations=syntheticOrganizations.filter(item=>item.is_synthetic===true&&item.status==='active');render();renderOperationCreate();await Promise.all([loadSoloFirstWorkspace(),loadBusinessRegistrationRequests(),loadCeoBusinessRequests()]);const inventoryLoaded=await loadInventory();setMessage(inventoryLoaded?'Acceso, expedientes tripartitos, modo propietario, altas e inventario sincronizados.':'Operaciones cargadas; el inventario no se pudo actualizar.',inventoryLoaded?'success':'error');if(state.selected){const updated=state.operations.find(item=>item.id===state.selected.id);if(updated)await loadDetail(updated);}}catch(error){if(error.status===401)clearSession();setMessage('No se pudieron cargar las operaciones. Revisa la sesión.','error');}}
 
 function renderBusinessRegistration(){
@@ -582,13 +588,14 @@ async function loadDetail(operation){
  state.selected=operation;setMessage(`Abriendo ${operation.reference}…`);
  try{
   const encoded=encodeURIComponent(operation.id);
-  const [participants,quotes,incidents,audit,recoveries,memberships]=await Promise.all([
+  const [participants,quotes,incidents,audit,recoveries,memberships,confirmations]=await Promise.all([
    api(`/rest/v1/operation_participants?select=id,organization_id,participant_role,status,accepted_by,responsibility,organizations(name,is_synthetic)&operation_id=eq.${encoded}&order=participant_role`),
    api(`/rest/v1/logistics_quotes?select=id,label,amount_cents,eta_days,status,provider_organization_id,organizations(name,demo_code)&operation_id=eq.${encoded}&order=amount_cents`),
    api(`/rest/v1/operation_incidents?select=id,incident_type,description,status,blocks_progress,created_at,resolved_at&operation_id=eq.${encoded}&order=created_at.desc`),
    api(`/rest/v1/operation_audit_timeline?select=id,event_type,created_at&operation_id=eq.${encoded}&order=id.desc&limit=40`),
    api(`/rest/v1/operations?select=id,reference,title,status&parent_operation_id=eq.${encoded}&order=created_at.desc`),
-   api('/rest/v1/organization_members?select=organization_id,status,member_role&status=eq.active')
+   api('/rest/v1/organization_members?select=organization_id,status,member_role&status=eq.active'),
+   api(`/rest/v1/operation_confirmations?select=id,participant_role,confirmation_type,confirmed_by,confirmed_at&operation_id=eq.${encoded}&order=confirmed_at.asc`)
   ]);
   const [costResult,financeResult]=await Promise.allSettled([
    api(`/rest/v1/operation_cost_items?select=id,category,label,amount_cents&operation_id=eq.${encoded}&order=created_at`),
@@ -600,7 +607,7 @@ async function loadDetail(operation){
    throw result.reason;
   };
   const costs=optionalFinance(costResult),financials=optionalFinance(financeResult);
-  state.memberships=memberships;state.detail={participants,quotes,costs,incidents,audit,recoveries,financials};
+  state.memberships=memberships;state.detail={participants,quotes,costs,incidents,audit,recoveries,financials,confirmations};
   renderDetail();setMessage('Expediente sincronizado.','success');
  }catch(error){if(error.status===401)clearSession();setMessage(`No se pudo abrir el expediente (${error.code||error.message}).`,'error');}
 }
@@ -621,7 +628,32 @@ const blocked=op.status==='blocked';$('[data-recovery]',ui.detail).forEach(butto
 function eligibleCarrier(){const activeOrgIds=new Set(state.memberships.filter(item=>item.status==='active').map(item=>item.organization_id));return state.detail?.participants.find(item=>item.participant_role==='carrier'&&item.status==='accepted'&&item.accepted_by===state.user?.id&&activeOrgIds.has(item.organization_id))||null;}
 function renderQuoteSubmission(){const form=$('[data-quote-submit]');if(!form)return;const carrier=eligibleCarrier(),allowed=Boolean(carrier&&['invited','accepted'].includes(state.selected?.status));form.hidden=!allowed;if(allowed)$('[data-quote-provider]').textContent=carrier.organizations?.name||'Transportista autorizado';}
 
-function renderConfirmationActions(){const host=$('[data-confirmation-actions]');host.replaceChildren();const ownOrganizations=new Set(state.memberships.map(item=>item.organization_id)),participant=state.detail.participants.find(item=>ownOrganizations.has(item.organization_id));if(!participant){host.append(line('Sin acciones disponibles','La política RLS determina el rol de la cuenta.'));return;}if(participant.status==='invited'){const accept=document.createElement('button');accept.type='button';accept.textContent='Aceptar participación';accept.addEventListener('click',()=>acceptParticipation(participant.participant_role));host.append(accept);return;}const role=participant.participant_role,actions=role==='seller'?[['dispatch','Confirmar expedición']]:role==='carrier'?[['pickup','Confirmar recogida'],['delivery','Confirmar entrega']]:role==='buyer'?[['receipt','Confirmar recepción']]:[];actions.forEach(([type,label])=>{const button=document.createElement('button');button.type='button';button.textContent=label;button.addEventListener('click',()=>confirmAction(role,type));host.append(button);});}
+function renderConfirmationActions(){
+ const host=$('[data-confirmation-actions]');host.replaceChildren();
+ const activeOrganizations=new Set(state.memberships.filter(item=>item.status==='active').map(item=>item.organization_id));
+ const participant=state.detail.participants.find(item=>activeOrganizations.has(item.organization_id)&&item.status==='accepted'&&item.accepted_by===state.user?.id);
+ if(!participant){host.append(line('Sin acciones disponibles','La cuenta debe haber aceptado su propio papel en una empresa activa.'));return;}
+ const role=participant.participant_role;
+ const recorded=new Set(state.detail.confirmations.filter(item=>item.participant_role===role).map(item=>item.confirmation_type));
+ const add=(type,label)=>{
+  if(recorded.has(type))return;
+  const button=document.createElement('button');button.type='button';button.textContent=label;
+  button.addEventListener('click',()=>confirmAction(role,type));host.append(button);
+ };
+ const status=state.selected?.status;
+ if(role==='seller'&&status==='accepted'){
+  if(!recorded.has('terms'))add('terms','Confirmar condiciones');
+  else add('dispatch','Confirmar expedición');
+ }else if(role==='carrier'&&status==='accepted'){
+  add('pickup','Confirmar recogida');
+ }else if(role==='carrier'&&status==='in_transit'){
+  add('delivery','Confirmar entrega');
+ }else if(role==='buyer'&&['delivered','completed'].includes(status)){
+  add('receipt','Confirmar recepción');
+  add('completion','Confirmar cierre');
+ }
+ if(!host.children.length)host.append(line('Sin acciones pendientes','Las confirmaciones disponibles dependen del estado del expediente.'));
+}
 async function acceptParticipation(role){const payload={target_operation:state.selected.id,target_role:role},pending=await getPendingRequestKey('accept_operation_invitation',payload);await mutate('/rest/v1/rpc/accept_operation_invitation',{...payload,request_key:pending.key},'Participación aceptada.',false,'POST',pending.storageKey);}
 async function selectQuote(id){const payload={target_quote:id},pending=await getPendingRequestKey('select_logistics_quote',payload);await mutate('/rest/v1/rpc/select_logistics_quote',{...payload,request_key:pending.key},'Presupuesto logístico seleccionado.',false,'POST',pending.storageKey);}
 async function submitLogisticsQuote(event){
@@ -664,7 +696,7 @@ async function confirmAction(role,type){
   }
   clearPendingRequestKey(pending.storageKey);
   setMessage('Confirmación registrada; el estado se recalculó automáticamente.','success');
-  await loadOperations();
+  await refreshRealOperation(state.selected.id);
  }catch(error){setMessage(`Acción bloqueada: ${error.message||error.code}.`,'error');}
 }
 async function submitRealIncident(event){
@@ -682,7 +714,7 @@ async function submitRealIncident(event){
    const prior=existing[0];
    if(!prior||prior.operation_id!==payload.operation_id||prior.incident_type!==payload.incident_type||prior.description!==payload.description||prior.blocks_progress!==payload.blocks_progress||prior.opened_by!==state.user.id||prior.status!=='open')throw new Error('IDEMPOTENCY_KEY_REUSED');
   }
-  clearPendingRequestKey(pending.storageKey);form.reset();setMessage('Incidencia registrada. El expediente se actualizará según su gravedad.','success');await loadOperations();
+  clearPendingRequestKey(pending.storageKey);form.reset();setMessage('Incidencia registrada. El expediente se actualizará según su gravedad.','success');await refreshRealOperation(state.selected.id);
  }catch(error){setMessage(`No se pudo registrar la incidencia: ${error.message||error.code}.`,'error');}
 }
 async function resolveRealIncident(incident){
@@ -697,7 +729,7 @@ async function resolveRealIncident(incident){
    const current=await api(`/rest/v1/operation_incidents?select=id,status,resolved_by,resolution_note&id=eq.${encodeURIComponent(incident.id)}`);
    const prior=current[0];if(!prior||prior.status!=='resolved'||prior.resolved_by!==state.user.id||prior.resolution_note!==resolution)throw new Error('INCIDENT_RESOLUTION_NOT_CONFIRMED');
   }
-  setMessage('Resolución registrada y auditada.','success');await loadOperations();
+  setMessage('Resolución registrada y auditada.','success');await refreshRealOperation(state.selected.id);
  }catch(error){setMessage(`No se pudo resolver la incidencia: ${error.message||error.code}.`,'error');}
 }
 async function openIncident(){if(state.detail?.incidents.some(item=>item.status==='open'))return;await mutate('/rest/v1/operation_incidents',{operation_id:state.selected.id,incident_type:'logistics',description:'Fallo sintético de una pieza detectado antes de finalizar el tractor',status:'open',blocks_progress:true,opened_by:state.user.id},'Pieza fallida: expediente bloqueado y recuperación disponible.',true);}
