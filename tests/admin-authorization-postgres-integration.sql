@@ -18,7 +18,7 @@ on conflict (organization_id,user_id) do update set member_role='member',status=
 -- Test a privileged direct-write path with the ordinary member identity:
 -- the database trigger must still reject it, independent of RLS.
 set request.jwt.claim.sub = '90000000-0000-0000-0000-000000000002';
-do $
+do $$
 begin
   begin
     update public.organization_members set member_role='admin'
@@ -28,7 +28,7 @@ begin
   exception when insufficient_privilege then
     if sqlerrm <> 'CEO_AUTHORIZATION_REQUIRED_FOR_ADMIN' then raise; end if;
   end;
-end $;
+end $$;
 
 -- A regular member cannot promote themselves through the exposed API.
 set request.jwt.claim.sub = '90000000-0000-0000-0000-000000000002';
