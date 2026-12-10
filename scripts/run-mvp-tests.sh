@@ -20,6 +20,7 @@ node tests/fia-piggy-interaction.test.mjs
 node tests/fia-mobile-entry.test.mjs
 node tests/homepage-role-visuals.test.mjs
 node tests/supabase-browser-config.test.mjs
+node tests/legacy-private-finance-rls.test.mjs
 node tests/architecture-boundaries.test.mjs
 node tests/pilot-access.test.mjs
 node tests/pilot-security-hardening.test.mjs
