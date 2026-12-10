@@ -13,6 +13,7 @@ assert.match(js,/create_synthetic_operation_draft/);
 assert.match(js,/getPendingRequestKey\('create_synthetic_operation_draft'/);
 assert.match(js,/new Set\(\[seller,carrier,buyer\]\)\.size!==3/);
 assert.match(migration,/is_synthetic=true/);
+assert.match(migration,/generated_reference,btrim\(target_title\),'invited'/);
 assert.match(migration,/member_role in \('ceo','admin','manager'\)/);
 assert.match(migration,/set search_path = ''/);
 assert.match(migration,/revoke all on function public\.create_synthetic_operation_draft[\s\S]*from public, anon/);
