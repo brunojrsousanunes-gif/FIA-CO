@@ -31,6 +31,10 @@ create index if not exists organization_l3_authority_appointment_org_created_idx
 alter table private.organization_l3_authority_appointment_events enable row level security;
 revoke all on table private.organization_l3_authority_appointment_events from public,anon,authenticated,service_role;
 
+-- Remove the legacy broad membership policy; the hardened visibility policy
+-- below is the sole SELECT policy for organization profiles.
+drop policy if exists organizations_member_select on public.organizations;
+
 -- Drafts are visible only to their creator until the creator publishes invitations.
 -- Participant RLS and every operation child-table policy share this predicate.
 create or replace function private.can_access_operation(target_operation uuid)
