@@ -4,7 +4,7 @@ import { createSupabaseBrowserClient } from './supabase-browser-client.js?v=auth
 const $=(selector,root=document)=>root.querySelector(selector);
 const $$=(selector,root=document)=>[...root.querySelectorAll(selector)];
 const state={accessToken:'',refreshToken:'',expiresAt:0,user:null,operations:[],realOperations:[],selected:null,detail:null,memberships:[],accessRequests:[],businessRequests:[],businessRegistrationAvailable:false,ceoBusinessRequests:[],soloFirstOrganizations:[],soloFirstOperations:[],selectedSoloOperation:null,syntheticOrganizations:[]};
-const ui={auth:$('[data-auth]'),app:$('[data-private-app]'),form:$('[data-login-form]'),email:$('[data-email]'),password:$('[data-password]'),registerForm:$('[data-register-form]'),registerName:$('[data-register-name]'),registerEmail:$('[data-register-email]'),registerPassword:$('[data-register-password]'),registerCompany:$('[data-register-company]'),accessRequest:$('[data-access-request]'),accessRequestForm:$('[data-access-request-form]'),accessName:$('[data-access-name]'),accessCompany:$('[data-access-company]'),accessState:$('[data-access-state]'),businessRegistration:$('[data-business-registration]'),businessRegistrationForm:$('[data-business-registration-form]'),businessRequestState:$('[data-business-request-state]'),businessLegalName:$('[data-business-legal-name]'),businessTradeName:$('[data-business-trade-name]'),businessCountry:$('[data-business-country]'),businessTaxLast4:$('[data-business-tax-last4]'),businessContactName:$('[data-business-contact-name]'),businessPhone:$('[data-business-phone]'),businessWebsite:$('[data-business-website]'),ceoBusinessQueue:$('[data-ceo-business-queue]'),ceoBusinessRequests:$('[data-ceo-business-requests]'),message:$('[data-private-message]'),identity:$('[data-identity]'),list:$('[data-operation-list]'),refresh:$('[data-refresh]'),logout:$('[data-logout]'),detail:$('[data-operation-detail]'),createForm:$('[data-operation-create-form]'),soloFirst:$('[data-solo-first]'),soloCreateForm:$('[data-solo-create]'),soloOwnerOrg:$('[data-solo-owner-org]'),soloMessage:$('[data-solo-first-message]'),soloOperationList:$('[data-solo-operation-list]'),soloWorkspace:$('[data-solo-operation-workspace]'),soloInviteForm:$('[data-solo-invite]'),soloInviteRole:$('[data-solo-invite-role]'),soloInviteOutput:$('[data-solo-invite-output]'),soloInviteUrl:$('[data-solo-invite-url]'),soloInvitePin:$('[data-solo-invite-pin]'),soloInvitations:$('[data-solo-invitations]'),soloEvents:$('[data-solo-events]'),soloEvidence:$('[data-solo-evidence]'),realOperationList:$('[data-real-operation-list]')};
+const ui={auth:$('[data-auth]'),app:$('[data-private-app]'),form:$('[data-login-form]'),email:$('[data-email]'),password:$('[data-password]'),registerForm:$('[data-register-form]'),registerName:$('[data-register-name]'),registerEmail:$('[data-register-email]'),registerPassword:$('[data-register-password]'),registerCompany:$('[data-register-company]'),accessRequest:$('[data-access-request]'),accessRequestForm:$('[data-access-request-form]'),accessName:$('[data-access-name]'),accessCompany:$('[data-access-company]'),accessState:$('[data-access-state]'),businessRegistration:$('[data-business-registration]'),businessRegistrationForm:$('[data-business-registration-form]'),businessRequestState:$('[data-business-request-state]'),businessLegalName:$('[data-business-legal-name]'),businessTradeName:$('[data-business-trade-name]'),businessCountry:$('[data-business-country]'),businessTaxLast4:$('[data-business-tax-last4]'),businessContactName:$('[data-business-contact-name]'),businessPhone:$('[data-business-phone]'),businessWebsite:$('[data-business-website]'),ceoBusinessQueue:$('[data-ceo-business-queue]'),ceoBusinessRequests:$('[data-ceo-business-requests]'),message:$('[data-private-message]'),identity:$('[data-identity]'),list:$('[data-operation-list]'),refresh:$('[data-refresh]'),logout:$('[data-logout]'),detail:$('[data-operation-detail]'),createForm:$('[data-operation-create-form]'),soloFirst:$('[data-solo-first]'),soloCreateForm:$('[data-solo-create]'),soloOwnerOrg:$('[data-solo-owner-org]'),soloMessage:$('[data-solo-first-message]'),soloOperationList:$('[data-solo-operation-list]'),soloWorkspace:$('[data-solo-operation-workspace]'),soloInviteForm:$('[data-solo-invite]'),soloInviteRole:$('[data-solo-invite-role]'),soloInviteOutput:$('[data-solo-invite-output]'),soloInviteUrl:$('[data-solo-invite-url]'),soloInvitePin:$('[data-solo-invite-pin]'),soloInvitations:$('[data-solo-invitations]'),soloEvents:$('[data-solo-events]'),soloEvidence:$('[data-solo-evidence]'),realOperationList:$('[data-real-operation-list]'),realOperationCreateForm:$('[data-real-operation-create-form]'),realOperationCreateMessage:$('[data-real-operation-create-message]')};
 const supabase=createSupabaseBrowserClient({url:SUPABASE_URL,publishableKey:SUPABASE_PUBLISHABLE_KEY,getAccessToken:()=>state.accessToken});
 let refreshPromise=null;
 const pendingRequestKeys=new Map();
@@ -267,12 +267,66 @@ async function loadSoloFirstWorkspace(){
   const ownedOrganizationIds=new Set(state.soloFirstOrganizations.map(item=>item.organization_id));
   state.realOperations=operations.filter(item=>item.is_synthetic===false&&item.status!=='draft');
   state.soloFirstOperations=operations.filter(item=>item.is_synthetic===false&&item.created_by===state.user?.id&&ownedOrganizationIds.has(item.owner_organization_id)&&item.status==='draft');
-  renderRealOperations();renderSoloFirstWorkspace();
+  renderRealOperations();renderSoloFirstWorkspace();renderRealOperationCreate();
  }catch(error){
   state.soloFirstOrganizations=[];state.soloFirstOperations=[];state.realOperations=[];
-  renderRealOperations();renderSoloFirstWorkspace();
+  renderRealOperations();renderSoloFirstWorkspace();renderRealOperationCreate();
   setSoloMessage('No se pudo cargar el espacio solo-first. Comprueba los permisos de la empresa.', 'error');
  }
+}
+function renderRealOperationCreate(){
+ const form=ui.realOperationCreateForm;
+ if(!form)return;
+ const organizations=state.soloFirstOrganizations;
+ const fill=(selector)=>{
+  const node=form.querySelector(selector);
+  if(!node)return;
+  const previous=node.value;
+  node.replaceChildren();
+  const placeholder=document.createElement('option');
+  placeholder.value='';placeholder.textContent='Selecciona una empresa';node.append(placeholder);
+  organizations.forEach(item=>{
+   const option=document.createElement('option');
+   option.value=item.organization_id;
+   option.textContent=item.organizations?.name||item.organization_id;
+   node.append(option);
+  });
+  if(organizations.some(item=>item.organization_id===previous))node.value=previous;
+ };
+ ['[name="owner"]','[name="seller"]','[name="carrier"]','[name="buyer"]'].forEach(fill);
+ form.hidden=organizations.length<3;
+ if(ui.realOperationCreateMessage&&organizations.length<3){
+  ui.realOperationCreateMessage.textContent='Para crear un expediente necesitas tener acceso activo a tres empresas reales distintas. No se muestran empresas ajenas ni se concede acceso automáticamente.';
+ }else if(ui.realOperationCreateMessage&&ui.realOperationCreateMessage.textContent.startsWith('Para crear un expediente')){
+  ui.realOperationCreateMessage.textContent='';
+ }
+}
+async function submitRealOperationDraft(event){
+ event.preventDefault();
+ const form=event.currentTarget,data=new FormData(form);
+ const title=String(data.get('title')||'').trim();
+ const operationType=String(data.get('operation_type')||'');
+ const owner=String(data.get('owner')||''),seller=String(data.get('seller')||'');
+ const carrier=String(data.get('carrier')||''),buyer=String(data.get('buyer')||'');
+ if(title.length<3||title.length>180){setSoloMessage('El título debe tener entre 3 y 180 caracteres.','error');return;}
+ if(new Set([seller,carrier,buyer]).size!==3||[seller,carrier,buyer].some(id=>!state.soloFirstOrganizations.some(item=>item.organization_id===id))){setSoloMessage('Selecciona tres empresas reales distintas a las que tengas acceso activo.','error');return;}
+ if(![seller,carrier,buyer].includes(owner)){setSoloMessage('La empresa responsable debe ser una de las tres participantes.','error');return;}
+ const payload={target_title:title,target_operation_type:operationType,target_owner_organization:owner,target_seller_organization:seller,target_carrier_organization:carrier,target_buyer_organization:buyer};
+ const pending=await getPendingRequestKey('create_real_operation_draft',payload);
+ setSoloMessage('Creando borrador empresarial real…');
+ const button=form.querySelector('button[type="submit"]');
+ if(button)button.disabled=true;
+ try{
+  const result=await api('/rest/v1/rpc/create_operation_draft',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...payload,request_key:pending.key})});
+  const operationId=typeof result==='string'?result:result?.id||result?.create_operation_draft;
+  if(!operationId)throw new Error('DRAFT_CREATION_NO_OPERATION_ID');
+  clearPendingRequestKey(pending.storageKey);
+  form.elements.title.value='';
+  await loadSoloFirstWorkspace();
+  setSoloMessage('Borrador real creado. Todavía no está publicado ni se han enviado invitaciones; antes debe completarse la autorización L3 de las empresas participantes.','success');
+ }catch(error){
+  setSoloMessage('No se pudo crear el borrador real: '+(error.message||error.code)+'. No se ha publicado ni enviado ninguna invitación.','error');
+ }finally{if(button)button.disabled=false;}
 }
 function renderRealOperations(){
  if(!ui.realOperationList)return;
@@ -537,6 +591,7 @@ async function recordInventoryMovement(event){event.preventDefault();const data=
 async function reserveInventory(event){event.preventDefault();const data=new FormData(event.currentTarget),payload={target_item:data.get('item'),target_operation:data.get('operation'),amount:Number(data.get('quantity'))};try{const pending=await getPendingRequestKey('reserve_inventory_item',payload);await api('/rest/v1/rpc/reserve_inventory_item',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...payload,p_request_key:pending.key})});clearPendingRequestKey(pending.storageKey);event.currentTarget.reset();inventoryMessage('Reserva creada. El stock físico no se ha descontado.','success');await loadInventory();}catch(error){inventoryMessage('No se pudo reservar: '+(error.message||error.code),'error');}}
 async function closeInventoryReservation(id,status){const question=status==='fulfilled'?'Se registrará una salida real del stock. ¿Confirmas el cumplimiento?':'¿Liberar esta reserva?';if(!window.confirm(question))return;try{await api('/rest/v1/rpc/release_inventory_reservation',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({target_reservation:id,final_status:status})});inventoryMessage(status==='fulfilled'?'Reserva cumplida y salida descontada.':'Reserva liberada.','success');await loadInventory();}catch(error){inventoryMessage('No se pudo cerrar la reserva: '+(error.message||error.code),'error');}}
 $('[data-real-incident-form]')?.addEventListener('submit',submitRealIncident);
+ ui.realOperationCreateForm?.addEventListener('submit',submitRealOperationDraft);
 $('[data-inventory-item-form]')?.addEventListener('submit',createInventoryItem);
 $('[data-inventory-movement-form]')?.addEventListener('submit',recordInventoryMovement);
 $('[data-inventory-reservation-form]')?.addEventListener('submit',reserveInventory);
