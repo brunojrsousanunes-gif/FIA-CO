@@ -366,49 +366,7 @@ begin
 end
 $ceo_authority_candidate_list_is_scoped$;
 
-do $company_authority_appointments_are_audited$
-begin
-  if not exists (
-    select 1 from public.organization_members
-    where organization_id=current_setting('fia.seller_org_id')::uuid
-      and user_id='71000000-0000-0000-0000-000000000012'
-      and member_role='ceo' and status='active'
-  ) then raise exception 'SELLER_CEO_ROLE_NOT_ASSIGNED'; end if;
-  if not exists (
-    select 1 from public.organization_members
-    where organization_id=current_setting('fia.buyer_org_id')::uuid
-      and user_id='71000000-0000-0000-0000-000000000013'
-      and member_role='manager' and status='active'
-  ) then raise exception 'BUYER_MANAGER_ROLE_NOT_ASSIGNED'; end if;
-  if not exists (
-    select 1 from private.organization_l3_authority_verifications v
-    where v.organization_id=current_setting('fia.buyer_org_id')::uuid
-      and v.user_id='71000000-0000-0000-0000-000000000013'
-      and v.authority_type='zone_manager'
-      and v.verification_status='verified'
-      and v.valid_until>statement_timestamp()
-      and v.id=(
-        select latest.id from private.organization_l3_authority_verifications latest
-        where latest.organization_id=v.organization_id
-          and latest.user_id=v.user_id
-          and latest.authority_type=v.authority_type
-        order by latest.created_at desc,latest.id desc limit 1
-      )
-  ) then raise exception 'BUYER_MANAGER_LATEST_VERIFICATION_NOT_ACTIVE'; end if;
-  if not exists (
-    select 1 from private.organization_l3_authority_verifications
-    where organization_id=current_setting('fia.buyer_org_id')::uuid
-      and user_id='71000000-0000-0000-0000-000000000013'
-      and verification_status='revoked'
-  ) then raise exception 'BUYER_MANAGER_OLD_VERIFICATION_NOT_REVOKED'; end if;
-  if (select count(*) from private.organization_l3_authority_appointment_events
-      where organization_id in (
-        current_setting('fia.seller_org_id')::uuid,
-        current_setting('fia.buyer_org_id')::uuid,
-        current_setting('fia.carrier_org_id')::uuid
-      ))<>5 then raise exception 'COMPANY_AUTHORITY_APPOINTMENT_AUDIT_INCOMPLETE'; end if;
-end
-$company_authority_appointments_are_audited$;
+
 
 set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000012';
 set role authenticated;
@@ -478,7 +436,49 @@ select public.authorize_organization_l3(
 );
 reset role;
 
-do $company_authority_appointments_are_audited$;
+do $company_authority_appointments_are_audited$
+begin
+  if not exists (
+    select 1 from public.organization_members
+    where organization_id=current_setting('fia.seller_org_id')::uuid
+      and user_id='71000000-0000-0000-0000-000000000012'
+      and member_role='ceo' and status='active'
+  ) then raise exception 'SELLER_CEO_ROLE_NOT_ASSIGNED'; end if;
+  if not exists (
+    select 1 from public.organization_members
+    where organization_id=current_setting('fia.buyer_org_id')::uuid
+      and user_id='71000000-0000-0000-0000-000000000013'
+      and member_role='manager' and status='active'
+  ) then raise exception 'BUYER_MANAGER_ROLE_NOT_ASSIGNED'; end if;
+  if not exists (
+    select 1 from private.organization_l3_authority_verifications v
+    where v.organization_id=current_setting('fia.buyer_org_id')::uuid
+      and v.user_id='71000000-0000-0000-0000-000000000013'
+      and v.authority_type='zone_manager'
+      and v.verification_status='verified'
+      and v.valid_until>statement_timestamp()
+      and v.id=(
+        select latest.id from private.organization_l3_authority_verifications latest
+        where latest.organization_id=v.organization_id
+          and latest.user_id=v.user_id
+          and latest.authority_type=v.authority_type
+        order by latest.created_at desc,latest.id desc limit 1
+      )
+  ) then raise exception 'BUYER_MANAGER_LATEST_VERIFICATION_NOT_ACTIVE'; end if;
+  if not exists (
+    select 1 from private.organization_l3_authority_verifications
+    where organization_id=current_setting('fia.buyer_org_id')::uuid
+      and user_id='71000000-0000-0000-0000-000000000013'
+      and verification_status='revoked'
+  ) then raise exception 'BUYER_MANAGER_OLD_VERIFICATION_NOT_REVOKED'; end if;
+  if (select count(*) from private.organization_l3_authority_appointment_events
+      where organization_id in (
+        current_setting('fia.seller_org_id')::uuid,
+        current_setting('fia.buyer_org_id')::uuid,
+        current_setting('fia.carrier_org_id')::uuid
+      ))<>5 then raise exception 'COMPANY_AUTHORITY_APPOINTMENT_AUDIT_INCOMPLETE'; end if;
+end
+$company_authority_appointments_are_audited$;
 
 -- 5) The seller publishes the operation only after all three L3 authorizations.
 set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000012';
