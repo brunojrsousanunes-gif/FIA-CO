@@ -1423,7 +1423,7 @@ begin
   begin
     perform public.create_synthetic_operation_draft(
       'Operación no sintética','standard',
-      '72000000-0000-0000-0000-000000000001',
+      owner_org,
       '72000000-0000-0000-0000-000000000001',
       '72000000-0000-0000-0000-000000000003',
       '72000000-0000-0000-0000-000000000002',
