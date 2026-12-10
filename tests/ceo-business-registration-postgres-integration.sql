@@ -119,6 +119,25 @@ begin
   exception when insufficient_privilege then
     if sqlerrm <> 'PLATFORM_CEO_REQUIRED' then raise; end if;
   end;
+  begin
+    perform public.authorize_platform_admin(
+      '71000000-0000-0000-0000-000000000009','grant',
+      '74000000-0000-0000-0000-000000000204'
+    );
+    raise exception 'NON_CEO_ADMIN_GRANTED_PLATFORM_ADMIN';
+  exception when insufficient_privilege then
+    if sqlerrm <> 'PLATFORM_CEO_REQUIRED' then raise; end if;
+  end;
+  begin
+    perform public.authorize_organization_admin(
+      '72000000-0000-0000-0000-000000000001',
+      '71000000-0000-0000-0000-000000000009','grant',
+      '74000000-0000-0000-0000-000000000205'
+    );
+    raise exception 'NON_CEO_ADMIN_GRANTED_COMPANY_ADMIN';
+  exception when insufficient_privilege then
+    if sqlerrm <> 'PLATFORM_CEO_REQUIRED' then raise; end if;
+  end;
 end
 $non_ceo_admin_cannot_review$;
 
@@ -220,6 +239,109 @@ begin
   end if;
 end
 $approved_company_has_only_basic_membership$;
+
+-- Admin roles can be granted and revoked only through CEO-authorized RPCs.
+select public.authorize_organization_admin(
+  current_setting('test.approved_organization_id')::uuid,
+  '71000000-0000-0000-0000-000000000009','grant',
+  '74000000-0000-0000-0000-000000000206'
+);
+do $company_admin_grant_is_audited$
+begin
+  if not exists (
+    select 1 from public.organization_members
+    where organization_id = current_setting('test.approved_organization_id')::uuid
+      and user_id = '71000000-0000-0000-0000-000000000009'
+      and member_role = 'admin' and status = 'active'
+  ) then
+    raise exception 'CEO_COMPANY_ADMIN_GRANT_NOT_APPLIED';
+  end if;
+  if (select count(*) from private.organization_admin_authorization_events
+      where organization_id = current_setting('test.approved_organization_id')::uuid
+        and target_user_id = '71000000-0000-0000-0000-000000000009'
+        and action = 'granted') <> 1 then
+    raise exception 'CEO_COMPANY_ADMIN_GRANT_NOT_AUDITED';
+  end if;
+end
+$company_admin_grant_is_audited$;
+
+select public.authorize_organization_admin(
+  current_setting('test.approved_organization_id')::uuid,
+  '71000000-0000-0000-0000-000000000009','revoke',
+  '74000000-0000-0000-0000-000000000207'
+);
+do $company_admin_revoke_is_audited$
+begin
+  if not exists (
+    select 1 from public.organization_members
+    where organization_id = current_setting('test.approved_organization_id')::uuid
+      and user_id = '71000000-0000-0000-0000-000000000009'
+      and member_role = 'member' and status = 'active'
+  ) then
+    raise exception 'CEO_COMPANY_ADMIN_REVOKE_NOT_APPLIED';
+  end if;
+  if (select count(*) from private.organization_admin_authorization_events
+      where organization_id = current_setting('test.approved_organization_id')::uuid
+        and target_user_id = '71000000-0000-0000-0000-000000000009'
+        and action = 'revoked') <> 1 then
+    raise exception 'CEO_COMPANY_ADMIN_REVOKE_NOT_AUDITED';
+  end if;
+end
+$company_admin_revoke_is_audited$;
+
+select public.authorize_platform_admin(
+  '71000000-0000-0000-0000-000000000009','grant',
+  '74000000-0000-0000-0000-000000000208'
+);
+do $platform_admin_grant_is_audited$
+begin
+  if not exists (
+    select 1 from public.profiles
+    where user_id = '71000000-0000-0000-0000-000000000009'
+      and platform_role = 'admin'
+  ) then
+    raise exception 'CEO_PLATFORM_ADMIN_GRANT_NOT_APPLIED';
+  end if;
+  if (select count(*) from private.platform_admin_authorization_events
+      where target_user_id = '71000000-0000-0000-0000-000000000009'
+        and action = 'granted') <> 1 then
+    raise exception 'CEO_PLATFORM_ADMIN_GRANT_NOT_AUDITED';
+  end if;
+end
+$platform_admin_grant_is_audited$;
+
+-- A newly authorized global admin still cannot act as the platform CEO.
+do $platform_admin_is_not_automatically_ceo$
+begin
+  begin
+    perform * from public.list_pending_business_registration_requests();
+    raise exception 'PLATFORM_ADMIN_AUTOMATICALLY_BECAME_CEO';
+  exception when insufficient_privilege then
+    if sqlerrm <> 'PLATFORM_CEO_REQUIRED' then raise; end if;
+  end;
+end
+$platform_admin_is_not_automatically_ceo$;
+
+select public.authorize_platform_admin(
+  '71000000-0000-0000-0000-000000000009','revoke',
+  '74000000-0000-0000-0000-000000000209'
+);
+do $platform_admin_revoke_is_audited$
+begin
+  if not exists (
+    select 1 from public.profiles
+    where user_id = '71000000-0000-0000-0000-000000000009'
+      and platform_role = 'member'
+  ) then
+    raise exception 'CEO_PLATFORM_ADMIN_REVOKE_NOT_APPLIED';
+  end if;
+  if (select count(*) from private.platform_admin_authorization_events
+      where target_user_id = '71000000-0000-0000-0000-000000000009'
+        and action = 'revoked') <> 1 then
+    raise exception 'CEO_PLATFORM_ADMIN_REVOKE_NOT_AUDITED';
+  end if;
+end
+$platform_admin_revoke_is_audited$;
 
 select (public.review_business_registration(
   current_setting('test.rejected_request_id')::uuid,'reject','No se acredita la empresa en esta prueba',
