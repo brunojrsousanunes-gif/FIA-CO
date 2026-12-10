@@ -199,17 +199,47 @@ where organization_id in (
   current_setting('fia.carrier_org_id')::uuid
 );
 
+-- A basic member cannot authorize L3 without a separately verified authority record.
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000012';
+set role authenticated;
+do $ordinary_member_cannot_self_authorize_l3$
+begin
+  begin
+    perform public.authorize_organization_l3(
+      current_setting('fia.seller_org_id')::uuid,
+      '82000000-0000-0000-0000-000000000099',
+      statement_timestamp()+interval '15 days'
+    );
+    raise exception 'UNVERIFIED_MEMBER_AUTHORIZED_L3';
+  exception when insufficient_privilege then
+    if sqlerrm <> 'L3_AUTHORITY_NOT_VERIFIED' then raise; end if;
+  end;
+end
+$ordinary_member_cannot_self_authorize_l3$;
+reset role;
+
+-- CI fixture only: model previously verified zone managers. The current
+-- application has no public workflow to appoint/verify a company CEO or manager;
+-- this seed is deliberately not represented as a completed onboarding feature.
+update public.organization_members
+set member_role='manager'
+where (organization_id,user_id) in (
+  (current_setting('fia.seller_org_id')::uuid,'71000000-0000-0000-0000-000000000012'::uuid),
+  (current_setting('fia.buyer_org_id')::uuid,'71000000-0000-0000-0000-000000000013'::uuid),
+  (current_setting('fia.carrier_org_id')::uuid,'71000000-0000-0000-0000-000000000014'::uuid)
+);
+
 insert into private.organization_l3_authority_verifications
  (organization_id,user_id,authority_type,verification_status,evidence_ref,verified_by,verified_at,valid_until)
 values
  (current_setting('fia.seller_org_id')::uuid,'71000000-0000-0000-0000-000000000012',
-  'ceo','verified','ci://registration-to-closure/seller-authority',
+  'zone_manager','verified','ci://registration-to-closure/seller-authority',
   '71000000-0000-0000-0000-000000000008',statement_timestamp(),statement_timestamp()+interval '30 days'),
  (current_setting('fia.buyer_org_id')::uuid,'71000000-0000-0000-0000-000000000013',
-  'ceo','verified','ci://registration-to-closure/buyer-authority',
+  'zone_manager','verified','ci://registration-to-closure/buyer-authority',
   '71000000-0000-0000-0000-000000000008',statement_timestamp(),statement_timestamp()+interval '30 days'),
  (current_setting('fia.carrier_org_id')::uuid,'71000000-0000-0000-0000-000000000014',
-  'ceo','verified','ci://registration-to-closure/carrier-authority',
+  'zone_manager','verified','ci://registration-to-closure/carrier-authority',
   '71000000-0000-0000-0000-000000000008',statement_timestamp(),statement_timestamp()+interval '30 days');
 
 set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000012';
