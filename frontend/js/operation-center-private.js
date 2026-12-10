@@ -725,6 +725,13 @@ async function reserveInventory(event){event.preventDefault();const data=new For
 async function closeInventoryReservation(id,status){const question=status==='fulfilled'?'Se registrará una salida real del stock. ¿Confirmas el cumplimiento?':'¿Liberar esta reserva?';if(!window.confirm(question))return;try{await api('/rest/v1/rpc/release_inventory_reservation',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({target_reservation:id,final_status:status})});inventoryMessage(status==='fulfilled'?'Reserva cumplida y salida descontada.':'Reserva liberada.','success');await loadInventory();}catch(error){inventoryMessage('No se pudo cerrar la reserva: '+(error.message||error.code),'error');}}
 $('[data-real-incident-form]')?.addEventListener('submit',submitRealIncident);
  ui.realOperationCreateForm?.addEventListener('submit',submitRealOperationDraft);
+ $('[data-search-partner]').forEach(button=>button.addEventListener('click',()=>searchPartnerOrganizations(button.dataset.searchPartner,button)));
+ ui.realOperationCreateForm?.querySelector('[name="owner"]')?.addEventListener('change',()=>{
+  state.partnerSearchResults={seller:[],carrier:[],buyer:[]};
+  renderRealOperationCreate();
+ });
+ ui.ceoAuthorityForm?.addEventListener('submit',submitCeoAuthorityDecision);
+ ui.ceoAuthorityOrganization?.addEventListener('change',renderCeoAuthorityCandidates);
 $('[data-inventory-item-form]')?.addEventListener('submit',createInventoryItem);
 $('[data-inventory-movement-form]')?.addEventListener('submit',recordInventoryMovement);
 $('[data-inventory-reservation-form]')?.addEventListener('submit',reserveInventory);
