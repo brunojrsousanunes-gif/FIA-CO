@@ -29,8 +29,7 @@ create index if not exists organization_l3_authority_appointment_org_created_idx
   on private.organization_l3_authority_appointment_events(organization_id,created_at desc,id desc);
 
 alter table private.organization_l3_authority_appointment_events enable row level security;
-revoke all on table private.organization_l3_authority_appointment_events
-  from public,anon,authenticated,service_role;
+revoke all on table private.organization_l3_authority_appointment_events from public,anon,authenticated,service_role;
 
 create or replace function public.authorize_organization_l3_authority(
   target_organization uuid,
