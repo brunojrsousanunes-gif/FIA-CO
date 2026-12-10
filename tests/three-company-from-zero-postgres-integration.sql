@@ -5,17 +5,30 @@
 -- All identities, organizations, permissions and operations below are synthetic CI fixtures.
 -- No hosted Supabase project, real Auth account, email, or external provider is used.
 
--- Create the sole platform CEO from zero; do not depend on another test's fixtures.
-insert into auth.users(id,email,email_confirmed_at)
-values ('71000000-0000-0000-0000-000000000008',
-        'brunojrsousanunes@gmail.com',statement_timestamp());
-
-insert into private.platform_authorities(authority_key,user_id,email_at_binding,status)
-values ('platform_ceo','71000000-0000-0000-0000-000000000008',
-        'brunojrsousanunes@gmail.com','active');
-
-insert into public.profiles(user_id,display_name,platform_role)
-values ('71000000-0000-0000-0000-000000000008','CEO FIA&CO - fixture limpio','admin');
+-- The clean-room workflow seeds the pre-existing verified CEO account
+-- before migrations. The migration must bind the platform authority itself.
+do $platform_ceo_is_bound_by_migration$
+begin
+  if not exists (
+    select 1
+    from private.platform_authorities a
+    join auth.users u on u.id=a.user_id
+    join public.profiles p on p.user_id=u.id
+    where a.authority_key='platform_ceo'
+      and a.user_id='71000000-0000-0000-0000-000000000008'
+      and a.email_at_binding='brunojrsousanunes@gmail.com'
+      and a.status='active'
+      and lower(u.email)=a.email_at_binding
+      and u.email_confirmed_at is not null
+      and p.platform_role='admin'
+  ) then
+    raise exception 'MIGRATION_DID_NOT_BIND_VERIFIED_PLATFORM_CEO';
+  end if;
+  if (select count(*) from private.platform_authorities where authority_key='platform_ceo')<>1 then
+    raise exception 'PLATFORM_CEO_BINDING_NOT_UNIQUE';
+  end if;
+end
+$platform_ceo_is_bound_by_migration$;
 
 -- CEO 008 is created and bound by the preceding CEO registration integration test.
 -- New synthetic applicants are isolated to this CI database.
