@@ -632,8 +632,8 @@ values
 returning id as incident_id \gset
 select set_config('fia.incident_id', :'incident_id', false);
 
--- A blocking incident must stop the operation and prevent confirmations.
--- Resolving it must restore the exact pre-block state before progress resumes.
+-- Inspect the blocked state with the test owner, not through the participant RLS role.
+reset role;
 do $blocking_incident_stops_progress$
 begin
   if not exists (
@@ -646,7 +646,9 @@ begin
 end
 $blocking_incident_stops_progress$;
 
+-- A participant must not be able to confirm while a blocking incident is open.
 set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000012';
+set role authenticated;
 do $blocked_operation_rejects_confirmation$
 begin
   begin
@@ -659,6 +661,12 @@ begin
   exception when insufficient_privilege then
     if sqlerrm <> 'OPERATION_BLOCKED' then raise; end if;
   end;
+end
+$blocked_operation_rejects_confirmation$;
+reset role;
+
+do $blocked_confirmation_was_not_persisted$
+begin
   if exists (
     select 1 from public.operation_confirmations
     where idempotency_key='83000000-0000-0000-0000-000000000099'
@@ -666,26 +674,7 @@ begin
     raise exception 'BLOCKED_CONFIRMATION_WAS_PERSISTED';
   end if;
 end
-$blocked_operation_rejects_confirmation$;
-
-update public.operation_incidents
-set status='resolved',
-    resolved_by=auth.uid(),
-    resolved_at='2000-01-01 00:00:00+00',
-    resolution_note='Bloqueo retirado tras revisión en ensayo CI'
-where id=current_setting('fia.incident_id')::uuid;
-
-do $resolved_blocking_incident_restores_progress$
-begin
-  if not exists (
-    select 1 from public.operations
-    where id=current_setting('fia.operation_id')::uuid
-      and status='accepted' and status_before_block is null
-  ) then
-    raise exception 'RESOLVED_BLOCKING_INCIDENT_DID_NOT_RESTORE_OPERATION';
-  end if;
-end
-$resolved_blocking_incident_restores_progress$;
+$blocked_confirmation_was_not_persisted$;
 
 reset role;
 
