@@ -45,6 +45,9 @@ as $function$
        exists (
          select 1
          from public.operations o
+         join public.organizations owner_org
+           on owner_org.id=o.owner_organization_id
+          and owner_org.status='active'
          join public.organization_members om
            on om.organization_id=o.owner_organization_id
           and om.user_id=(select auth.uid())
@@ -56,6 +59,9 @@ as $function$
          select 1
          from public.operation_participants op
          join public.operations o on o.id=op.operation_id
+         join public.organizations participant_org
+           on participant_org.id=op.organization_id
+          and participant_org.status='active'
          join public.organization_members om
            on om.organization_id=op.organization_id
           and om.user_id=(select auth.uid())
