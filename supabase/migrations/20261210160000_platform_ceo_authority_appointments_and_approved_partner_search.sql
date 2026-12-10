@@ -75,6 +75,7 @@ as $function$
 declare
   caller uuid := (select auth.uid());
   org_status text;
+  org_is_synthetic boolean;
   previous_role text;
   next_role text;
   normalized_evidence text := nullif(btrim(evidence_ref),'');
@@ -95,12 +96,18 @@ begin
     raise exception 'ORGANIZATION_AUTHORITY_INPUT_INVALID' using errcode='22023';
   end if;
 
-  select o.status into org_status
+  select o.status,o.is_synthetic into org_status,org_is_synthetic
   from public.organizations o
   where o.id=target_organization
   for update;
-  if not found or org_status <> 'active' then
-    raise exception 'ORGANIZATION_NOT_ACTIVE' using errcode='42501';
+  if not found or org_status <> 'active' or org_is_synthetic then
+    raise exception 'ORGANIZATION_NOT_ACTIVE_REAL_COMPANY_REQUIRED' using errcode='42501';
+  end if;
+  if not exists (
+    select 1 from public.business_registration_requests r
+    where r.organization_id=target_organization and r.status='approved'
+  ) then
+    raise exception 'ORGANIZATION_CEO_APPROVAL_REQUIRED' using errcode='42501';
   end if;
 
   select om.member_role into previous_role
@@ -111,6 +118,12 @@ begin
   for update;
   if not found then
     raise exception 'ACTIVE_ORGANIZATION_MEMBERSHIP_REQUIRED' using errcode='42501';
+  end if;
+  if not exists (
+    select 1 from auth.users u
+    where u.id=target_user and u.email_confirmed_at is not null
+  ) then
+    raise exception 'TARGET_USER_VERIFIED_EMAIL_REQUIRED' using errcode='42501';
   end if;
 
   select e.* into existing_event
