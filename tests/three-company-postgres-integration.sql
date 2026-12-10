@@ -255,10 +255,11 @@ $participants_can_identify_counterpart_companies$;
 reset role;
 
 
--- Creator access is also tenant-scoped: creator status alone is not a permanent grant.
+-- This fixture is already published: after the creator loses owner-company
+-- membership, their still-active buyer membership may read but cannot manage it.
 insert into public.operations(id,reference,title,status,created_by,owner_organization_id)
 values ('73000000-0000-0000-0000-000000000003','FIA-PILOT-OWNER-REVOKE-001',
-        'Revocación de pertenencia del creador — ensayo','draft',
+        'Revocación de pertenencia del creador — ensayo','invited',
         '71000000-0000-0000-0000-000000000007','72000000-0000-0000-0000-000000000001');
 insert into public.operation_participants
  (operation_id,organization_id,participant_role,status,invited_by)
