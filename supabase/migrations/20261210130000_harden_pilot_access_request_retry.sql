@@ -19,7 +19,8 @@ begin
   if caller is null then
     raise exception 'AUTH_REQUIRED' using errcode='42501';
   end if;
-  if target_demo_code is null or char_length(btrim(target_display_name)) not between 2 and 120 then
+  if target_demo_code is null or target_display_name is null
+     or char_length(btrim(target_display_name)) not between 2 and 120 then
     raise exception 'INVALID_DISPLAY_NAME_OR_ORGANIZATION' using errcode='22023';
   end if;
 
