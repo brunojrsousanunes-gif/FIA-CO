@@ -8,7 +8,7 @@ assert.ok(
   'El centro privado solo debe consultar operaciones sintéticas.'
 );
 assert.ok(
-  source.includes('/rest/v1/organization_members?select=organization_id,status,member_role,organizations!inner(is_synthetic)&organizations.is_synthetic=eq.true'),
+  source.includes('/rest/v1/organization_members?select=organization_id,status,member_role,organizations!inner(name,demo_code,is_synthetic)&organizations.is_synthetic=eq.true'),
   'Las pertenencias visibles en el entorno privado deben pertenecer a organizaciones sintéticas.'
 );
 assert.ok(
