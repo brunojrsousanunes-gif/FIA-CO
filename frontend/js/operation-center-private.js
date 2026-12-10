@@ -105,7 +105,7 @@ async function submitOperationDraft(event){
   await loadOperations();
   const created=state.operations.find(item=>item.id===operationId);
   if(created)await loadDetail(created);
-  setMessage('Expediente creado en borrador con tres empresas distintas. No se han enviado invitaciones.','success');
+  setMessage('Expediente creado en estado pendiente de aceptación. No se han enviado invitaciones externas.','success');
  }catch(error){setMessage('No se pudo crear el expediente: '+(error.message||error.code)+'.','error');}
 }
 
