@@ -319,7 +319,7 @@ assert.ok(postgresIntegration.includes('UNSAFE_PUBLIC_FUNCTION_DEFAULT_CLIENT_EX
 
 const privateOperationCenterJs = fs.readFileSync('frontend/js/operation-center-private.js', 'utf8');
 assert.ok(privateOperationCenterJs.includes("ui.password.value='';saveSession(payload)"));
-assert.ok(privateOperationCenterJs.includes("ui.registerPassword.value='';sessionStorage.removeItem('fia_pending_pilot_access')"));
+assert.ok(privateOperationCenterJs.includes("ui.registerPassword.value='';if(payload?.access_token)"), 'the account password field must clear immediately after signup');
 assert.ok(privateOperationCenterJs.includes('async function refreshSession()'));
 assert.ok(privateOperationCenterJs.includes('Promise.allSettled(['));
 assert.ok(privateOperationCenterJs.includes("if(error.status!==401||!state.refreshToken)throw error;"));

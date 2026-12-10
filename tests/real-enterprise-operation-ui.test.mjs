@@ -5,6 +5,15 @@ const html=readFileSync(new URL('../frontend/operation-center-private.html',impo
 const js=readFileSync(new URL('../frontend/js/operation-center-private.js',import.meta.url),'utf8');
 
 assert.match(html,/data-real-operation-list/,'Debe existir un listado separado para operaciones empresariales reales.');
+assert.match(html,/data-register-form/,'Debe existir un alta de cuenta independiente del alta empresarial.');
+assert.doesNotMatch(html,/data-register-company/,'El registro de una cuenta real no debe obligar a elegir una empresa ficticia.');
+assert.match(html,/Crear cuenta de acceso/,'La pantalla debe permitir crear una cuenta de acceso normal.');
+assert.match(html,/el CEO de FIA&CO revise el alta/,'La entrada debe dirigir al alta empresarial con aprobación manual.');
+assert.match(js,/async function signUp\(event\)[\s\S]*?supabase\.signUp\(email,password,\{display_name:displayName\}\)/,'El registro de cuenta no debe crear una solicitud piloto sintética.');
+assert.doesNotMatch(js,/async function signUp\(event\)[\s\S]*?pilot_requested:true/,'El registro real no debe marcar la cuenta como solicitud piloto.');
+assert.match(js,/rpc\/request_business_registration/,'La empresa debe solicitarse mediante el alta empresarial protegida.');
+assert.match(js,/Registra tu empresa en el formulario inferior/,'Una cuenta sin empresa debe recibir la indicación del alta real.');
+
 assert.match(html,/data-real-incident-form/,'Debe existir un formulario específico para incidencias reales.');
 assert.match(html,/data-synthetic-scenario/,'Los controles de simulación deben estar aislados del flujo real.');
 
@@ -46,5 +55,12 @@ assert.match(js,/rpc\/list_organization_authority_candidates/,'La lista de candi
 assert.match(js,/rpc\/authorize_organization_l3_authority/,'El nombramiento debe usar el RPC auditado del CEO.');
 assert.match(js,/No se ha concedido administración de plataforma/,'El nombramiento de autoridad empresarial no debe conceder administración de plataforma.');
 assert.match(js,/Las invitaciones todavía no están publicadas y no se han enviado correos/,'La creación debe diferenciar borrador de invitación publicada y no enviar correos.');
+
+assert.ok(js.includes("operation_confirmations?select=id,participant_role,confirmation_type,confirmed_by,confirmed_at"),'El detalle real debe consultar las confirmaciones registradas para evitar acciones duplicadas.');
+assert.ok(js.includes("if(role==='seller'&&status==='accepted')")&&js.includes("add('terms','Confirmar condiciones')")&&js.indexOf("add('terms','Confirmar condiciones')")<js.indexOf("add('dispatch','Confirmar expedición')"),'El vendedor debe confirmar condiciones antes de expedir.');
+assert.ok(js.includes("else if(role==='carrier'&&status==='accepted')")&&js.includes("add('pickup','Confirmar recogida')"),'El transportista solo puede confirmar recogida mientras la operación está aceptada.');
+assert.ok(js.includes("else if(role==='carrier'&&status==='in_transit')")&&js.includes("add('delivery','Confirmar entrega')"),'La entrega solo debe ofrecerse cuando la operación esté en tránsito.');
+assert.ok(js.includes("else if(role==='buyer'&&['delivered','completed'].includes(status))")&&js.includes("add('receipt','Confirmar recepción')")&&js.includes("add('completion','Confirmar cierre')"),'El comprador debe poder confirmar recepción y cierre sin perder la segunda acción al completarse el expediente.');
+assert.ok(js.includes("async function refreshRealOperation(operationId)")&&js.includes("state.realOperations.find(item=>item.id===operationId)")&&js.includes("loadDetail(updated)"),'Las acciones reales deben recargar el expediente real y no depender del listado sintético.');
 
 console.log('Real enterprise operation UI contract passed');
