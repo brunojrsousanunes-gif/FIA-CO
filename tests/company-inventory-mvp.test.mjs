@@ -42,7 +42,8 @@ const expectedNewMigrations = [
   '20261115100000_restore_financial_recalculation_triggers.sql',
   '20261115110000_enforce_active_organization_operation_access.sql',
   '20261210120000_create_synthetic_three_party_operation_draft.sql',
-  '20261210130000_harden_pilot_access_request_retry.sql'
+  '20261210130000_harden_pilot_access_request_retry.sql',
+  '20261210140000_enforce_ceo_only_admin_grants.sql'
 ];
 const operationRpcHardening = fs.readFileSync(
   'supabase/migrations/20261115020000_harden_operation_rpc_idempotency.sql', 'utf8'
