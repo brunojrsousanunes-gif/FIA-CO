@@ -35,7 +35,7 @@ assert.match(integration,/ORGANIZATION_CEO_ALREADY_ASSIGNED/);
 assert.match(integration,/COMPANY_AUTHORITY_APPOINTMENT_AUDIT_INCOMPLETE/);
 assert.match(integration,/ALL_THREE_BUSINESSES_MUST_BE_CEO_APPROVED/);
 assert.match(integration,/OUTSIDER_SEARCHED_PARTNER_DIRECTORY/);
-assert.match(integration,/No se han enviado correos|No se ha enviado correo|No se envía correo/i);
+assert.match(integration,/No hosted Supabase project, real Auth account, email, or external provider is used/);
 
 assert.match(html,/data-ceo-authority-panel/);
 assert.match(html,/data-ceo-authority-form/);
