@@ -628,9 +628,54 @@ insert into public.operation_incidents
   (operation_id,incident_type,description,blocks_progress,opened_by)
 values
   (current_setting('fia.operation_id')::uuid,'logistics',
-   'Desajuste de horario detectado en ensayo CI',false,auth.uid())
+   'Desajuste de horario detectado en ensayo CI',true,auth.uid())
 returning id as incident_id \gset
 select set_config('fia.incident_id', :'incident_id', false);
+
+-- Inspect the blocked state with the test owner, not through the participant RLS role.
+reset role;
+do $blocking_incident_stops_progress$
+begin
+  if not exists (
+    select 1 from public.operations
+    where id=current_setting('fia.operation_id')::uuid
+      and status='blocked' and status_before_block='accepted'
+  ) then
+    raise exception 'BLOCKING_INCIDENT_DID_NOT_BLOCK_OPERATION';
+  end if;
+end
+$blocking_incident_stops_progress$;
+
+-- A participant must not be able to confirm while a blocking incident is open.
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000012';
+set role authenticated;
+do $blocked_operation_rejects_confirmation$
+begin
+  begin
+    insert into public.operation_confirmations
+      (operation_id,participant_role,confirmation_type,confirmed_by,idempotency_key,metadata)
+    values
+      (current_setting('fia.operation_id')::uuid,'seller','terms',auth.uid(),
+       '83000000-0000-0000-0000-000000000099','{"source":"ci_blocking_incident_attempt"}'::jsonb);
+    raise exception 'BLOCKED_OPERATION_ACCEPTED_CONFIRMATION';
+  exception when insufficient_privilege then
+    if sqlerrm <> 'OPERATION_BLOCKED' then raise; end if;
+  end;
+end
+$blocked_operation_rejects_confirmation$;
+reset role;
+
+do $blocked_confirmation_was_not_persisted$
+begin
+  if exists (
+    select 1 from public.operation_confirmations
+    where idempotency_key='83000000-0000-0000-0000-000000000099'
+  ) then
+    raise exception 'BLOCKED_CONFIRMATION_WAS_PERSISTED';
+  end if;
+end
+$blocked_confirmation_was_not_persisted$;
+
 reset role;
 
 set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000012';
