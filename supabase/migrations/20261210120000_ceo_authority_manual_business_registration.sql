@@ -476,10 +476,9 @@ begin
     new_role := 'member';
   end if;
 
-  update public.profiles
-  set platform_role = new_role, updated_at = statement_timestamp()
-  where user_id = target_user;
-
+  -- Record the CEO authorization before changing the role. The role guard
+  -- validates this event inside the same transaction; any later failure rolls
+  -- back both the event and the role update.
   insert into private.platform_admin_authorization_events
     (target_user_id,actor_id,action,previous_role,new_role,request_key)
   values
@@ -487,6 +486,10 @@ begin
      case when decision = 'grant' then 'granted' else 'revoked' end,
      previous_role,new_role,target_request_key)
   returning id into event_id;
+
+  update public.profiles
+  set platform_role = new_role, updated_at = statement_timestamp()
+  where user_id = target_user;
 
   return event_id;
 end;
@@ -564,10 +567,8 @@ begin
     new_role := 'member';
   end if;
 
-  update public.organization_members
-  set member_role = new_role
-  where organization_id = target_organization and user_id = target_user;
-
+  -- Insert the authorization event first so the role guard can validate
+  -- it during the update. Both statements remain atomic in this transaction.
   insert into private.organization_admin_authorization_events
     (organization_id,target_user_id,actor_id,action,previous_role,new_role,request_key)
   values
@@ -575,6 +576,10 @@ begin
      case when decision = 'grant' then 'granted' else 'revoked' end,
      previous_role,new_role,target_request_key)
   returning id into event_id;
+
+  update public.organization_members
+  set member_role = new_role
+  where organization_id = target_organization and user_id = target_user;
 
   return event_id;
 end;
