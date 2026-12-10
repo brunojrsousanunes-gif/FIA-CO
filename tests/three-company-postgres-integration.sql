@@ -1638,6 +1638,14 @@ begin
   if exists(select 1 from public.organization_members where user_id='71000000-0000-0000-0000-000000000005') then
     raise exception 'PILOT_ACCESS_REQUEST_GRANTED_MEMBERSHIP_WITHOUT_APPROVAL';
   end if;
+  begin
+    update public.pilot_access_requests
+    set status='approved',reviewed_by='71000000-0000-0000-0000-000000000005',reviewed_at=pg_catalog.now()
+    where id=second_request.id;
+    raise exception 'PILOT_ACCESS_CALLER_APPROVED_OWN_REQUEST';
+  exception when insufficient_privilege then
+    null;
+  end;
   if not exists(select 1 from public.profiles where user_id='71000000-0000-0000-0000-000000000005' and platform_role='member' and display_name='Usuario de prueba actualizado') then
     raise exception 'PILOT_ACCESS_PROFILE_UPDATE_INVALID';
   end if;
