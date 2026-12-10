@@ -10,14 +10,16 @@ insert into auth.users(id,email,email_confirmed_at) values
  ('71000000-0000-0000-0000-000000000012','seller-applicant@example.test',statement_timestamp()),
  ('71000000-0000-0000-0000-000000000013','buyer-applicant@example.test',statement_timestamp()),
  ('71000000-0000-0000-0000-000000000014','carrier-applicant@example.test',statement_timestamp()),
- ('71000000-0000-0000-0000-000000000015','outsider@example.test',statement_timestamp())
+ ('71000000-0000-0000-0000-000000000015','outsider@example.test',statement_timestamp()),
+ ('71000000-0000-0000-0000-000000000016','second-seller-member@example.test',statement_timestamp())
 on conflict (id) do nothing;
 
 insert into public.profiles(user_id,display_name,platform_role) values
  ('71000000-0000-0000-0000-000000000012','Solicitante vendedor CI','member'),
  ('71000000-0000-0000-0000-000000000013','Solicitante comprador CI','member'),
  ('71000000-0000-0000-0000-000000000014','Solicitante transportista CI','member'),
- ('71000000-0000-0000-0000-000000000015','Usuario externo CI','member')
+ ('71000000-0000-0000-0000-000000000015','Usuario externo CI','member'),
+ ('71000000-0000-0000-0000-000000000016','Segundo miembro vendedor CI','member')
 on conflict (user_id) do nothing;
 
 -- 1) Each company submits its own authenticated registration request.
@@ -80,6 +82,14 @@ select (public.review_business_registration(
 select set_config('fia.carrier_org_id', :'carrier_org_id', false);
 reset role;
 
+insert into public.organizations(name,status,is_synthetic)
+values ('Empresa no aprobada CI','active',false)
+returning id as unapproved_org_id \gset
+select set_config('fia.unapproved_org_id', :'unapproved_org_id', false);
+
+insert into public.organization_members(organization_id,user_id,member_role,status)
+values (current_setting('fia.seller_org_id')::uuid,'71000000-0000-0000-0000-000000000016','member','active');
+
 do $approved_companies_start_restricted$
 begin
   if (
@@ -128,7 +138,63 @@ begin
 end
 $approved_companies_start_restricted$;
 
--- 3) The seller creates a real (non-synthetic) draft through the production RPC.
+-- Search is limited to CEO-approved real companies and requires membership
+-- in the owner's company. It returns names/IDs only, never contacts or tax data.
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000012';
+set role authenticated;
+do $approved_partner_search_is_scoped$
+declare found_count integer;
+begin
+  select count(*) into found_count
+  from public.search_operation_partner_organizations(
+    current_setting('fia.seller_org_id')::uuid,'Compradora',10
+  );
+  if found_count<>1 then raise exception 'APPROVED_PARTNER_SEARCH_FAILED'; end if;
+  select count(*) into found_count
+  from public.search_operation_partner_organizations(
+    current_setting('fia.seller_org_id')::uuid,'no aprobada',10
+  );
+  if found_count<>0 then raise exception 'UNAPPROVED_COMPANY_APPEARED_IN_PARTNER_SEARCH'; end if;
+end
+$approved_partner_search_is_scoped$;
+
+do $unapproved_partner_cannot_be_used$
+begin
+  begin
+    perform public.create_operation_draft(
+      'Intento con empresa no aprobada','goods_delivery',
+      current_setting('fia.seller_org_id')::uuid,
+      current_setting('fia.seller_org_id')::uuid,
+      current_setting('fia.carrier_org_id')::uuid,
+      current_setting('fia.unapproved_org_id')::uuid,
+      '81000000-0000-0000-0000-000000000099'
+    );
+    raise exception 'UNAPPROVED_PARTNER_USED_IN_REAL_OPERATION';
+  exception when insufficient_privilege then
+    if sqlerrm <> 'ALL_THREE_BUSINESSES_MUST_BE_CEO_APPROVED' then raise; end if;
+  end;
+end
+$unapproved_partner_cannot_be_used$;
+
+reset role;
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000015';
+set role authenticated;
+do $outsider_cannot_search_partner_directory$
+begin
+  begin
+    perform * from public.search_operation_partner_organizations(
+      current_setting('fia.seller_org_id')::uuid,'Compradora',10
+    );
+    raise exception 'OUTSIDER_SEARCHED_PARTNER_DIRECTORY';
+  exception when insufficient_privilege then
+    if sqlerrm <> 'ACTIVE_OWNER_ORGANIZATION_MEMBERSHIP_REQUIRED' then raise; end if;
+  end;
+end
+$outsider_cannot_search_partner_directory$;
+reset role;
+
+-- 3) The seller creates a real (non-synthetic) draft while belonging only to
+-- the seller company. Buyer and carrier membership is not required of creator.
 set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000012';
 set role authenticated;
 select public.create_operation_draft(
@@ -218,29 +284,113 @@ end
 $ordinary_member_cannot_self_authorize_l3$;
 reset role;
 
--- CI fixture only: model previously verified zone managers. The current
--- application has no public workflow to appoint/verify a company CEO or manager;
--- this seed is deliberately not represented as a completed onboarding feature.
-update public.organization_members
-set member_role='manager'
-where (organization_id,user_id) in (
-  (current_setting('fia.seller_org_id')::uuid,'71000000-0000-0000-0000-000000000012'::uuid),
-  (current_setting('fia.buyer_org_id')::uuid,'71000000-0000-0000-0000-000000000013'::uuid),
-  (current_setting('fia.carrier_org_id')::uuid,'71000000-0000-0000-0000-000000000014'::uuid)
+-- 4) The platform CEO appoints and verifies company CEOs / zone managers
+-- through the same audited RPC exposed to the private CEO control panel.
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000008';
+set role authenticated;
+select public.authorize_organization_l3_authority(
+ current_setting('fia.seller_org_id')::uuid,
+ '71000000-0000-0000-0000-000000000012',
+ 'ceo','grant','ci://registration-to-closure/seller-ceo',
+ statement_timestamp()+interval '30 days',
+ '82000000-0000-0000-0000-000000000011'
+);
+select public.authorize_organization_l3_authority(
+ current_setting('fia.buyer_org_id')::uuid,
+ '71000000-0000-0000-0000-000000000013',
+ 'zone_manager','grant','ci://registration-to-closure/buyer-manager',
+ statement_timestamp()+interval '30 days',
+ '82000000-0000-0000-0000-000000000012'
+);
+select public.authorize_organization_l3_authority(
+ current_setting('fia.carrier_org_id')::uuid,
+ '71000000-0000-0000-0000-000000000014',
+ 'zone_manager','grant','ci://registration-to-closure/carrier-manager',
+ statement_timestamp()+interval '30 days',
+ '82000000-0000-0000-0000-000000000013'
 );
 
-insert into private.organization_l3_authority_verifications
- (organization_id,user_id,authority_type,verification_status,evidence_ref,verified_by,verified_at,valid_until)
-values
- (current_setting('fia.seller_org_id')::uuid,'71000000-0000-0000-0000-000000000012',
-  'zone_manager','verified','ci://registration-to-closure/seller-authority',
-  '71000000-0000-0000-0000-000000000008',statement_timestamp(),statement_timestamp()+interval '30 days'),
- (current_setting('fia.buyer_org_id')::uuid,'71000000-0000-0000-0000-000000000013',
-  'zone_manager','verified','ci://registration-to-closure/buyer-authority',
-  '71000000-0000-0000-0000-000000000008',statement_timestamp(),statement_timestamp()+interval '30 days'),
- (current_setting('fia.carrier_org_id')::uuid,'71000000-0000-0000-0000-000000000014',
-  'zone_manager','verified','ci://registration-to-closure/carrier-authority',
-  '71000000-0000-0000-0000-000000000008',statement_timestamp(),statement_timestamp()+interval '30 days');
+-- A company CEO or manager is not the FIA&CO platform CEO and cannot appoint
+-- another administrator or authority.
+reset role;
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000012';
+set role authenticated;
+do $company_ceo_cannot_appoint_another_authority$
+begin
+  begin
+    perform public.authorize_organization_l3_authority(
+      current_setting('fia.seller_org_id')::uuid,
+      '71000000-0000-0000-0000-000000000016',
+      'ceo','grant','ci://unauthorized-company-ceo',
+      statement_timestamp()+interval '30 days',
+      '82000000-0000-0000-0000-000000000014'
+    );
+    raise exception 'COMPANY_CEO_APPOINTED_SECOND_CEO';
+  exception when insufficient_privilege then
+    if sqlerrm <> 'PLATFORM_CEO_REQUIRED' then raise; end if;
+  end;
+end
+$company_ceo_cannot_appoint_another_authority$;
+reset role;
+
+-- The platform CEO alone can review the candidate list; a company not yet
+-- admitted by manual approval is not listed.
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000008';
+set role authenticated;
+do $ceo_authority_candidate_list_is_scoped$
+declare candidate_count integer;
+begin
+  select count(*) into candidate_count from public.list_organization_authority_candidates();
+  if candidate_count<>4 then raise exception 'CEO_AUTHORITY_CANDIDATE_LIST_INVALID:%',candidate_count; end if;
+end
+$ceo_authority_candidate_list_is_scoped$;
+
+-- Exercise revocation and re-appointment: revocation demotes the manager and
+-- invalidates the previous verification; a new CEO approval creates a fresh one.
+select public.authorize_organization_l3_authority(
+ current_setting('fia.buyer_org_id')::uuid,
+ '71000000-0000-0000-0000-000000000013',
+ 'zone_manager','revoke','ci://registration-to-closure/buyer-manager-revoked',
+ null,
+ '82000000-0000-0000-0000-000000000015'
+);
+select public.authorize_organization_l3_authority(
+ current_setting('fia.buyer_org_id')::uuid,
+ '71000000-0000-0000-0000-000000000013',
+ 'zone_manager','grant','ci://registration-to-closure/buyer-manager-reappointed',
+ statement_timestamp()+interval '30 days',
+ '82000000-0000-0000-0000-000000000016'
+);
+reset role;
+
+do $company_authority_appointments_are_audited$
+begin
+  if not exists (
+    select 1 from public.organization_members
+    where organization_id=current_setting('fia.seller_org_id')::uuid
+      and user_id='71000000-0000-0000-0000-000000000012'
+      and member_role='ceo' and status='active'
+  ) then raise exception 'SELLER_CEO_ROLE_NOT_ASSIGNED'; end if;
+  if not exists (
+    select 1 from public.organization_members
+    where organization_id=current_setting('fia.buyer_org_id')::uuid
+      and user_id='71000000-0000-0000-0000-000000000013'
+      and member_role='manager' and status='active'
+  ) then raise exception 'BUYER_MANAGER_ROLE_NOT_ASSIGNED'; end if;
+  if exists (
+    select 1 from private.organization_l3_authority_verifications
+    where organization_id=current_setting('fia.buyer_org_id')::uuid
+      and user_id='71000000-0000-0000-0000-000000000013'
+      and verification_status='revoked'
+  ) then raise exception 'BUYER_MANAGER_OLD_VERIFICATION_NOT_REVOKED'; end if;
+  if (select count(*) from private.organization_l3_authority_appointment_events
+      where organization_id in (
+        current_setting('fia.seller_org_id')::uuid,
+        current_setting('fia.buyer_org_id')::uuid,
+        current_setting('fia.carrier_org_id')::uuid
+      ))<>5 then raise exception 'COMPANY_AUTHORITY_APPOINTMENT_AUDIT_INCOMPLETE'; end if;
+end
+$company_authority_appointments_are_audited$;
 
 set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000012';
 set role authenticated;
