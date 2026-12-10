@@ -315,13 +315,18 @@ select public.accept_operation_invitation(
   '81000000-0000-0000-0000-000000000013'
 );
 
--- All three acceptances are required before the operation becomes accepted.
-set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000012';
-select version as operation_version from public.operations where id=current_setting('fia.operation_id')::uuid \gset
-select public.transition_operation(
-  current_setting('fia.operation_id')::uuid,'accepted',:'operation_version'::integer,
-  '84000000-0000-0000-0000-000000000003'
-);
+-- The database automatically accepts the operation when the third
+-- distinct participant accepts. The application must not send a duplicate transition.
+do $three_acceptances_automatically_accept_operation$
+begin
+  if not exists (
+    select 1 from public.operations
+    where id=current_setting('fia.operation_id')::uuid and status='accepted'
+  ) then
+    raise exception 'THREE_PARTICIPANT_ACCEPTANCE_DID_NOT_ADVANCE_OPERATION';
+  end if;
+end
+$three_acceptances_automatically_accept_operation$;
 
 -- 7) Record a real-flow incident, then resolve it as the operation owner.
 set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000013';
@@ -359,7 +364,9 @@ begin
 end
 $incident_was_resolved_by_owner_with_server_time$;
 
--- 8) Exercise confirmations and delivery using each participant's own account.
+-- 8) Confirmations drive the next stages automatically through database triggers.
+-- Seller terms and carrier pickup are recorded first; dispatch plus pickup
+-- advances to transit, delivery advances to delivered, and buyer receipt closes.
 set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000012';
 set role authenticated;
 insert into public.operation_confirmations
@@ -375,23 +382,41 @@ values
   (current_setting('fia.operation_id')::uuid,'carrier','pickup',auth.uid(),
    '83000000-0000-0000-0000-000000000002','{"source":"ci_rehearsal"}'::jsonb);
 
-select version as operation_version from public.operations where id=current_setting('fia.operation_id')::uuid \gset
-select public.transition_operation(
-  current_setting('fia.operation_id')::uuid,'in_transit',:'operation_version'::integer,
-  '84000000-0000-0000-0000-000000000004'
-);
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000012';
+insert into public.operation_confirmations
+  (operation_id,participant_role,confirmation_type,confirmed_by,idempotency_key,metadata)
+values
+  (current_setting('fia.operation_id')::uuid,'seller','dispatch',auth.uid(),
+   '83000000-0000-0000-0000-000000000006','{"source":"ci_rehearsal"}'::jsonb);
 
+do $dispatch_and_pickup_advance_to_transit$
+begin
+  if not exists (
+    select 1 from public.operations
+    where id=current_setting('fia.operation_id')::uuid and status='in_transit'
+  ) then
+    raise exception 'DISPATCH_AND_PICKUP_DID_NOT_ADVANCE_TO_TRANSIT';
+  end if;
+end
+$dispatch_and_pickup_advance_to_transit$;
+
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000014';
 insert into public.operation_confirmations
   (operation_id,participant_role,confirmation_type,confirmed_by,idempotency_key,metadata)
 values
   (current_setting('fia.operation_id')::uuid,'carrier','delivery',auth.uid(),
    '83000000-0000-0000-0000-000000000003','{"source":"ci_rehearsal"}'::jsonb);
 
-select version as operation_version from public.operations where id=current_setting('fia.operation_id')::uuid \gset
-select public.transition_operation(
-  current_setting('fia.operation_id')::uuid,'delivered',:'operation_version'::integer,
-  '84000000-0000-0000-0000-000000000005'
-);
+do $carrier_delivery_advances_to_delivered$
+begin
+  if not exists (
+    select 1 from public.operations
+    where id=current_setting('fia.operation_id')::uuid and status='delivered'
+  ) then
+    raise exception 'CARRIER_DELIVERY_DID_NOT_ADVANCE_TO_DELIVERED';
+  end if;
+end
+$carrier_delivery_advances_to_delivered$;
 
 set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000013';
 insert into public.operation_confirmations
@@ -402,11 +427,16 @@ values
   (current_setting('fia.operation_id')::uuid,'buyer','completion',auth.uid(),
    '83000000-0000-0000-0000-000000000005','{"source":"ci_rehearsal"}'::jsonb);
 
-select version as operation_version from public.operations where id=current_setting('fia.operation_id')::uuid \gset
-select public.transition_operation(
-  current_setting('fia.operation_id')::uuid,'completed',:'operation_version'::integer,
-  '84000000-0000-0000-0000-000000000006'
-);
+do $buyer_receipt_advances_to_completed$
+begin
+  if not exists (
+    select 1 from public.operations
+    where id=current_setting('fia.operation_id')::uuid and status='completed'
+  ) then
+    raise exception 'BUYER_RECEIPT_DID_NOT_COMPLETE_OPERATION';
+  end if;
+end
+$buyer_receipt_advances_to_completed$;
 reset role;
 
 -- 9) Final evidence: real (non-synthetic) operation, three accepted companies,
@@ -436,7 +466,7 @@ begin
   if (
     select count(*) from public.operation_confirmations
     where operation_id=current_setting('fia.operation_id')::uuid
-  ) <> 5 then
+  ) <> 6 then
     raise exception 'PARTICIPANT_CONFIRMATIONS_INCOMPLETE';
   end if;
 
@@ -452,8 +482,16 @@ begin
     select count(*) from public.operation_audit_events
     where operation_id=current_setting('fia.operation_id')::uuid
       and event_type='operation.transition'
-  ) <> 5 then
+  ) <> 1 then
     raise exception 'OPERATION_TRANSITION_AUDIT_INCOMPLETE';
+  end if;
+
+  if (
+    select count(*) from public.operation_audit_events
+    where operation_id=current_setting('fia.operation_id')::uuid
+      and event_type='operation.accepted'
+  ) <> 1 then
+    raise exception 'AUTOMATIC_ACCEPTANCE_AUDIT_INCOMPLETE';
   end if;
 
   if exists (
