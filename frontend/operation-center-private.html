@@ -17,7 +17,7 @@
 <section class="card" data-auth>
 <p>Acceso restringido</p>
 <h1>Centro de Operaciones privado</h1>
-<p>Utiliza exclusivamente las credenciales ficticias asignadas. No introduzcas DNI, IBAN, documentos, fotografías ni datos reales.</p>
+<p>Accede con tu correo y contraseña. Si todavía no tienes cuenta, créala y verifica tu correo.</p>
 <aside class="scenario" aria-label="Plantilla sintética autorizada">
 <strong>Plantilla sintética · compra de maquinaria</strong>
 <div class="participants"><span><b>Vendedor</b> Recalvo</span><span><b>Logística</b> Agrícola Moreno</span><span><b>Comprador</b> Nariño</span></div>
@@ -25,21 +25,21 @@
 <small>Entidades ficticias para pruebas. No representan ni implican relación con empresas reales.</small>
 </aside>
 <form data-login-form>
-<label>Correo de demostración<input type="email" data-email autocomplete="username" required></label>
-<label>Contraseña de demostración<input type="password" data-password autocomplete="current-password" required minlength="12"></label>
+<label>Correo electrónico<input type="email" data-email autocomplete="username" required></label>
+<label>Contraseña<input type="password" data-password autocomplete="current-password" required minlength="12"></label>
 <button type="submit">Entrar</button>
 </form>
-<details class="registration">
-<summary>Solicitar una cuenta piloto</summary>
+<section class="registration">
+<h2>Crear cuenta de acceso</h2>
+<p>Crea tu usuario con correo y contraseña. Después de verificar el correo, inicia sesión y registra tu empresa para que el CEO de FIA&CO revise el alta.</p>
 <form data-register-form>
 <label>Nombre visible<input type="text" data-register-name autocomplete="name" required minlength="2" maxlength="120"></label>
 <label>Correo electrónico<input type="email" data-register-email autocomplete="email" required></label>
 <label>Contraseña<input type="password" data-register-password autocomplete="new-password" required minlength="16"></label>
-<label>Empresa ficticia solicitada<select data-register-company required><option value="SYN-NARINO">Nariño · comprador</option><option value="SYN-RECALVO">Recalvo · vendedor</option><option value="SYN-AGRICOLA-MORENO">Agrícola Moreno · logística</option><option value="SYN-FRAN">Fran · piezas</option><option value="SYN-GSM">GSM · transporte</option><option value="SYN-INFA">Infa · piezas</option></select></label>
-<button type="submit">Crear cuenta y solicitar acceso</button>
+<button type="submit">Crear cuenta</button>
 </form>
-<small>Usa una contraseña única y aleatoria de al menos 16 caracteres. Crear la cuenta no concede acceso operativo: la empresa y los permisos necesitan aprobación de FIA&CO.</small>
-</details>
+<small>Crear una cuenta no incorpora automáticamente a ninguna empresa ni concede permisos. La aprobación empresarial es manual.</small>
+</section>
 <p class="notice">La sesión se mantiene únicamente en memoria y se elimina al recargar o cerrar esta pestaña.</p>
 </section>
 
@@ -48,7 +48,7 @@
 <div class="access-state" data-access-state></div>
 <section class="business-registration-panel" data-business-registration>
 <h2>Alta empresarial · entorno de pruebas</h2>
-<p>Este formulario permite probar la solicitud de una empresa real con una cuenta verificada. Esta pantalla sigue siendo un entorno de pruebas: utiliza datos ficticios. No adjuntes documentos ni introduzcas CIF/NIF completo.</p>
+<p>Registra los datos básicos de tu empresa. El CEO de FIA&CO revisará la solicitud antes de activar la empresa.</p>
 <p class="business-request-state" data-business-request-state role="status" aria-live="polite"></p>
 <form data-business-registration-form>
 <label>Razón social<input type="text" data-business-legal-name minlength="2" maxlength="200" required></label>
@@ -100,8 +100,8 @@
 <form data-inventory-reservation-form><h3>Reservar para operación</h3><label>Artículo<select data-reservation-item name="item" required></select></label><label>Operación autorizada<select data-reservation-operation name="operation" required></select></label><label>Cantidad<input data-reservation-quantity name="quantity" type="number" min="0.001" step="0.001" required></label><button type="submit">Crear reserva</button></form>
 </div><h3>Existencias disponibles</h3><div data-inventory-stock></div><h3>Reservas activas</h3><div data-inventory-reservations></div></section>
 <section class="operation-create" data-operation-create hidden>
-<h2>Crear expediente tripartito de prueba</h2>
-<p>Este formulario solo trabaja con empresas ficticias activas. No crea invitaciones empresariales ni modifica empresas reales.</p>
+<h2>Crear expediente tripartito sintético</h2>
+<p>Zona de simulación. Para operar con empresas reales, utiliza el formulario de expediente empresarial.</p>
 <p class="muted" data-create-hint></p>
 <form data-operation-create-form>
 <label>Título del expediente<input name="title" type="text" minlength="3" maxlength="180" required autocomplete="off" placeholder="Ej. Entrega de maquinaria de demostración"></label>
@@ -110,7 +110,7 @@
 <label>Vendedor<select name="seller" data-create-seller required></select></label>
 <label>Transportista<select name="carrier" data-create-carrier required></select></label>
 <label>Comprador<select name="buyer" data-create-buyer required></select></label>
-<button type="submit">Crear expediente sintético</button>
+<button type="submit">Crear expediente de simulación</button>
 </form>
 </section>
 <section class="solo-first-panel" data-solo-first hidden>
