@@ -4,11 +4,11 @@ import { readFileSync } from 'node:fs';
 const source = readFileSync(new URL('../frontend/js/operation-center-private.js', import.meta.url), 'utf8');
 
 assert.ok(
-  source.includes('/rest/v1/operations?select=id,reference,title,status,version,operation_type,parent_operation_id,item_description,updated_at,is_synthetic&is_synthetic=eq.true'),
+  source.includes('/rest/v1/operations?select=id,reference,title,status,version,operation_type,parent_operation_id,item_description,updated_at,is_synthetic,created_by,owner_organization_id&is_synthetic=eq.true'),
   'El centro privado solo debe consultar operaciones sintéticas.'
 );
 assert.ok(
-  source.includes('/rest/v1/organization_members?select=organization_id,status,member_role,organizations!inner(is_synthetic)&organizations.is_synthetic=eq.true'),
+  source.includes('/rest/v1/organization_members?select=organization_id,status,member_role,organizations!inner(name,demo_code,is_synthetic)&organizations.is_synthetic=eq.true'),
   'Las pertenencias visibles en el entorno privado deben pertenecer a organizaciones sintéticas.'
 );
 assert.ok(
@@ -45,4 +45,7 @@ const financeUse = detail.indexOf("$('[data-total]')");
 assert.ok(financeDeclaration >= 0 && financeUse >= 0 && financeDeclaration < financeUse,
   'finance debe inicializarse antes de utilizarse al renderizar el detalle.');
 
+assert.match(source,/const accepted=participants\.filter\(item=>item\.status==='accepted'&&item\.accepted_by===state\.user\?\.id\)/,'Only the account that accepted the participant role may act for it.');
+assert.match(source,/if\(invited\.length>1\)[\s\S]*?una sola empresa/,'A single account must not accept several participant roles in one operation.');
+assert.match(source,/op\.created_by===state\.user\?\.id&&activeOwnerMembership&&\['draft','invited','accepted','blocked'\]\.includes\(op\.status\)/,'Manager-only controls must require creator identity, active owner membership and a manageable operation status.');
 console.log('PRIVATE OPERATION CENTER SYNTHETIC ISOLATION + DETAIL RENDER: PASS');

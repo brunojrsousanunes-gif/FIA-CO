@@ -63,6 +63,20 @@
 <form data-inventory-movement-form><h3>Registrar movimiento</h3><label>Artículo<select data-inventory-item name="item" required></select></label><label>Tipo<select data-inventory-movement name="movement"><option value="in">Entrada</option><option value="out">Salida</option></select></label><label>Cantidad<input data-inventory-quantity name="quantity" type="number" min="0.001" step="0.001" required></label><label>Motivo<input data-inventory-note name="note" required minlength="3" maxlength="500"></label><button type="submit">Registrar movimiento</button></form>
 <form data-inventory-reservation-form><h3>Reservar para operación</h3><label>Artículo<select data-reservation-item name="item" required></select></label><label>Operación autorizada<select data-reservation-operation name="operation" required></select></label><label>Cantidad<input data-reservation-quantity name="quantity" type="number" min="0.001" step="0.001" required></label><button type="submit">Crear reserva</button></form>
 </div><h3>Existencias disponibles</h3><div data-inventory-stock></div><h3>Reservas activas</h3><div data-inventory-reservations></div></section>
+<section class="operation-create" data-operation-create hidden>
+<h2>Crear expediente tripartito de prueba</h2>
+<p>Este formulario solo trabaja con empresas ficticias activas. No crea invitaciones empresariales ni modifica empresas reales.</p>
+<p class="muted" data-create-hint></p>
+<form data-operation-create-form>
+<label>Título del expediente<input name="title" type="text" minlength="3" maxlength="180" required autocomplete="off" placeholder="Ej. Entrega de maquinaria de demostración"></label>
+<label>Tipo de operación<select name="operation_type" required><option value="standard">Operación estándar</option><option value="machinery_purchase">Compra de maquinaria</option><option value="goods_delivery">Entrega de mercancías</option><option value="repair_part_delivery">Entrega de pieza de sustitución</option></select></label>
+<label>Empresa responsable<select name="owner" data-create-owner required></select></label>
+<label>Vendedor<select name="seller" data-create-seller required></select></label>
+<label>Transportista<select name="carrier" data-create-carrier required></select></label>
+<label>Comprador<select name="buyer" data-create-buyer required></select></label>
+<button type="submit">Crear expediente sintético</button>
+</form>
+</section>
 <h1>Operaciones autorizadas</h1>
 <p>Solo aparecen operaciones permitidas por las políticas RLS de tu empresa y rol.</p>
 <ul data-operation-list></ul>

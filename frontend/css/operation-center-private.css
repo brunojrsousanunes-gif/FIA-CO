@@ -4,3 +4,10 @@
 .quote-submit{max-width:none;margin:.8rem 0;padding:.9rem;border:1px solid var(--line);border-radius:12px;background:#071018}
 .quote-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}
 @media(max-width:700px){.quote-fields{grid-template-columns:1fr}}
+
+.operation-create{margin:1.5rem 0;padding:1.2rem;border:1px solid var(--gold);border-radius:14px;background:#d9ab5208}
+.operation-create form{max-width:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.operation-create label:first-child{grid-column:1/-1}
+.operation-create button{grid-column:1/-1}
+.operation-create select{width:100%;padding:.9rem 1rem;border:1px solid var(--line);border-radius:10px;background:#071018;color:var(--text)}
+@media(max-width:700px){.operation-create form{grid-template-columns:1fr}}
