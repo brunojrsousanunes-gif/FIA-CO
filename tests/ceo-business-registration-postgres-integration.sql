@@ -198,6 +198,7 @@ select (public.review_business_registration(
 )).organization_id as replayed_organization_id \gset
 select set_config('test.replayed_organization_id', :'replayed_organization_id', false);
 
+reset role;
 do $approved_company_has_only_basic_membership$
 begin
   if current_setting('test.approved_organization_id') <> current_setting('test.replayed_organization_id') then
@@ -240,12 +241,14 @@ begin
 end
 $approved_company_has_only_basic_membership$;
 
+set role authenticated;
 -- Admin roles can be granted and revoked only through CEO-authorized RPCs.
 select public.authorize_organization_admin(
   current_setting('test.approved_organization_id')::uuid,
   '71000000-0000-0000-0000-000000000009','grant',
   '74000000-0000-0000-0000-000000000206'
 );
+reset role;
 do $company_admin_grant_is_audited$
 begin
   if not exists (
@@ -265,11 +268,13 @@ begin
 end
 $company_admin_grant_is_audited$;
 
+set role authenticated;
 select public.authorize_organization_admin(
   current_setting('test.approved_organization_id')::uuid,
   '71000000-0000-0000-0000-000000000009','revoke',
   '74000000-0000-0000-0000-000000000207'
 );
+reset role;
 do $company_admin_revoke_is_audited$
 begin
   if not exists (
@@ -289,10 +294,12 @@ begin
 end
 $company_admin_revoke_is_audited$;
 
+set role authenticated;
 select public.authorize_platform_admin(
   '71000000-0000-0000-0000-000000000009','grant',
   '74000000-0000-0000-0000-000000000208'
 );
+reset role;
 do $platform_admin_grant_is_audited$
 begin
   if not exists (
@@ -310,6 +317,7 @@ begin
 end
 $platform_admin_grant_is_audited$;
 
+set role authenticated;
 -- A newly authorized global admin still cannot act as the platform CEO.
 set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000009';
 do $platform_admin_is_not_automatically_ceo$
@@ -328,6 +336,7 @@ select public.authorize_platform_admin(
   '71000000-0000-0000-0000-000000000009','revoke',
   '74000000-0000-0000-0000-000000000209'
 );
+reset role;
 do $platform_admin_revoke_is_audited$
 begin
   if not exists (
@@ -345,11 +354,12 @@ begin
 end
 $platform_admin_revoke_is_audited$;
 
+set role authenticated;
 select (public.review_business_registration(
   current_setting('test.rejected_request_id')::uuid,'reject','No se acredita la empresa en esta prueba',
   '74000000-0000-0000-0000-000000000203'
 )).status;
-
+reset role;
 do $rejected_company_created_no_organization$
 begin
   if exists (
