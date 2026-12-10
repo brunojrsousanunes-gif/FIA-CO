@@ -1,0 +1,294 @@
+\set ON_ERROR_STOP on
+
+-- Isolated CI test: platform CEO authority, manual company approval and
+-- the invariant that approval never grants an organization admin role.
+insert into auth.users(id,email,email_confirmed_at) values
+ ('71000000-0000-0000-0000-000000000008','brunojrsousanunes@gmail.com',statement_timestamp()),
+ ('71000000-0000-0000-0000-000000000009','applicant-one@example.test',statement_timestamp()),
+ ('71000000-0000-0000-0000-000000000010','applicant-two@example.test',statement_timestamp()),
+ ('71000000-0000-0000-0000-000000000011','other-admin@example.test',statement_timestamp());
+
+insert into public.profiles(user_id,display_name,platform_role) values
+ ('71000000-0000-0000-0000-000000000008','CEO CI','admin'),
+ ('71000000-0000-0000-0000-000000000009','Solicitante Uno','member'),
+ ('71000000-0000-0000-0000-000000000010','Solicitante Dos','member'),
+ ('71000000-0000-0000-0000-000000000011','Admin sin autoridad CEO','admin');
+
+insert into private.platform_authorities
+ (authority_key,user_id,email_at_binding,status)
+values
+ ('platform_ceo','71000000-0000-0000-0000-000000000008',
+  'brunojrsousanunes@gmail.com','active');
+
+-- A normal authenticated user can submit a request, but cannot create an
+-- organization or membership through that request.
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000009';
+set role authenticated;
+
+select (public.request_business_registration(
+  'Empresa solicitante uno','Marca Uno','ES','1234',
+  'Solicitante Uno','+34 600 000 001','https://empresa-uno.example',
+  '74000000-0000-0000-0000-000000000101'
+)).id as approved_request_id \gset
+
+select (public.request_business_registration(
+  'Empresa solicitante uno','Marca Uno','ES','1234',
+  'Solicitante Uno','+34 600 000 001','https://empresa-uno.example',
+  '74000000-0000-0000-0000-000000000101'
+)).id as replayed_request_id \gset
+
+do $request_retry_is_idempotent$
+begin
+  if :'approved_request_id' <> :'replayed_request_id' then
+    raise exception 'IDENTICAL_BUSINESS_REQUEST_RETRY_CREATED_DUPLICATE';
+  end if;
+end
+$request_retry_is_idempotent$;
+
+do $one_pending_request_per_user$
+begin
+  begin
+    perform public.request_business_registration(
+      'Otra empresa','Otra marca','ES','9999',
+      'Solicitante Uno',null,null,
+      '74000000-0000-0000-0000-000000000102'
+    );
+    raise exception 'SECOND_PENDING_BUSINESS_REQUEST_ACCEPTED';
+  exception when unique_violation then
+    if sqlerrm <> 'BUSINESS_REGISTRATION_ALREADY_PENDING' then raise; end if;
+  end;
+end
+$one_pending_request_per_user$;
+
+do $requester_cannot_reuse_key_with_new_payload$
+begin
+  begin
+    perform public.request_business_registration(
+      'Nombre manipulado','Marca Uno','ES','1234',
+      'Solicitante Uno','+34 600 000 001','https://empresa-uno.example',
+      '74000000-0000-0000-0000-000000000101'
+    );
+    raise exception 'BUSINESS_REQUEST_KEY_REUSED_WITH_DIFFERENT_PAYLOAD';
+  exception when invalid_parameter_value then
+    if sqlerrm <> 'IDEMPOTENCY_KEY_REUSED' then raise; end if;
+  end;
+end
+$requester_cannot_reuse_key_with_new_payload$;
+
+reset role;
+
+do $request_did_not_create_company_or_membership$
+begin
+  if exists (
+    select 1 from public.business_registration_requests
+    where id = :'approved_request_id'::uuid
+      and (status <> 'pending' or organization_id is not null)
+  ) then
+    raise exception 'BUSINESS_REQUEST_NOT_PENDING';
+  end if;
+  if exists (
+    select 1 from public.organization_members
+    where user_id = '71000000-0000-0000-0000-000000000009'
+  ) then
+    raise exception 'REQUEST_AUTOMATICALLY_CREATED_MEMBERSHIP';
+  end if;
+end
+$request_did_not_create_company_or_membership$;
+
+-- A second global admin profile is not the platform CEO unless explicitly
+-- present in the protected platform authority registry.
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000011';
+set role authenticated;
+
+do $non_ceo_admin_cannot_review$
+begin
+  begin
+    perform * from public.list_pending_business_registration_requests();
+    raise exception 'NON_CEO_ADMIN_LISTED_BUSINESS_REQUESTS';
+  exception when insufficient_privilege then
+    if sqlerrm <> 'PLATFORM_CEO_REQUIRED' then raise; end if;
+  end;
+  begin
+    perform public.review_business_registration(
+      :'approved_request_id'::uuid,'approve',null,
+      '74000000-0000-0000-0000-000000000201'
+    );
+    raise exception 'NON_CEO_ADMIN_APPROVED_BUSINESS';
+  exception when insufficient_privilege then
+    if sqlerrm <> 'PLATFORM_CEO_REQUIRED' then raise; end if;
+  end;
+end
+$non_ceo_admin_cannot_review$;
+
+do $users_cannot_grant_themselves_admin$
+begin
+  begin
+    update public.profiles set platform_role='admin'
+    where user_id='71000000-0000-0000-0000-000000000011';
+    raise exception 'SELF_ADMIN_ROLE_ESCALATION_ACCEPTED';
+  exception when insufficient_privilege then
+    null;
+  end;
+end
+$users_cannot_grant_themselves_admin$;
+
+reset role;
+
+-- A second company request exercises the manual rejection path.
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000010';
+set role authenticated;
+
+select (public.request_business_registration(
+  'Empresa solicitante dos','Marca Dos','ES','5678',
+  'Solicitante Dos','+34 600 000 002',null,
+  '74000000-0000-0000-0000-000000000103'
+)).id as rejected_request_id \gset
+
+reset role;
+
+-- Only the explicitly bound, verified platform CEO can see and review queues.
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000008';
+set role authenticated;
+
+do $ceo_can_review_and_approve$
+declare pending_count integer;
+begin
+  select count(*) into pending_count
+  from public.list_pending_business_registration_requests();
+  if pending_count <> 2 then
+    raise exception 'CEO_PENDING_QUEUE_COUNT_INVALID';
+  end if;
+end
+$ceo_can_review_and_approve$;
+
+select (public.review_business_registration(
+  :'approved_request_id'::uuid,'approve','Aprobación manual de prueba',
+  '74000000-0000-0000-0000-000000000202'
+)).organization_id as approved_organization_id \gset
+
+select (public.review_business_registration(
+  :'approved_request_id'::uuid,'approve','Aprobación manual de prueba',
+  '74000000-0000-0000-0000-000000000202'
+)).organization_id as replayed_organization_id \gset
+
+do $approved_company_has_only_basic_membership$
+begin
+  if :'approved_organization_id' <> :'replayed_organization_id' then
+    raise exception 'CEO_APPROVAL_RETRY_CREATED_DUPLICATE_ORGANIZATION';
+  end if;
+  if not exists (
+    select 1 from public.organization_members
+    where organization_id = :'approved_organization_id'::uuid
+      and user_id = '71000000-0000-0000-0000-000000000009'
+      and member_role = 'member' and status = 'active'
+  ) then
+    raise exception 'APPROVED_COMPANY_BASIC_MEMBERSHIP_MISSING';
+  end if;
+  if exists (
+    select 1 from public.organization_members
+    where organization_id = :'approved_organization_id'::uuid
+      and member_role in ('admin','ceo','manager')
+  ) then
+    raise exception 'BUSINESS_APPROVAL_GRANTED_ELEVATED_ROLE';
+  end if;
+  if not exists (
+    select 1 from public.organization_verifications
+    where organization_id = :'approved_organization_id'::uuid
+      and verification_status = 'pending'
+      and verification_method = 'manual_ceo_intake'
+  ) then
+    raise exception 'COMPANY_VERIFICATION_DID_NOT_REMAIN_PENDING';
+  end if;
+  if not exists (
+    select 1 from private.organization_security_profiles
+    where organization_id = :'approved_organization_id'::uuid
+      and trust_level = 'L0_DEMO' and verification_status = 'pending'
+  ) then
+    raise exception 'COMPANY_SECURITY_PROFILE_NOT_RESTRICTED_TO_L0';
+  end if;
+  if (select count(*) from private.business_registration_events
+      where request_id = :'approved_request_id'::uuid and action='approved') <> 1 then
+    raise exception 'CEO_APPROVAL_AUDIT_EVENT_NOT_IDEMPOTENT';
+  end if;
+end
+$approved_company_has_only_basic_membership$;
+
+select (public.review_business_registration(
+  :'rejected_request_id'::uuid,'reject','No se acredita la empresa en esta prueba',
+  '74000000-0000-0000-0000-000000000203'
+)).status;
+
+do $rejected_company_created_no_organization$
+begin
+  if exists (
+    select 1 from public.business_registration_requests
+    where id = :'rejected_request_id'::uuid
+      and (status <> 'rejected' or organization_id is not null)
+  ) then
+    raise exception 'REJECTED_REQUEST_HAS_ORGANIZATION';
+  end if;
+  if exists (
+    select 1 from public.organization_members
+    where user_id = '71000000-0000-0000-0000-000000000010'
+  ) then
+    raise exception 'REJECTED_REQUEST_CREATED_MEMBERSHIP';
+  end if;
+end
+$rejected_company_created_no_organization$;
+
+-- Direct table writes are not an alternate route around the RPC controls.
+do $business_registration_direct_writes_are_revoked$
+begin
+  if has_table_privilege('authenticated','public.business_registration_requests','INSERT')
+     or has_table_privilege('authenticated','public.business_registration_requests','UPDATE')
+     or has_table_privilege('authenticated','public.business_registration_requests','DELETE')
+     or has_table_privilege('authenticated','private.platform_authorities','SELECT')
+     or has_table_privilege('authenticated','private.business_registration_events','SELECT') then
+    raise exception 'DIRECT_BUSINESS_REGISTRATION_OR_AUTHORITY_ACCESS_GRANTED';
+  end if;
+end
+$business_registration_direct_writes_are_revoked$;
+
+reset role;
+
+-- Changing or un-verifying the bound email immediately disables platform CEO
+-- authority, even while the old user id and global admin profile remain.
+update auth.users
+set email='ceo-address-changed@example.test'
+where id='71000000-0000-0000-0000-000000000008';
+
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000008';
+set role authenticated;
+
+do $changed_ceo_email_is_rejected$
+begin
+  begin
+    perform * from public.list_pending_business_registration_requests();
+    raise exception 'CEO_EMAIL_CHANGE_DID_NOT_REVOKE_AUTHORITY';
+  exception when insufficient_privilege then
+    if sqlerrm <> 'PLATFORM_CEO_REQUIRED' then raise; end if;
+  end;
+end
+$changed_ceo_email_is_rejected$;
+
+reset role;
+update auth.users
+set email='brunojrsousanunes@gmail.com',email_confirmed_at=null
+where id='71000000-0000-0000-0000-000000000008';
+
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000008';
+set role authenticated;
+
+do $unverified_ceo_email_is_rejected$
+begin
+  begin
+    perform * from public.list_pending_business_registration_requests();
+    raise exception 'UNVERIFIED_CEO_EMAIL_ACCEPTED';
+  exception when insufficient_privilege then
+    if sqlerrm <> 'PLATFORM_CEO_REQUIRED' then raise; end if;
+  end;
+end
+$unverified_ceo_email_is_rejected$;
+
+reset role;
+select 'PLATFORM CEO AUTHORITY AND MANUAL BUSINESS REGISTRATION: PASS' as result;
