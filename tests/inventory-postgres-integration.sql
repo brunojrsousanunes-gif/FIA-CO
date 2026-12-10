@@ -7,10 +7,10 @@ insert into auth.users(id) values
  ('10000000-0000-0000-0000-000000000003'),
  ('10000000-0000-0000-0000-000000000004');
 
-insert into public.organizations(id,name,status) values
- ('20000000-0000-0000-0000-000000000001','Empresa Uno','active'),
- ('20000000-0000-0000-0000-000000000002','Empresa Dos','active'),
- ('20000000-0000-0000-0000-000000000005','Empresa Transportista','active');
+insert into public.organizations(id,name,status,is_synthetic) values
+ ('20000000-0000-0000-0000-000000000001','Empresa Uno','active',false),
+ ('20000000-0000-0000-0000-000000000002','Empresa Dos','active',false),
+ ('20000000-0000-0000-0000-000000000005','Empresa Transportista','active',false);
 
 -- These isolated inventory fixtures represent companies already admitted
 -- by the platform CEO; the dedicated registration rehearsal tests the review
