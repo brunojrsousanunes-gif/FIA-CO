@@ -8,17 +8,27 @@ insert into auth.users(id,email,email_confirmed_at) values
  ('71000000-0000-0000-0000-000000000010','applicant-two@example.test',statement_timestamp()),
  ('71000000-0000-0000-0000-000000000011','other-admin@example.test',statement_timestamp());
 
-insert into public.profiles(user_id,display_name,platform_role) values
- ('71000000-0000-0000-0000-000000000008','CEO CI','admin'),
- ('71000000-0000-0000-0000-000000000009','Solicitante Uno','member'),
- ('71000000-0000-0000-0000-000000000010','Solicitante Dos','member'),
- ('71000000-0000-0000-0000-000000000011','Admin sin autoridad CEO','admin');
-
 insert into private.platform_authorities
  (authority_key,user_id,email_at_binding,status)
 values
  ('platform_ceo','71000000-0000-0000-0000-000000000008',
   'brunojrsousanunes@gmail.com','active');
+
+insert into public.profiles(user_id,display_name,platform_role) values
+ ('71000000-0000-0000-0000-000000000008','CEO CI','admin'),
+ ('71000000-0000-0000-0000-000000000009','Solicitante Uno','member'),
+ ('71000000-0000-0000-0000-000000000010','Solicitante Dos','member'),
+ ('71000000-0000-0000-0000-000000000011','Admin sin autoridad CEO','member');
+
+-- Create the second global admin only through the CEO RPC, so the guard
+-- verifies the same audited transaction path used by the application.
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000008';
+set role authenticated;
+select public.authorize_platform_admin(
+ '71000000-0000-0000-0000-000000000011','grant',
+ '74000000-0000-0000-0000-000000000299'
+);
+reset role;
 
 -- A normal authenticated user can submit a request, but cannot create an
 -- organization or membership through that request.
