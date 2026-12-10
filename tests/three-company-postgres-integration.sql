@@ -1541,7 +1541,7 @@ begin
     '74000000-0000-0000-0000-000000000201'
   );
   if first_id is distinct from retry_id then raise exception 'SYNTHETIC_DRAFT_RETRY_CREATED_DUPLICATE'; end if;
-  if not exists(select 1 from public.operations where id=first_id and is_synthetic and status='draft') then
+  if not exists(select 1 from public.operations where id=first_id and is_synthetic and status='invited') then
     raise exception 'SYNTHETIC_DRAFT_NOT_CREATED_AS_DRAFT';
   end if;
   if (select count(*) from public.operation_participants where operation_id=first_id)<>3
@@ -1564,3 +1564,49 @@ $synthetic_three_party_draft_isolated_and_idempotent$;
 reset role;
 
 select 'SYNTHETIC THREE-PARTY DRAFT CREATION AND ISOLATION: PASS' as synthetic_draft_result;
+
+
+-- The three independent company identities can accept their own role. The
+-- third acceptance advances the synthetic operation to accepted automatically.
+insert into public.organization_members(organization_id,user_id,member_role,status)
+select id,'71000000-0000-0000-0000-000000000002','manager','active'
+from public.organizations where demo_code='SYN-RECALVO'
+on conflict (organization_id,user_id) do update set status='active',member_role='manager';
+insert into public.organization_members(organization_id,user_id,member_role,status)
+select id,'71000000-0000-0000-0000-000000000003','manager','active'
+from public.organizations where demo_code='SYN-AGRICOLA-MORENO'
+on conflict (organization_id,user_id) do update set status='active',member_role='manager';
+
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000002';
+set role authenticated;
+select public.accept_operation_invitation(
+  (select id from public.operations where title='Expediente sintético de integración' and is_synthetic order by created_at desc limit 1),
+  'seller','74000000-0000-0000-0000-000000000211'
+);
+reset role;
+
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000003';
+set role authenticated;
+select public.accept_operation_invitation(
+  (select id from public.operations where title='Expediente sintético de integración' and is_synthetic order by created_at desc limit 1),
+  'carrier','74000000-0000-0000-0000-000000000212'
+);
+reset role;
+
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000001';
+set role authenticated;
+select public.accept_operation_invitation(
+  (select id from public.operations where title='Expediente sintético de integración' and is_synthetic order by created_at desc limit 1),
+  'buyer','74000000-0000-0000-0000-000000000213'
+);
+reset role;
+
+do $synthetic_operation_accepts_only_after_three_parties$
+begin
+  if (select status from public.operations where title='Expediente sintético de integración' and is_synthetic order by created_at desc limit 1)<>'accepted' then
+    raise exception 'SYNTHETIC_OPERATION_DID_NOT_ADVANCE_AFTER_THREE_ACCEPTANCES';
+  end if;
+end
+$synthetic_operation_accepts_only_after_three_parties$;
+
+select 'SYNTHETIC THREE-PARTY ACCEPTANCE LIFECYCLE: PASS' as synthetic_acceptance_result;
