@@ -16,7 +16,7 @@ assert.match(client,/function signUp/);
 assert.match(app,/request_business_registration/);
 assert.doesNotMatch(app,/async function signUp\(event\)[\s\S]*?fia_pending_pilot_access/);
 assert.match(html,/Crear cuenta de acceso/);
-assert.match(html,/El CEO de FIA&CO revisará el alta/);
+assert.match(html,/el CEO de FIA&CO revise el alta/);
 assert.match(html,/enterprise-operations-v2/);
 assert.match(app,/supabase-browser-client\.js\?v=auth-logout-v1/);
 console.log('pilot access request contract: ok');
