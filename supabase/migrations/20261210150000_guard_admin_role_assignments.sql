@@ -39,7 +39,16 @@ declare
   required_action text;
 begin
   if tg_op = 'INSERT' then
-    if new.platform_role = 'admin' then
+    if new.platform_role = 'admin' and not exists (
+      select 1
+      from private.platform_authorities a
+      join auth.users u on u.id = a.user_id
+      where a.authority_key = 'platform_ceo'
+        and a.user_id = new.user_id
+        and a.status = 'active'
+        and lower(u.email) = a.email_at_binding
+        and u.email_confirmed_at is not null
+    ) then
       raise exception 'CEO_AUTHORIZATION_REQUIRED_FOR_ADMIN'
         using errcode = '42501';
     end if;
