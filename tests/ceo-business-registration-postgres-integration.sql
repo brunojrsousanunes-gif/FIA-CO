@@ -311,6 +311,7 @@ end
 $platform_admin_grant_is_audited$;
 
 -- A newly authorized global admin still cannot act as the platform CEO.
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000009';
 do $platform_admin_is_not_automatically_ceo$
 begin
   begin
@@ -322,6 +323,7 @@ begin
 end
 $platform_admin_is_not_automatically_ceo$;
 
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000008';
 select public.authorize_platform_admin(
   '71000000-0000-0000-0000-000000000009','revoke',
   '74000000-0000-0000-0000-000000000209'
