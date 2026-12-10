@@ -333,6 +333,25 @@ end
 $company_ceo_cannot_appoint_another_authority$;
 reset role;
 
+-- A second active member cannot be appointed as company CEO while one is
+-- already assigned. The platform CEO must explicitly revoke the former CEO first.
+do $organization_has_only_one_active_ceo$
+begin
+  begin
+    perform public.authorize_organization_l3_authority(
+      current_setting('fia.seller_org_id')::uuid,
+      '71000000-0000-0000-0000-000000000016',
+      'ceo','grant','ci://registration-to-closure/second-ceo-attempt',
+      statement_timestamp()+interval '30 days',
+      '82000000-0000-0000-0000-000000000017'
+    );
+    raise exception 'SECOND_COMPANY_CEO_WAS_ASSIGNED';
+  exception when unique_violation then
+    if sqlerrm <> 'ORGANIZATION_CEO_ALREADY_ASSIGNED' then raise; end if;
+  end;
+end
+$organization_has_only_one_active_ceo$;
+
 -- The platform CEO alone can review the candidate list; a company not yet
 -- admitted by manual approval is not listed.
 set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000008';
@@ -377,7 +396,22 @@ begin
       and user_id='71000000-0000-0000-0000-000000000013'
       and member_role='manager' and status='active'
   ) then raise exception 'BUYER_MANAGER_ROLE_NOT_ASSIGNED'; end if;
-  if exists (
+  if not exists (
+    select 1 from private.organization_l3_authority_verifications v
+    where v.organization_id=current_setting('fia.buyer_org_id')::uuid
+      and v.user_id='71000000-0000-0000-0000-000000000013'
+      and v.authority_type='zone_manager'
+      and v.verification_status='verified'
+      and v.valid_until>statement_timestamp()
+      and v.id=(
+        select latest.id from private.organization_l3_authority_verifications latest
+        where latest.organization_id=v.organization_id
+          and latest.user_id=v.user_id
+          and latest.authority_type=v.authority_type
+        order by latest.created_at desc,latest.id desc limit 1
+      )
+  ) then raise exception 'BUYER_MANAGER_LATEST_VERIFICATION_NOT_ACTIVE'; end if;
+  if not exists (
     select 1 from private.organization_l3_authority_verifications
     where organization_id=current_setting('fia.buyer_org_id')::uuid
       and user_id='71000000-0000-0000-0000-000000000013'
