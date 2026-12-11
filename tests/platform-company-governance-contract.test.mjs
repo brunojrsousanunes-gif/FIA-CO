@@ -27,6 +27,16 @@ assert.match(migration,/revoke all on table private\.platform_company_profile fr
 assert.match(migration,/revoke all on table private\.platform_team_memberships from public,anon,authenticated,service_role/i);
 assert.match(migration,/revoke all on table private\.platform_team_appointment_events from public,anon,authenticated,service_role/i);
 assert.match(migration,/revoke all on function public\.authorize_platform_team_role\(uuid,text,text,text,uuid\)[\s\S]*?from public,anon/i);
+assert.match(migration,/create or replace function public\\.list_platform_team_candidates[\\s\\S]*?private\\.is_platform_ceo\\(\\)/i);
+assert.match(migration,/revoke all on function public\\.list_platform_team_candidates\\(\\) from public,anon/i);
+assert.match(html,/data-platform-team-panel/);
+assert.match(html,/Administración interna de FIA&CO/);
+assert.match(html,/Estos permisos son internos de la plataforma/);
+assert.match(frontend,/list_platform_team_candidates/);
+assert.match(frontend,/authorize_platform_team_role/);
+assert.match(frontend,/submitPlatformTeamDecision/);
+assert.match(frontend,/window\\.confirm\\(question\\)/);
+assert.match(frontend,/await loadPlatformTeamCandidates\\(\\)/);
 assert.match(integration,/PLATFORM_PRINCIPAL_ADMINISTRATOR_GRANTED/);
 assert.match(integration,/NON_CEO_ASSIGNED_PLATFORM_PRINCIPAL_ADMINISTRATOR/);
 assert.match(integration,/SECOND_ACTIVE_PLATFORM_PRINCIPAL_ADMINISTRATOR_ACCEPTED/);
