@@ -20,6 +20,9 @@ No confundir: pantalla con capacidad operativa; JSON con función activa; CI con
 | Área | Fuente de entrada |
 |---|---|
 | Estado actual y continuidad entre IAs | [PROJECT-HANDOFF.md](PROJECT-HANDOFF.md) |
+| Inventario verificable del repositorio | [REPOSITORY-INVENTORY-2026-12-11.md](REPOSITORY-INVENTORY-2026-12-11.md) |
+| Arquitectura y flujo empresarial | [ARCHITECTURE-AND-FLOW-MAP.md](ARCHITECTURE-AND-FLOW-MAP.md) |
+| Posibles duplicidades y limpieza controlada | [CLEANUP-CANDIDATES.md](CLEANUP-CANDIDATES.md) |
 | Mapa de todas las áreas y rutas | [PROJECT-MAP.md](PROJECT-MAP.md) |
 | Reglas maestras de FIA&CO | [Skill de proyecto](../../skills/fia-co-project/SKILL.md) |
 | Reglas operativas | [operating-rules.md](../../skills/fia-co-project/references/operating-rules.md) |
