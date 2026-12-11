@@ -854,4 +854,92 @@ begin
 end
 $registration_to_closure_is_complete$;
 
+
+-- 10) FIA&CO's principal administrator receives operational oversight only.
+-- She can see company names, lifecycle, delivery milestones and incident counts,
+-- but cannot read operation financial or incident-description records directly.
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000008';
+set role authenticated;
+-- The earlier governance integration test leaves its replacement principal
+-- administrator active; revoke that test appointment before assigning this one.
+select public.authorize_platform_team_role(
+  '71000000-0000-0000-0000-000000000010',
+  'principal_administrator','revoke',
+  'Liberación de nombramiento para siguiente prueba CI',
+  '84000000-0000-0000-0000-000000000098'
+);
+select public.authorize_platform_team_role(
+  '71000000-0000-0000-0000-000000000015',
+  'principal_administrator','grant',
+  'Permiso de consulta operativa para ensayo CI',
+  '84000000-0000-0000-0000-000000000099'
+);
+reset role;
+
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000015';
+set role authenticated;
+do $platform_admin_operations_overview_is_limited$
+declare overview record;
+begin
+  select * into overview
+  from public.list_platform_operations_overview()
+  where operation_id=current_setting('fia.operation_id')::uuid;
+
+  if not found
+     or overview.status<>'completed'
+     or jsonb_array_length(overview.participants)<>3
+     or overview.delivery_confirmed_at is null
+     or overview.buyer_receipt_confirmed_at is null
+     or overview.open_incident_count<>0
+     or overview.resolved_incident_count<>1
+     or overview.blocking_incident_count<>0 then
+    raise exception 'PLATFORM_ADMIN_OVERVIEW_INCOMPLETE';
+  end if;
+
+  if exists (
+    select 1 from public.operations
+    where id=current_setting('fia.operation_id')::uuid
+  ) then
+    raise exception 'PLATFORM_ADMIN_DIRECT_OPERATION_READ_WAS_ALLOWED';
+  end if;
+
+  if exists (
+    select 1 from public.operation_incidents
+    where operation_id=current_setting('fia.operation_id')::uuid
+  ) then
+    raise exception 'PLATFORM_ADMIN_DIRECT_INCIDENT_READ_WAS_ALLOWED';
+  end if;
+
+  if exists (
+    select 1 from public.operation_cost_items
+    where operation_id=current_setting('fia.operation_id')::uuid
+  ) then
+    raise exception 'PLATFORM_ADMIN_DIRECT_COST_READ_WAS_ALLOWED';
+  end if;
+
+  if exists (
+    select 1 from public.logistics_quotes
+    where operation_id=current_setting('fia.operation_id')::uuid
+  ) then
+    raise exception 'PLATFORM_ADMIN_DIRECT_QUOTE_READ_WAS_ALLOWED';
+  end if;
+end
+$platform_admin_operations_overview_is_limited$;
+reset role;
+
+-- An ordinary participant cannot call the cross-company FIA&CO overview.
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000012';
+set role authenticated;
+do $non_platform_member_cannot_read_platform_overview$
+begin
+  begin
+    perform * from public.list_platform_operations_overview();
+    raise exception 'NON_PLATFORM_MEMBER_READ_PLATFORM_OVERVIEW';
+  exception when insufficient_privilege then
+    if sqlerrm<>'PLATFORM_OPERATIONS_VIEW_REQUIRED' then raise; end if;
+  end;
+end
+$non_platform_member_cannot_read_platform_overview$;
+reset role;
+
 \echo 'REGISTRATION_TO_CLOSURE_POSTGRES_INTEGRATION: PASS'

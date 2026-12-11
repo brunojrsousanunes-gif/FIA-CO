@@ -82,6 +82,24 @@
 <p data-ceo-authority-state role="status" aria-live="polite"></p>
 <div data-ceo-authority-candidates></div>
 </section>
+<section class="ceo-platform-team-panel" data-platform-team-panel hidden>
+<h2>Administración interna de FIA&CO</h2>
+<p>Solo tú, como CEO, puedes nombrar o revocar responsables de FIA&CO. Estos permisos son internos de la plataforma y no conceden autoridad sobre las empresas participantes ni cargos legales de una futura SL.</p>
+<form data-platform-team-form>
+<label>Cuenta verificada<select name="user" data-platform-team-user required></select></label>
+<label>Función<select name="role" data-platform-team-role required><option value="principal_administrator">Administradora principal</option><option value="administrator">Administradora</option><option value="staff">Personal de apoyo</option></select></label>
+<label>Decisión<select name="decision" data-platform-team-decision required><option value="grant">Nombrar / reactivar</option><option value="revoke">Revocar permisos</option></select></label>
+<label>Motivo<input name="reason" minlength="3" maxlength="240" required placeholder="Motivo del nombramiento o revocación"></label>
+<button type="submit">Registrar decisión del CEO</button>
+</form>
+<p data-platform-team-state role="status" aria-live="polite"></p>
+<div data-platform-team-list></div>
+</section>
+<section class="platform-operations-overview" data-platform-operations-panel hidden>
+<h2>Seguimiento general de operaciones</h2>
+<p>Acceso de consulta para la administradora principal de FIA&CO. Permite supervisar expedientes reales, empresas participantes, entregas e incidencias. No muestra importes, márgenes, presupuestos, costes ni descripciones privadas de incidencias; tampoco permite modificar expedientes.</p>
+<div data-platform-operations-list aria-live="polite"></div>
+</section>
 <section class="access-request" data-access-request hidden>
 <h2>Solicitar acceso piloto</h2>
 <p>Tu cuenta todavía no pertenece a ninguna empresa. Registra tu empresa en el formulario de alta; el CEO revisará la solicitud antes de habilitar operaciones.</p>
