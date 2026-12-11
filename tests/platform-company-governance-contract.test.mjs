@@ -43,4 +43,34 @@ assert.match(integration,/SECOND_ACTIVE_PLATFORM_PRINCIPAL_ADMINISTRATOR_ACCEPTE
 assert.match(integration,/PLATFORM_PRINCIPAL_ADMINISTRATOR_REVOKED/);
 assert.match(integration,/PLATFORM_COMPANY_PROFILE_MIXED_WITH_PARTICIPANT_ORGANIZATIONS/);
 
+
+const overviewMigration=fs.readFileSync(
+  'supabase/migrations/20261212120000_platform_admin_operations_overview.sql',
+  'utf8'
+);
+assert.match(overviewMigration,/create or replace function private\.can_view_platform_operations/i);
+assert.match(overviewMigration,/m\.role='principal_administrator'[\s\S]*?m\.status='active'/i);
+assert.match(overviewMigration,/create or replace function public\.list_platform_operations_overview/i);
+assert.match(overviewMigration,/PLATFORM_OPERATIONS_VIEW_REQUIRED/i);
+assert.match(overviewMigration,/delivery_confirmed_at/i);
+assert.match(overviewMigration,/buyer_receipt_confirmed_at/i);
+assert.match(overviewMigration,/open_incident_count/i);
+assert.match(overviewMigration,/resolved_incident_count/i);
+assert.match(overviewMigration,/blocking_incident_count/i);
+assert.match(overviewMigration,/coalesce\(o\.is_synthetic,false\)=false/i);
+for(const confidentialField of ['amount_cents','calculated_margin_cents','margin_floor_cents','resolution_note','description','event_data']){
+  assert.doesNotMatch(overviewMigration,new RegExp('\\b'+confidentialField+'\\b','i'));
+}
+assert.match(html,/data-platform-operations-panel/);
+assert.match(html,/seguimiento general de operaciones/i);
+assert.match(html,/No muestra importes, márgenes, presupuestos, costes/i);
+assert.match(frontend,/list_platform_operations_overview/);
+assert.match(frontend,/renderPlatformOperationsOverview/);
+assert.match(frontend,/loadPlatformOperationsOverview\(\)/);
+assert.match(frontend,/delivery_confirmed_at/);
+assert.match(frontend,/open_incident_count/);
+assert.match(integration,/PLATFORM_ADMIN_OVERVIEW_INCOMPLETE/);
+assert.match(integration,/PLATFORM_ADMIN_DIRECT_OPERATION_READ_WAS_ALLOWED/);
+assert.match(integration,/NON_PLATFORM_MEMBER_READ_PLATFORM_OVERVIEW/);
+
 console.log('FIA&CO platform company and principal administrator contract: PASS');
