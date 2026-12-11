@@ -132,11 +132,12 @@ No marcar como VERIFICADO por haber editado un archivo o creado un commit.
 
 ### W-024 — Verificar destino real de la web y Supabase
 - Prioridad: Crítica.
-- Estado: PENDIENTE.
+- Estado: EN REVISIÓN.
 - Objetivo: identificar de forma comprobada qué proyecto Supabase utiliza el Centro privado publicado y qué valores efectivos inyecta Cloudflare.
-- Evidencia disponible: el código versionado del Centro privado importa `frontend/js/supabase-public-config.js`, cuyo valor versionado apunta a `fsqekjbjmewzdozwvqgt`; el Centro básico contiene referencia directa a `etttredbkbcgqwciipls`.
-- Pendiente: lectura de configuración privada de Cloudflare y confirmación del destino efectivo. No hay conector disponible para leer la configuración privada.
-- Criterio de cierre: destino de publicación y proyecto de datos confirmados sin exponer claves.
+- Comprobado: ET = proyecto FIA-CO, ACTIVE_HEALTHY, 1 usuario Auth, 1 autoridad CEO, 1 perfil admin y 0 empresas/membresías/operaciones. FSQ = FIA-CO-TEST, ACTIVE_HEALTHY, 0 usuarios/autoridad CEO y 6 empresas sintéticas. Ambos tienen las migraciones del núcleo y RPC de alta/operación aplicados.
+- Comprobado: la configuración versionada apunta a FSQ; Cloudflare puede sustituirla al compilar, pero sus variables privadas no son visibles desde las herramientas disponibles.
+- Comprobado: las CSP de Centro privado y colaboración no seguían necesariamente la URL generada.
+- Siguiente paso: validar PR #220 y comprobar la URL efectiva de producción/previews.
 - No tocar: variables, secretos, configuración de producción o datos remotos.
 
 ### W-025 — Reconciliar ramas funcionales sin duplicar implementaciones
@@ -154,3 +155,13 @@ No marcar como VERIFICADO por haber editado un archivo o creado un commit.
 - Criterio de cierre: recorrido completo conectado con datos sintéticos, denegaciones comprobadas, limpieza de datos de prueba autorizada y evidencia reproducible.
 - No usar cuentas ni datos reales de empresas sin aprobación.
 
+
+### W-027 — Alinear CSP con el proyecto Supabase elegido en cada compilación
+- Prioridad: Crítica.
+- Estado: EN CURSO.
+- Objetivo: evitar que el navegador bloquee las llamadas al proyecto Supabase seleccionado por las variables de compilación.
+- Evidencia: `operation-center-private.html` permitía FSQ fijo y `guest-collaboration.html` permitía ET fijo, mientras ambas páginas importan `SUPABASE_URL` desde la configuración generada.
+- Cambio preparado: PR #220, rama `fix/supabase-build-csp-target-alignment`, base rama de integración. El constructor ajusta `connect-src` al origen exacto del archivo de configuración y una prueba ejecuta render + build para ET y FSQ.
+- CI: ejecución #1273 / run 48889731826 en curso en la última consulta.
+- Límites: no cambia variables Cloudflare, secretos, Supabase remoto ni despliega. No fusionar sin autorización.
+- Criterio de cierre: CI success, diff revisado y artefactos generados con CSP coincidente en ambos entornos.
