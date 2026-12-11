@@ -7,7 +7,11 @@
 - **Nota de continuidad:** la estructura y los enlaces existentes se conservan; el inventario de diciembre añade el primer corte actualizado sin borrar el histórico.
 - **Nota:** el mapa describe rutas encontradas en el repositorio. No certifica que cada capacidad esté desplegada o lista para uso real.
 
-## 1. Cómo orientarse en menos de dos minutos
+## 1. Entrada obligatoria para asistentes y colaboradores
+
+Empieza siempre por [START-HERE.md](START-HERE.md). Ese documento fija el orden de lectura, las etiquetas de evidencia, las reglas de seguridad y el siguiente paso. No uses este mapa como sustituto del estado actual del código o del entorno.
+
+## 2. Cómo orientarse en menos de dos minutos
 
 | Necesidad | Empieza aquí |
 |---|---|
@@ -28,7 +32,7 @@
 | Contratos y compraventas | `docs/legal/`; conservar los documentos aunque no estén en el MVP |
 | Proveedores e integraciones | `core/marketplace/`, adaptadores de `frontend/js/`, `config/provider-*.json`, `docs/architecture/` |
 
-## 2. Mapa de alto nivel: cómo se relacionan las piezas
+## 3. Mapa de alto nivel: cómo se relacionan las piezas
 
 ```text
 README.md
@@ -65,7 +69,7 @@ docs/     ← especificaciones, decisiones de producto, legal, comercial y evide
 
 **Regla de lectura:** la interfaz puede mostrar una capacidad, pero la implementación real se comprueba siguiendo su llamada hacia `core/` o Supabase y su prueba en `tests/`. Una pantalla, un adaptador demo o un JSON de configuración por sí solos no prueban que el flujo productivo esté operativo.
 
-## 3. Documentación: índice por materia
+## 4. Documentación: índice por materia
 
 ### A. Arquitectura, estado y consolidación
 - [Límites de arquitectura y publicación](../FIA-CO-ARCHITECTURE-BOUNDARIES.md)
