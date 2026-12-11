@@ -129,3 +129,12 @@ Un test unitario, SQL o sintético no demuestra por sí solo que el recorrido fu
 6. Presenta cada candidato a retirada con evidencia y espera autorización antes de eliminar.
 
 **Regla final:** antes de actuar, di qué has comprobado, qué no puedes comprobar y qué archivo/entorno vas a tocar. Después verifica el resultado real y actualiza este sistema de continuidad.
+
+ 
+## Comprobación de publicación y entornos — 2026-12-11
+
+- La configuración JS servida por `https://fia-co.pages.dev/js/supabase-public-config.js` apunta al proyecto ET (`etttredbkbcgqwciipls`). La clave es `sb_publishable_`, no una clave secreta. **No cambiar el destino de producción.**
+- La rama de integración tiene FSQ como configuración versionada de pruebas; no usar ese valor para producción.
+- El cliente actualmente publicado conserva el flujo antiguo de acceso piloto. El nuevo alta empresarial y la cola CEO están en la rama de integración; el backend ET ya tiene sus RPC, pero la interfaz publicada aún no los consume.
+- El Centro privado responde en Cloudflare, aunque no aparece en la allowlist de los constructores revisados. Resolver esa discrepancia antes de modificar build o allowlist.
+- PR #220 está en borrador y corrige únicamente CSP de la ruta pública de colaboración; no fusionar hasta CI success.
