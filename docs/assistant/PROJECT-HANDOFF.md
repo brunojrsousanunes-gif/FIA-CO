@@ -23,8 +23,28 @@ Entregar una web que permita:
 - La ejecución GitHub Actions #1271, run [48888487322](https://github.com/brunojrsousanunes-gif/FIA-CO/actions/runs/48888487322), terminó en **success** en PostgreSQL 16 y 17.6. El workflow aplica la cadena completa de migraciones y ejecuta explícitamente ese ensayo SQL, además de las pruebas de registro, inventario, tres empresas, colaboración y consistencia financiera.
 - La prueba #1271 está asociada al HEAD documental de la PR #219, cuya base es el HEAD e82... de la rama de integración. La PR #219 es documental; su CI valida el código heredado de esa base, no un despliegue.
 
+### COMPROBACIÓN REMOTA DE SUPABASE — SOLO LECTURA — 2026-12-11
+
+Se consultaron los dos proyectos directamente, sin ejecutar escrituras:
+
+| Proyecto | Nombre y estado | Usuarios / autoridad CEO | Empresas y operaciones |
+|---|---|---|---|
+| `etttredbkbcgqwciipls` | `FIA-CO`, `ACTIVE_HEALTHY`, PostgreSQL 17.6 | 1 usuario Auth, 1 autoridad de plataforma y 1 perfil admin | 0 organizaciones, 0 membresías activas, 0 solicitudes y 0 operaciones |
+| `fsqekjbjmewzdozwvqgt` | `FIA-CO-TEST`, `ACTIVE_HEALTHY`, PostgreSQL 17.12 | 0 usuarios Auth, 0 autoridades CEO y 0 perfiles admin | 6 organizaciones sintéticas, 0 membresías activas, 0 solicitudes y 0 operaciones |
+
+- Los dos proyectos registran las migraciones del núcleo, alta empresarial, autoridad CEO, operaciones tripartitas, inventario y colaboración. La tabla `business_registration_requests` existe en ambos.
+- Todas las tablas del esquema público devueltas por el listado tienen RLS activado.
+- En ambos proyectos existen los RPC de alta, revisión CEO, creación de operación, aceptación y transición. La consulta de privilegios confirmó ejecución para `authenticated` y no para `anon`.
+- No aparece ninguna Edge Function desplegada en ninguno de los dos proyectos. Por tanto, la colaboración por enlace/PIN y sus cargas no están operativas todavía.
+- El proyecto FIA-CO (ET...) ya tiene autoridad CEO registrada, pero todavía no tiene ninguna empresa. Es el candidato coherente para el alta real inicial.
+- FIA-CO-TEST (FSQ...) contiene las seis empresas sintéticas, pero no tiene usuario ni autoridad CEO. Debe mantenerse como entorno de prueba.
+- **Hallazgo de conexión:** el Centro privado tiene CSP fija para FSQ, mientras que la página de colaboración tiene CSP fija para ET. Ambas páginas importan la configuración Supabase generada por entorno. El build generaba la URL correcta, pero no alineaba la CSP.
+- PR #220 prepara una corrección para generar ambas CSP con el origen exacto del proyecto elegido en cada compilación. No está fusionada ni desplegada.
+
 ### PENDIENTE para poder decir que la web funciona
-- No está verificado que las migraciones anteriores estén aplicadas en el proyecto Supabase remoto que realmente utiliza el Centro privado.
+- Confirmar qué valor efectivo usa Cloudflare en producción y en previews. No hay acceso disponible a sus variables privadas.
+- Ejecutar una prueba de navegador contra la publicación y confirmar que Auth, tabla y RPC usan el proyecto esperado.
+-
 - La interfaz oculta el formulario de alta si no puede consultar `business_registration_requests` y muestra que el backend de altas no está desplegado en ese entorno.
 - No se ha comprobado el recorrido mediante navegador contra el despliegue público y Supabase remoto.
 - No están verificadas las variables privadas de Cloudflare ni el destino efectivo de cada publicación.
