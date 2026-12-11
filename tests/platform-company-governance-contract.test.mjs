@@ -6,7 +6,7 @@ const migration=fs.readFileSync(
   'utf8'
 );
 const integration=fs.readFileSync(
-  'tests/ceo-business-registration-postgres-integration.sql',
+  'tests/platform-company-governance-postgres-integration.sql',
   'utf8'
 );
 
