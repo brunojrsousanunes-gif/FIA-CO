@@ -306,7 +306,7 @@ function renderPlatformTeamCandidates(){
  state.platformTeamCandidates.forEach(item=>{
   const option=document.createElement('option');
   option.value=item.user_id;
-  const status=item.membership_status==='active'?' · '+item.current_role+' (activo)':item.membership_status==='revoked'?' · '+item.current_role+' (revocado)':' · sin nombramiento';
+  const status=item.membership_status==='active'?' · '+item.role_name+' (activo)':item.membership_status==='revoked'?' · '+item.role_name+' (revocado)':' · sin nombramiento';
   option.textContent=(item.display_name?item.display_name+' · ':'')+item.user_email+status;
   select.append(option);
  });
@@ -315,7 +315,7 @@ function renderPlatformTeamCandidates(){
   ui.platformTeamList.replaceChildren();
   if(!state.platformTeamCandidates.length)ui.platformTeamList.append(line('No hay cuentas con correo verificado. La persona que quieras nombrar primero debe crear su cuenta y verificar el correo.'));
   state.platformTeamCandidates.forEach(item=>{
-   const role=item.current_role?item.current_role.replaceAll('_',' '):'Sin nombramiento';
+   const role=item.role_name?item.role_name.replaceAll('_',' '):'Sin nombramiento';
    const status=item.membership_status==='active'?'Activo':item.membership_status==='revoked'?'Revocado':'—';
    ui.platformTeamList.append(line((item.display_name||item.user_email)+' · '+role,status+' · '+item.user_email));
   });
