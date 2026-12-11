@@ -126,3 +126,31 @@ No marcar como VERIFICADO por haber editado un archivo o creado un commit.
 - Criterio de cierre: pruebas integradas con identidades y organizaciones distintas, incluyendo permisos negativos, revocaciones, idempotencia y evidencia.
 - No declarar operativo por CI PostgreSQL o simulación aislada.
 
+
+ 
+## Actualización — 2026-12-11: prioridad de implementación funcional
+
+### W-024 — Verificar destino real de la web y Supabase
+- Prioridad: Crítica.
+- Estado: PENDIENTE.
+- Objetivo: identificar de forma comprobada qué proyecto Supabase utiliza el Centro privado publicado y qué valores efectivos inyecta Cloudflare.
+- Evidencia disponible: el código versionado del Centro privado importa `frontend/js/supabase-public-config.js`, cuyo valor versionado apunta a `fsqekjbjmewzdozwvqgt`; el Centro básico contiene referencia directa a `etttredbkbcgqwciipls`.
+- Pendiente: lectura de configuración privada de Cloudflare y confirmación del destino efectivo. No hay conector disponible para leer la configuración privada.
+- Criterio de cierre: destino de publicación y proyecto de datos confirmados sin exponer claves.
+- No tocar: variables, secretos, configuración de producción o datos remotos.
+
+### W-025 — Reconciliar ramas funcionales sin duplicar implementaciones
+- Prioridad: Alta.
+- Estado: EN REVISIÓN.
+- Evidencia: integración e82... y foundation 470... están divergidas (446 commits exclusivos de integración y 129 de foundation). PR #195 está dirty contra main. PR #200 está basada en foundation/e2e y su migración de creación sintética tiene el mismo SHA de contenido que la migración ya presente en integración, con otro nombre/versión. PR #212 propone un segundo modelo de autoridad CEO/guardas de administrador, mientras integración ya tiene ese ámbito en las migraciones 10120000 y 10150000.
+- Criterio de cierre: matriz por archivo/función que identifique contenido exclusivo, equivalente, duplicado y conflicto; propuesta de consolidación sin fusiones automáticas.
+- No fusionar, cherry-pick ni borrar ramas durante esta revisión.
+
+### W-026 — Prueba conectada del recorrido empresarial
+- Prioridad: Crítica.
+- Estado: BLOQUEADO hasta confirmar entorno de destino y autorización de pruebas.
+- Evidencia: el ensayo SQL `tests/registration-to-closure-postgres-integration.sql` se ejecutó en CI #1271 / run 48888487322 y pasó en PostgreSQL 16 y 17.6. El workflow aplica la cadena completa de migraciones y ejecuta explícitamente el ensayo.
+- Pendiente: navegador contra la web publicada, Auth real de prueba, RPC/REST del proyecto Supabase correcto, aprobación CEO controlada, tres identidades de prueba, incidencias y cierre.
+- Criterio de cierre: recorrido completo conectado con datos sintéticos, denegaciones comprobadas, limpieza de datos de prueba autorizada y evidencia reproducible.
+- No usar cuentas ni datos reales de empresas sin aprobación.
+
