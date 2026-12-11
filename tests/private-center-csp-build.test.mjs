@@ -34,7 +34,7 @@ try{
 
     for(const page of ['guest-collaboration.html']){
       const html=fs.readFileSync(path.join(outputRoot,page),'utf8');
-      const csp=html.match(/Content-Security-Policy["'][^>]*content=["']([^"']+)["']/i)?.[1]||'';
+      const csp=html.match(/<meta[^>]*http-equiv=["']Content-Security-Policy["'][^>]*content="([^"]+)"/i)?.[1]||'';
       assert.ok(csp.includes(`connect-src 'self' ${url}`),`${page} CSP must allow only its configured Supabase project`);
       const other=url.includes('etttredbkbcgqwciipls')
         ?'fsqekjbjmewzdozwvqgt.supabase.co'
