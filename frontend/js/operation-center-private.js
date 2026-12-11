@@ -623,7 +623,7 @@ const incidents=[...d.incidents,...d.recoveries.map(item=>({description:`Suboper
   d.incidents.filter(item=>item.status==='open').forEach(item=>{const button=document.createElement('button');button.type='button';button.className='secondary';button.textContent='Resolver incidencia';button.addEventListener('click',()=>resolveRealIncident(item));realIncidentActions.append(button);});
  }
 fill($('[data-audit]'),d.audit,'Sin eventos',item=>{const row=line(item.event_type,new Date(item.created_at).toLocaleString('es-ES'));row.className='audit-row';return row;});
-const blocked=op.status==='blocked';$('[data-recovery]',ui.detail).forEach(button=>button.disabled=!blocked);$('[data-resolve-incident]').disabled=!d.incidents.some(item=>item.status==='open');$('[data-synthetic-scenario]',ui.detail).hidden=op.is_synthetic!==true;$('[data-real-incident-form]',ui.detail).hidden=op.is_synthetic===true||['completed','cancelled'].includes(op.status)||!acceptedRealParticipant;renderQuoteSubmission();renderConfirmationActions();}
+const blocked=op.status==='blocked';$$('('[data-recovery]',ui.detail).forEach(button=>button.disabled=!blocked);$('[data-resolve-incident]').disabled=!d.incidents.some(item=>item.status==='open');$('[data-synthetic-scenario]',ui.detail).hidden=op.is_synthetic!==true;$('[data-real-incident-form]',ui.detail).hidden=op.is_synthetic===true||['completed','cancelled'].includes(op.status)||!acceptedRealParticipant;renderQuoteSubmission();renderConfirmationActions();}
 
 function eligibleCarrier(){const activeOrgIds=new Set(state.memberships.filter(item=>item.status==='active').map(item=>item.organization_id));return state.detail?.participants.find(item=>item.participant_role==='carrier'&&item.status==='accepted'&&item.accepted_by===state.user?.id&&activeOrgIds.has(item.organization_id))||null;}
 function renderQuoteSubmission(){const form=$('[data-quote-submit]');if(!form)return;const carrier=eligibleCarrier(),allowed=Boolean(carrier&&['invited','accepted'].includes(state.selected?.status));form.hidden=!allowed;if(allowed)$('[data-quote-provider]').textContent=carrier.organizations?.name||'Transportista autorizado';}
@@ -757,7 +757,7 @@ async function reserveInventory(event){event.preventDefault();const data=new For
 async function closeInventoryReservation(id,status){const question=status==='fulfilled'?'Se registrará una salida real del stock. ¿Confirmas el cumplimiento?':'¿Liberar esta reserva?';if(!window.confirm(question))return;try{await api('/rest/v1/rpc/release_inventory_reservation',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({target_reservation:id,final_status:status})});inventoryMessage(status==='fulfilled'?'Reserva cumplida y salida descontada.':'Reserva liberada.','success');await loadInventory();}catch(error){inventoryMessage('No se pudo cerrar la reserva: '+(error.message||error.code),'error');}}
 $('[data-real-incident-form]')?.addEventListener('submit',submitRealIncident);
  ui.realOperationCreateForm?.addEventListener('submit',submitRealOperationDraft);
- $('[data-search-partner]').forEach(button=>button.addEventListener('click',()=>searchPartnerOrganizations(button.dataset.searchPartner,button)));
+ $$('('[data-search-partner]').forEach(button=>button.addEventListener('click',()=>searchPartnerOrganizations(button.dataset.searchPartner,button)));
  ui.realOperationCreateForm?.querySelector('[name="owner"]')?.addEventListener('change',()=>{
   state.partnerSearchResults={seller:[],carrier:[],buyer:[]};
   renderRealOperationCreate();
