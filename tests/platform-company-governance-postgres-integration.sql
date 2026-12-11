@@ -47,7 +47,7 @@ begin
     select 1 from public.list_platform_team_candidates()
     where user_id='71000000-0000-0000-0000-000000000009'
       and membership_status='active'
-      and current_role='principal_administrator'
+      and role_name='principal_administrator'
   ) then
     raise exception 'CEO_PLATFORM_TEAM_CANDIDATE_LIST_MISSING_APPOINTED_MEMBER';
   end if;
