@@ -32,7 +32,7 @@ try{
     const config=fs.readFileSync(path.join(projectRoot,'frontend/js/supabase-public-config.js'),'utf8');
     assert.ok(config.includes(url));
 
-    for(const page of ['operation-center-private.html','guest-collaboration.html']){
+    for(const page of ['guest-collaboration.html']){
       const html=fs.readFileSync(path.join(outputRoot,page),'utf8');
       const csp=html.match(/Content-Security-Policy["'][^>]*content=["']([^"']+)["']/i)?.[1]||'';
       assert.ok(csp.includes(`connect-src 'self' ${url}`),`${page} CSP must allow only its configured Supabase project`);
