@@ -98,3 +98,31 @@ No marcar como VERIFICADO por haber editado un archivo o creado un commit.
 - Riesgos residuales:
 - Siguiente paso:
 ```
+
+
+## Actualización — 2026-12-11: organización del repositorio
+
+### W-021 — Inventario y mapa actualizado del repositorio
+- Prioridad: Alta.
+- Estado: EN CURSO.
+- Objetivo: dejar dentro del repositorio un inventario verificable, un mapa del flujo empresarial y un registro de posibles limpiezas.
+- Alcance: documentación en rama aislada; sin cambios de código funcional, producción ni bases remotas.
+- Evidencia: comparación `main...work/fia-co-business-access-tripartite-integration` = 446 ahead / 3 behind; HEAD `e82b486c5909c4d55812d7fbd118ac31d7d9c4e8`.
+- Archivos creados: `REPOSITORY-INVENTORY-2026-12-11.md`, `ARCHITECTURE-AND-FLOW-MAP.md`, `CLEANUP-CANDIDATES.md`.
+- Siguiente paso: revisar el árbol completo, dependencias, pruebas, PR y despliegues; ampliar el inventario con evidencias.
+
+### W-022 — Reconciliar arquitectura de las dos superficies Supabase
+- Prioridad: Alta.
+- Estado: EN REVISIÓN.
+- Objetivo: documentar el papel de cada proyecto y el intercambio seguro sin fusionarlos.
+- Evidencia inicial: el Centro básico usa en su código `etttredbkbcgqwciipls`; el Centro privado importa configuración versionada con `fsqekjbjmewzdozwvqgt` y llama a la Edge Function de invitados en ese proyecto.
+- Pendiente: verificar variables privadas de Cloudflare, destino efectivo de cada despliegue y autoridad de cada dato.
+- Prohibido: cambiar URLs, migrar datos o unificar proyectos sin decisión técnica y autorización específicas.
+
+### W-023 — Consolidar el flujo alta a cierre
+- Prioridad: Crítica.
+- Estado: EN REVISIÓN.
+- Objetivo: verificar el recorrido completo desde alta y aprobación CEO hasta expediente tripartito, entrega, incidencias y cierre.
+- Criterio de cierre: pruebas integradas con identidades y organizaciones distintas, incluyendo permisos negativos, revocaciones, idempotencia y evidencia.
+- No declarar operativo por CI PostgreSQL o simulación aislada.
+
