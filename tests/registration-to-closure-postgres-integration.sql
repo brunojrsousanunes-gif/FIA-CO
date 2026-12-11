@@ -860,6 +860,14 @@ $registration_to_closure_is_complete$;
 -- but cannot read operation financial or incident-description records directly.
 set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000008';
 set role authenticated;
+-- The earlier governance integration test leaves its replacement principal
+-- administrator active; revoke that test appointment before assigning this one.
+select public.authorize_platform_team_role(
+  '71000000-0000-0000-0000-000000000010',
+  'principal_administrator','revoke',
+  'Liberación de nombramiento para siguiente prueba CI',
+  '84000000-0000-0000-0000-000000000098'
+);
 select public.authorize_platform_team_role(
   '71000000-0000-0000-0000-000000000015',
   'principal_administrator','grant',
