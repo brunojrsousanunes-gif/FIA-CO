@@ -41,15 +41,27 @@ Se consultaron los dos proyectos directamente, sin ejecutar escrituras:
 - **Hallazgo de conexión:** el Centro privado tiene CSP fija para FSQ, mientras que la página de colaboración tiene CSP fija para ET. Ambas páginas importan la configuración Supabase generada por entorno. El build generaba la URL correcta, pero no alineaba la CSP.
 - PR #220 prepara una corrección para generar ambas CSP con el origen exacto del proyecto elegido en cada compilación. No está fusionada ni desplegada.
 
+### Verificación de la publicación actual — 2026-12-11
+
+- **COMPROBADO:** el recurso público servido por Cloudflare `https://fia-co.pages.dev/js/supabase-public-config.js` declara el proyecto `etttredbkbcgqwciipls` (FIA-CO), no el proyecto de pruebas FSQ. La clave servida tiene prefijo `sb_publishable_`; es una clave pública de cliente, no una clave secreta.
+- **COMPROBADO:** `main` contiene la misma URL ET en `frontend/js/supabase-public-config.js` y la CSP del archivo fuente `frontend/operation-center-private.html` permite ET.
+- **COMPROBADO:** la ruta pública del Centro privado responde y su JavaScript servido usa el flujo antiguo `pilot_access_requests / request_pilot_access`. El JavaScript de `main` también contiene ese flujo antiguo y no contiene `request_business_registration`.
+- **COMPROBADO:** la rama de integración e82... contiene el cliente nuevo de alta empresarial (`request_business_registration`, revisión CEO y cola de solicitudes). El proyecto ET ya tiene esos RPC y tablas aplicados, pero la interfaz publicada todavía no los consume.
+- **COMPROBADO:** ET tiene 1 usuario Auth, 1 autoridad CEO y 1 perfil admin; 0 organizaciones, 0 membresías activas, 0 solicitudes piloto, 0 solicitudes de alta empresarial y 0 operaciones. No hay empresas u operaciones reales creadas.
+- **COMPROBADO:** los RPC de alta empresarial, revisión CEO y creación de operaciones existen en ET y permiten ejecución a `authenticated`, no a `anon`.
+- **PENDIENTE:** confirmar la CSP exacta del HTML recibido por el navegador. El archivo fuente de `main` permite ET, pero no se obtuvo la cabecera/meta del HTML publicado de forma independiente.
+- **PENDIENTE:** consultar las variables y el comando/directorio de compilación de Cloudflare. No hay acceso disponible a la configuración privada. El recurso público demuestra el destino efectivo ET, pero no revela cómo se configuró.
+- **DISCREPANCIA:** la ruta del Centro privado existe en la publicación actual, pero `operation-center-private.html` no aparece en la allowlist del constructor público de `main` ni de integración. La publicación real no coincide completamente con lo que ese constructor produciría. No cambiar el allowlist ni el build hasta aclarar el método de publicación.
+- **PENDIENTE:** la URL pública `guest-collaboration.html` no devolvió la página de colaboración en la comprobación; devolvió contenido de portada. La rama de integración sí la incluye en su allowlist.
+- **PENDIENTE:** no se listó ninguna Edge Function desplegada en ET ni FSQ; la colaboración externa por enlace/PIN no está operativa.
+- **NO HACER:** no cambiar la URL ni la clave de producción ET. No copiar FSQ a producción ni desplegar la rama de integración sin superar pruebas y revisión.
+
 ### PENDIENTE para poder decir que la web funciona
-- Confirmar qué valor efectivo usa Cloudflare en producción y en previews. No hay acceso disponible a sus variables privadas.
-- Ejecutar una prueba de navegador contra la publicación y confirmar que Auth, tabla y RPC usan el proyecto esperado.
--
-- La interfaz oculta el formulario de alta si no puede consultar `business_registration_requests` y muestra que el backend de altas no está desplegado en ese entorno.
-- No se ha comprobado el recorrido mediante navegador contra el despliegue público y Supabase remoto.
-- No están verificadas las variables privadas de Cloudflare ni el destino efectivo de cada publicación.
-- La Edge Function de colaboración y el almacenamiento de evidencias siguen pendientes de despliegue y validación real; el antivirus y saneado de metadatos no están completados.
-- No se debe presentar el ensayo PostgreSQL como piloto real ni como prueba de funcionamiento conectado.
+- Probar Auth, alta real de empresa, aprobación CEO y expediente desde la web publicada, usando un plan de prueba controlado y sin crear datos en producción sin autorización.
+- Verificar la CSP efectiva del HTML servido y el destino del preview de integración.
+- Actualizar la interfaz de producción desde la rama validada para que use el alta empresarial y las funciones nuevas; hoy la interfaz publicada sigue siendo anterior.
+- Desplegar y validar la Edge Function y Storage cuando se habilite colaboración por invitación; antivirus y saneado de metadatos siguen pendientes.
+- No presentar el ensayo PostgreSQL como piloto real ni como prueba de funcionamiento conectado.
 
 ### Riesgo de consolidación detectado
 - La rama de integración e82... y la rama `work/fia-co-foundation-2026-11-28` están divergidas: la comparación devuelve 446 commits exclusivos de integración y 129 exclusivos de foundation.
