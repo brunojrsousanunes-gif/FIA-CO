@@ -48,3 +48,8 @@
 - No presentar una simulación o CI SQL como prueba de uso real.
 
 **Última actualización:** 2026-12-11.
+
+ 
+| CL-008 | PR #200 y migración sintética duplicada | REVISAR / NO COPIAR DIRECTAMENTE | La migración `20261210120000_create_synthetic_three_party_operation_draft.sql` de #200 tiene el mismo SHA de contenido que `20261210130000_create_synthetic_three_party_operation_draft.sql` ya existente en la rama de integración. Comprobar el resto de cambios exclusivos antes de cualquier consolidación. | No fusionar ni copiar la migración duplicada. |
+| CL-009 | PR #212 y guardas de administración CEO | REVISAR / NO COPIAR DIRECTAMENTE | #212 define otro modelo de autoridad y otro trigger. La rama de integración ya contiene autoridad CEO, RPC de concesión y guardas en las migraciones `20261210120000_ceo_authority_manual_business_registration.sql` y `20261210150000_guard_admin_role_assignments.sql`. Comparar garantías y pruebas antes de decidir si hay alguna mejora exclusiva. | Mantener la implementación de integración como referencia provisional; no fusionar #212. |
+| CL-010 | PR #195 / rama foundation frente a rama de integración | REVISAR | Las ramas están divergidas y #195 está marcada dirty contra main. No usar la PR como vía automática de integración. | Comparación por archivos y dependencias; conservar cambios útiles. |
