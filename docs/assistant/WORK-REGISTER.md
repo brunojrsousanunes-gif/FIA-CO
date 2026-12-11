@@ -132,12 +132,11 @@ No marcar como VERIFICADO por haber editado un archivo o creado un commit.
 
 ### W-024 — Verificar destino real de la web y Supabase
 - Prioridad: Crítica.
-- Estado: EN REVISIÓN.
-- Objetivo: identificar de forma comprobada qué proyecto Supabase utiliza el Centro privado publicado y qué valores efectivos inyecta Cloudflare.
-- Comprobado: ET = proyecto FIA-CO, ACTIVE_HEALTHY, 1 usuario Auth, 1 autoridad CEO, 1 perfil admin y 0 empresas/membresías/operaciones. FSQ = FIA-CO-TEST, ACTIVE_HEALTHY, 0 usuarios/autoridad CEO y 6 empresas sintéticas. Ambos tienen las migraciones del núcleo y RPC de alta/operación aplicados.
-- Comprobado: la configuración versionada apunta a FSQ; Cloudflare puede sustituirla al compilar, pero sus variables privadas no son visibles desde las herramientas disponibles.
-- Comprobado: las CSP de Centro privado y colaboración no seguían necesariamente la URL generada.
-- Siguiente paso: validar PR #220 y comprobar la URL efectiva de producción/previews.
+- Estado: VERIFICADO para producción; preview y configuración interna Cloudflare pendientes.
+- Comprobado: el JS público servido por `fia-co.pages.dev` apunta a ET (`etttredbkbcgqwciipls`), y `main` contiene la misma URL y CSP ET en el archivo fuente del Centro privado. No cambiar URL ni clave de producción.
+- Comprobado: el proyecto ET tiene 1 usuario Auth, autoridad CEO y perfil admin; cero organizaciones, membresías, solicitudes y operaciones. Tiene los RPC nuevos de alta, revisión CEO y operación.
+- Pendiente: verificar destino público de preview y consultar el comando/directorio/variables de Cloudflare. No se dispone de acceso privado a esa configuración.
+- Discrepancia: el Centro privado responde en la publicación, aunque no está en la allowlist del constructor público de main ni de integración. Determinar cómo se está construyendo/publicando antes de cambiar la allowlist.
 - No tocar: variables, secretos, configuración de producción o datos remotos.
 
 ### W-025 — Reconciliar ramas funcionales sin duplicar implementaciones
@@ -156,12 +155,21 @@ No marcar como VERIFICADO por haber editado un archivo o creado un commit.
 - No usar cuentas ni datos reales de empresas sin aprobación.
 
 
-### W-027 — Alinear CSP con el proyecto Supabase elegido en cada compilación
-- Prioridad: Crítica.
+### W-027 — Alinear CSP de la ruta pública de colaboración con el destino de compilación
+- Prioridad: Alta.
 - Estado: EN CURSO.
-- Objetivo: evitar que el navegador bloquee las llamadas al proyecto Supabase seleccionado por las variables de compilación.
-- Evidencia: `operation-center-private.html` permitía FSQ fijo y `guest-collaboration.html` permitía ET fijo, mientras ambas páginas importan `SUPABASE_URL` desde la configuración generada.
-- Cambio preparado: PR #220, rama `fix/supabase-build-csp-target-alignment`, base rama de integración. El constructor ajusta `connect-src` al origen exacto del archivo de configuración y una prueba ejecuta render + build para ET y FSQ.
-- CI: ejecución #1273 / run 48889731826 en curso en la última consulta.
-- Límites: no cambia variables Cloudflare, secretos, Supabase remoto ni despliega. No fusionar sin autorización.
-- Criterio de cierre: CI success, diff revisado y artefactos generados con CSP coincidente en ambos entornos.
+- Alcance corregido: solo `guest-collaboration.html`, que sí está en la allowlist de integración. No afirmar que esta PR corrige el Centro privado.
+- Evidencia: la CSP de colaboración en integración está fija a ET, mientras que la configuración de prueba versionada es FSQ. La CSP debe coincidir con el destino que el build haya seleccionado.
+- Cambio: PR #220, rama `fix/supabase-build-csp-target-alignment`. Se corrigió el test que inicialmente intentaba leer el Centro privado, ausente de la allowlist de ese constructor.
+- CI: run #1275 / 48890598716, en curso en la última consulta.
+- Límites: no cambia variables Cloudflare, secretos, Supabase remoto ni producción. PR draft, no fusionada.
+- Criterio de cierre: CI success, revisión del diff y artefactos generados con CSP coincidente para ET y FSQ.
+
+### W-028 — Llevar el nuevo flujo empresarial del branch de integración a la web publicada
+- Prioridad: Crítica.
+- Estado: PENDIENTE de validar publicación y resolver discrepancia de build.
+- Evidencia: el JavaScript servido por la web utiliza `pilot_access_requests / request_pilot_access`; el JavaScript de main contiene ese flujo antiguo y no llama a `request_business_registration`. La rama de integración sí incorpora alta empresarial real, cola CEO y revisión manual; el proyecto ET ya tiene esos RPC.
+- Objetivo: publicar la interfaz nueva en un preview aislado, probarla contra el proyecto de pruebas y solo después preparar el paso a producción.
+- Dependencias: aclarar por qué la ruta privada existe en Cloudflare pero no está en la allowlist; confirmar destino FSQ en preview; corregir CSP; pruebas Auth/RPC/browser.
+- No tocar: main, producción, variables de Cloudflare o Supabase remoto sin autorización específica.
+- Criterio de cierre: preview con versión exacta identificada, conexión FSQ comprobada y recorrido alta → aprobación CEO → operación verificado con datos sintéticos.
