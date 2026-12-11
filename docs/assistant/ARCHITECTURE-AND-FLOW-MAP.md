@@ -52,7 +52,27 @@ La secuencia anterior es el objetivo de producto. Cada transición debe comproba
 | `tests/` y CI | Evidencia automatizada | Registrar SHA, entorno y alcance exacto. |
 | `docs/` y `skills/` | Requisitos, decisiones y continuidad | Una propuesta no es implementación. |
 
-## 3. Dos superficies y separación de datos observada
+## 3. Estado de implementación: código y pruebas frente a web operativa
+
+### COMPROBADO en la rama de integración
+- Alta de cuenta e inicio de sesión: formulario y llamadas Supabase Auth en el Centro privado.
+- Alta empresarial: formulario y RPC `request_business_registration`.
+- Revisión CEO: cola privada y RPC `list_pending_business_registration_requests` / `review_business_registration`.
+- Concesión de administración: autorización separada y guardas de base de datos; aprobar una empresa solo concede participación básica.
+- Expediente tripartito: RPC `create_operation_draft` para empresas y RPC separado `create_synthetic_operation_draft` para ensayos sintéticos.
+- Participación, confirmaciones, incidencias, resolución, entrega y cierre: procedimientos y políticas de base de datos cubiertos por el ensayo SQL de registro a cierre.
+- Evidencia automatizada: GitHub Actions #1271, run [48888487322](https://github.com/brunojrsousanunes-gif/FIA-CO/actions/runs/48888487322), success en PostgreSQL 16 y 17.6. El workflow aplica todas las migraciones y ejecuta `tests/registration-to-closure-postgres-integration.sql`.
+
+### PENDIENTE para declarar la web utilizable
+- Confirmar el proyecto Supabase que usa la publicación del Centro privado y las variables efectivas de Cloudflare.
+- Confirmar que las migraciones están aplicadas en ese proyecto remoto.
+- Probar Auth, RPC y REST desde el navegador publicado, no solo desde PostgreSQL efímero.
+- Verificar las Edge Functions, Storage, análisis antivirus y saneado de metadatos antes de habilitar evidencias reales.
+
+### Lectura correcta
+La base de datos y el flujo han superado un ensayo automatizado completo en PostgreSQL aislado. Eso demuestra que la cadena SQL funciona bajo ese ensayo; **no demuestra que la web publicada esté conectada, que las migraciones estén desplegadas ni que se pueda operar con empresas reales**. El propio cliente oculta el alta empresarial cuando no puede consultar el backend de altas.
+
+## 4. Dos superficies y separación de datos observada
 
 ### Superficie A — Centro de Operaciones básico
 
@@ -80,7 +100,7 @@ La secuencia anterior es el objetivo de producto. Cada transición debe comproba
 
 **Decisión de arquitectura pendiente:** mantener separados los ámbitos de identidad/invitación y núcleo operativo cuando así se haya diseñado, y definir un intercambio mínimo, autenticado, autorizado, revocable y auditable. No copiar tablas ni unificar proyectos sin contrato aprobado.
 
-## 4. Contrato mínimo que debe cumplir cualquier puente entre sistemas
+## 5. Contrato mínimo que debe cumplir cualquier puente entre sistemas
 
 1. Identificador de operación externo no sensible y estable.
 2. Identidad de la empresa y rol solicitante, verificados por el sistema que es autoridad de ese dato.
@@ -95,7 +115,7 @@ La secuencia anterior es el objetivo de producto. Cada transición debe comproba
 
 Este contrato es una guía de requisitos; no afirma que el puente ya exista.
 
-## 5. Reglas de alta y autoridad
+## 6. Reglas de alta y autoridad
 
 - Las primeras empresas requieren revisión manual y aprobación del CEO.
 - Las invitaciones son para expansión posterior; no deben sustituir la aprobación inicial de las empresas fundadoras.
@@ -103,7 +123,7 @@ Este contrato es una guía de requisitos; no afirma que el puente ya exista.
 - Toda concesión de administración requiere autorización expresa del CEO.
 - Las acciones de una empresa no deben exponer datos de otra empresa fuera de los permisos y campos autorizados.
 
-## 6. Orden de implementación recomendado
+## 7. Orden de implementación recomendado
 
 1. Registro y acceso empresarial.
 2. Aprobación manual de la primera empresa y autoridad CEO.
@@ -116,7 +136,7 @@ Este contrato es una guía de requisitos; no afirma que el puente ya exista.
 9. Invitaciones externas y puente seguro, después de estabilizar el núcleo.
 10. Automatizaciones, búsqueda ampliada e IA, cuando el flujo base esté validado.
 
-## 7. Pruebas que deben cerrar el flujo
+## 8. Pruebas que deben cerrar el flujo
 
 - Alta aprobada y rechazada.
 - Usuario sin aprobación no obtiene acceso empresarial.
