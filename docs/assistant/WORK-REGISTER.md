@@ -161,7 +161,7 @@ No marcar como VERIFICADO por haber editado un archivo o creado un commit.
 - Alcance corregido: solo `guest-collaboration.html`, que sí está en la allowlist de integración. No afirmar que esta PR corrige el Centro privado.
 - Evidencia: la CSP de colaboración en integración está fija a ET, mientras que la configuración de prueba versionada es FSQ. La CSP debe coincidir con el destino que el build haya seleccionado.
 - Cambio: PR #220, rama `fix/supabase-build-csp-target-alignment`. Se corrigió el test que inicialmente intentaba leer el Centro privado, ausente de la allowlist de ese constructor.
-- CI: run #1275 / 48890598716, en curso en la última consulta.
+- CI: run #1275 / 48890598716 falló por un error del test al extraer el atributo CSP (el apóstrofo de `'self'` truncaba el valor); el parser se corrigió. Nueva ejecución #1277 / 48890819032 en curso.
 - Límites: no cambia variables Cloudflare, secretos, Supabase remoto ni producción. PR draft, no fusionada.
 - Criterio de cierre: CI success, revisión del diff y artefactos generados con CSP coincidente para ET y FSQ.
 
