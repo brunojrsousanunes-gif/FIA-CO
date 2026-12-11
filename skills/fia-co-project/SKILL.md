@@ -7,7 +7,7 @@ description: Continue, review, secure, test, or present the FIA&CO platform and 
 
 Treat FIA&CO as a security-sensitive B2B platform for coordinating and evidencing transactions among seller, buyer, and carrier organizations.
 
-Before acting, establish the current source of truth from the repository, deployed environment, database, or user-provided artifact. Do not present remembered plans as implemented functionality.
+Before acting, read [the mandatory repository entrypoint](../../docs/assistant/START-HERE.md), then follow its reading order. Establish the current source of truth from the repository, deployed environment, database, or user-provided artifact. Do not present remembered plans as implemented functionality.
 
 ## Operating modes
 

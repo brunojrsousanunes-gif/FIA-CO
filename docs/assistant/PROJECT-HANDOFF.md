@@ -1,4 +1,121 @@
-# FIA&CO
+# FIA&CO — actualización de continuidad y organización
+
+## Prioridad de producto y estado real — 2026-12-11
+
+> Esta sección prevalece sobre las notas históricas. El objetivo principal es implementar y poner en funcionamiento la web; la organización documental solo sirve de apoyo.
+
+### Objetivo operativo
+Entregar una web que permita:
+1. Crear cuenta e iniciar sesión.
+2. Solicitar el alta de una empresa.
+3. Esperar aprobación manual del CEO de FIA&CO.
+4. Activar la empresa con participación básica, sin conceder administración automáticamente.
+5. Crear un expediente entre vendedor, transportista y comprador.
+6. Obtener aceptación independiente de las tres empresas.
+7. Gestionar seguimiento, confirmaciones, entrega, incidencias y cierre con historial auditable.
+
+### COMPROBADO en código y pruebas aisladas
+- En la rama de integración `work/fia-co-business-access-tripartite-integration`, HEAD `e82b486c5909c4d55812d7fbd118ac31d7d9c4e8`, existe formulario de registro/login y alta empresarial en `frontend/operation-center-private.html`.
+- `frontend/js/operation-center-private.js` llama a los RPC de solicitud y revisión de alta, consulta la cola CEO y crea operaciones empresariales mediante `create_operation_draft`.
+- La migración `20261210120000_ceo_authority_manual_business_registration.sql` implementa solicitud, revisión manual CEO, creación de organización y participación básica. La misma migración incluye el modelo de autoridad de plataforma y los RPC de autorización de administrador.
+- La migración `20261210130000_create_synthetic_three_party_operation_draft.sql` crea un expediente tripartito sintético separado de la creación de operaciones reales.
+- Existe el ensayo SQL `tests/registration-to-closure-postgres-integration.sql`: recorre tres altas, aprobación CEO, nombramientos, expediente, aceptación por tres identidades, incidencia bloqueante, resolución, confirmaciones, entrega y cierre.
+- La ejecución GitHub Actions #1271, run [48888487322](https://github.com/brunojrsousanunes-gif/FIA-CO/actions/runs/48888487322), terminó en **success** en PostgreSQL 16 y 17.6. El workflow aplica la cadena completa de migraciones y ejecuta explícitamente ese ensayo SQL, además de las pruebas de registro, inventario, tres empresas, colaboración y consistencia financiera.
+- La prueba #1271 está asociada al HEAD documental de la PR #219, cuya base es el HEAD e82... de la rama de integración. La PR #219 es documental; su CI valida el código heredado de esa base, no un despliegue.
+
+### COMPROBACIÓN REMOTA DE SUPABASE — SOLO LECTURA — 2026-12-11
+
+Se consultaron los dos proyectos directamente, sin ejecutar escrituras:
+
+| Proyecto | Nombre y estado | Usuarios / autoridad CEO | Empresas y operaciones |
+|---|---|---|---|
+| `etttredbkbcgqwciipls` | `FIA-CO`, `ACTIVE_HEALTHY`, PostgreSQL 17.6 | 1 usuario Auth, 1 autoridad de plataforma y 1 perfil admin | 0 organizaciones, 0 membresías activas, 0 solicitudes y 0 operaciones |
+| `fsqekjbjmewzdozwvqgt` | `FIA-CO-TEST`, `ACTIVE_HEALTHY`, PostgreSQL 17.12 | 0 usuarios Auth, 0 autoridades CEO y 0 perfiles admin | 6 organizaciones sintéticas, 0 membresías activas, 0 solicitudes y 0 operaciones |
+
+- Los dos proyectos registran las migraciones del núcleo, alta empresarial, autoridad CEO, operaciones tripartitas, inventario y colaboración. La tabla `business_registration_requests` existe en ambos.
+- Todas las tablas del esquema público devueltas por el listado tienen RLS activado.
+- En ambos proyectos existen los RPC de alta, revisión CEO, creación de operación, aceptación y transición. La consulta de privilegios confirmó ejecución para `authenticated` y no para `anon`.
+- No aparece ninguna Edge Function desplegada en ninguno de los dos proyectos. Por tanto, la colaboración por enlace/PIN y sus cargas no están operativas todavía.
+- El proyecto FIA-CO (ET...) ya tiene autoridad CEO registrada, pero todavía no tiene ninguna empresa. Es el candidato coherente para el alta real inicial.
+- FIA-CO-TEST (FSQ...) contiene las seis empresas sintéticas, pero no tiene usuario ni autoridad CEO. Debe mantenerse como entorno de prueba.
+- **Hallazgo de conexión:** el Centro privado tiene CSP fija para FSQ, mientras que la página de colaboración tiene CSP fija para ET. Ambas páginas importan la configuración Supabase generada por entorno. El build generaba la URL correcta, pero no alineaba la CSP.
+- PR #220 prepara una corrección para generar ambas CSP con el origen exacto del proyecto elegido en cada compilación. No está fusionada ni desplegada.
+
+### Verificación de la publicación actual — 2026-12-11
+
+- **COMPROBADO:** el recurso público servido por Cloudflare `https://fia-co.pages.dev/js/supabase-public-config.js` declara el proyecto `etttredbkbcgqwciipls` (FIA-CO), no el proyecto de pruebas FSQ. La clave servida tiene prefijo `sb_publishable_`; es una clave pública de cliente, no una clave secreta.
+- **COMPROBADO:** `main` contiene la misma URL ET en `frontend/js/supabase-public-config.js` y la CSP del archivo fuente `frontend/operation-center-private.html` permite ET.
+- **COMPROBADO:** la ruta pública del Centro privado responde y su JavaScript servido usa el flujo antiguo `pilot_access_requests / request_pilot_access`. El JavaScript de `main` también contiene ese flujo antiguo y no contiene `request_business_registration`.
+- **COMPROBADO:** la rama de integración e82... contiene el cliente nuevo de alta empresarial (`request_business_registration`, revisión CEO y cola de solicitudes). El proyecto ET ya tiene esos RPC y tablas aplicados, pero la interfaz publicada todavía no los consume.
+- **COMPROBADO:** ET tiene 1 usuario Auth, 1 autoridad CEO y 1 perfil admin; 0 organizaciones, 0 membresías activas, 0 solicitudes piloto, 0 solicitudes de alta empresarial y 0 operaciones. No hay empresas u operaciones reales creadas.
+- **COMPROBADO:** los RPC de alta empresarial, revisión CEO y creación de operaciones existen en ET y permiten ejecución a `authenticated`, no a `anon`.
+- **PENDIENTE:** confirmar la CSP exacta del HTML recibido por el navegador. El archivo fuente de `main` permite ET, pero no se obtuvo la cabecera/meta del HTML publicado de forma independiente.
+- **PENDIENTE:** consultar las variables y el comando/directorio de compilación de Cloudflare. No hay acceso disponible a la configuración privada. El recurso público demuestra el destino efectivo ET, pero no revela cómo se configuró.
+- **DISCREPANCIA:** la ruta del Centro privado existe en la publicación actual, pero `operation-center-private.html` no aparece en la allowlist del constructor público de `main` ni de integración. La publicación real no coincide completamente con lo que ese constructor produciría. No cambiar el allowlist ni el build hasta aclarar el método de publicación.
+- **PENDIENTE:** la URL pública `guest-collaboration.html` no devolvió la página de colaboración en la comprobación; devolvió contenido de portada. La rama de integración sí la incluye en su allowlist.
+- **PENDIENTE:** no se listó ninguna Edge Function desplegada en ET ni FSQ; la colaboración externa por enlace/PIN no está operativa.
+- **NO HACER:** no cambiar la URL ni la clave de producción ET. No copiar FSQ a producción ni desplegar la rama de integración sin superar pruebas y revisión.
+
+### PENDIENTE para poder decir que la web funciona
+- Probar Auth, alta real de empresa, aprobación CEO y expediente desde la web publicada, usando un plan de prueba controlado y sin crear datos en producción sin autorización.
+- Verificar la CSP efectiva del HTML servido y el destino del preview de integración.
+- Actualizar la interfaz de producción desde la rama validada para que use el alta empresarial y las funciones nuevas; hoy la interfaz publicada sigue siendo anterior.
+- Desplegar y validar la Edge Function y Storage cuando se habilite colaboración por invitación; antivirus y saneado de metadatos siguen pendientes.
+- No presentar el ensayo PostgreSQL como piloto real ni como prueba de funcionamiento conectado.
+
+### Riesgo de consolidación detectado
+- La rama de integración e82... y la rama `work/fia-co-foundation-2026-11-28` están divergidas: la comparación devuelve 446 commits exclusivos de integración y 129 exclusivos de foundation.
+- PR #195 está abierta como borrador, apunta a `main` y GitHub la marca `mergeable=false / dirty`.
+- PR #200 está apilada sobre la rama foundation y su migración de expediente sintético es byte a byte idéntica a la migración ya presente en integración, aunque usa otro nombre de archivo/versión.
+- PR #212 está apilada sobre #200 y propone otra implementación de autoridad CEO/guardas de administrador. Integración ya contiene ese ámbito mediante las migraciones `20261210120000_ceo_authority_manual_business_registration.sql` y `20261210150000_guard_admin_role_assignments.sql`, con un modelo distinto.
+- Por tanto, no fusionar ni copiar #195, #200 o #212 directamente sobre integración. Primero comparar cambios funcionales exclusivos y resolver divergencias sin duplicar RPC, políticas, triggers ni migraciones.
+
+### Siguiente ejecución
+1. Confirmar cuál de los dos proyectos Supabase es el destino autorizado del Centro privado y qué variables usa Cloudflare, en modo lectura.
+2. Comparar el esquema remoto con todas las migraciones de la rama, sin aplicar cambios.
+3. Preparar una validación de despliegue reversible y una prueba HTTP/browser del alta, aprobación CEO y expediente.
+4. Resolver los bloqueos encontrados en una rama de desarrollo basada en la rama correcta.
+5. No tocar producción ni aplicar migraciones remotas sin autorización expresa y específica.
+
+---
+
+## Corte vigente — 2026-12-11
+## Corte vigente — 2026-12-11
+
+> Esta sección prevalece sobre las notas históricas que siguen debajo. No elimina el historial; indica el estado de la revisión actual.
+
+### Referencia Git comprobada
+- Rama de integración inspeccionada: `work/fia-co-business-access-tripartite-integration`.
+- HEAD: `e82b486c5909c4d55812d7fbd118ac31d7d9c4e8`.
+- Comparación con `main`: 446 commits por delante y 3 por detrás.
+- Los 446 commits exclusivos no equivalen a 446 funcionalidades. Incluyen tests, fixes, seguridad, documentación, interfaz e infraestructura.
+- Rama documental de esta actualización: `docs/fia-co-repository-governance`, creada desde el HEAD anterior. Cambios documentales aislados; no modifica el código de producto.
+
+### Documentación maestra añadida
+- [Inventario del repositorio](REPOSITORY-INVENTORY-2026-12-11.md).
+- [Mapa de arquitectura y flujo empresarial](ARCHITECTURE-AND-FLOW-MAP.md).
+- [Registro de candidatos de limpieza](CLEANUP-CANDIDATES.md).
+- [Mapa maestro actualizado](PROJECT-MAP.md).
+
+### Decisiones de arquitectura que deben respetarse
+- La primera alta de empresa requiere revisión manual y aprobación del CEO.
+- Los permisos de administrador solo se conceden con autorización expresa del CEO.
+- Las invitaciones externas permanecen separadas; son para expansión posterior y no sustituyen el alta fundacional.
+- Los proyectos Supabase observados en el código no se deben unificar por comodidad. Primero debe definirse y probarse el contrato de intercambio mínimo, autenticado, autorizado, revocable y auditable.
+- El núcleo prioritario es el flujo completo alta → aprobación → participación → expediente tripartito → seguimiento → entrega → incidencias → cierre.
+- IA, marketplace, verticales y automatizaciones ampliadas no deben bloquear la primera versión operativa.
+
+### Límites del corte
+- No se ha modificado `main`, producción, datos remotos ni configuración privada de Cloudflare.
+- No se han aplicado migraciones ni desplegado Edge Functions.
+- No se han borrado archivos, ramas, commits o PR.
+- El inventario es parcial: quedan por recorrer dependencias de todo el repositorio, documentos legales/comerciales uno por uno, todas las PR y la configuración real de despliegue.
+
+### Próximo paso
+Continuar la auditoría por fases descritas en el inventario. Registrar cada hallazgo en la matriz de limpieza y el registro de trabajo. Ningún candidato pasa a retirada sin evidencia y autorización expresa.
+
+---
+
 
 ## Actualización de seguridad y continuidad — 2026-12-05
 

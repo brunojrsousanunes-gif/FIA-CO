@@ -2,6 +2,10 @@
 
 **Uso:** índice de materias y criterio para elegir fuentes. Para el inventario detallado de documentos, código, configuración y pruebas, consulta el [mapa maestro del proyecto](PROJECT-MAP.md).
 
+## Entrada obligatoria
+
+Antes de consultar el catálogo, lee [START-HERE.md](START-HERE.md). Es la guía principal de orientación para asistentes y colaboradores.
+
 ## Jerarquía de fuentes
 
 La fuente adecuada depende de lo que se intenta demostrar:
@@ -19,7 +23,11 @@ No confundir: pantalla con capacidad operativa; JSON con función activa; CI con
 
 | Área | Fuente de entrada |
 |---|---|
+| Entrada obligatoria y reglas para asistentes | [START-HERE.md](START-HERE.md) |
 | Estado actual y continuidad entre IAs | [PROJECT-HANDOFF.md](PROJECT-HANDOFF.md) |
+| Inventario verificable del repositorio | [REPOSITORY-INVENTORY-2026-12-11.md](REPOSITORY-INVENTORY-2026-12-11.md) |
+| Arquitectura y flujo empresarial | [ARCHITECTURE-AND-FLOW-MAP.md](ARCHITECTURE-AND-FLOW-MAP.md) |
+| Posibles duplicidades y limpieza controlada | [CLEANUP-CANDIDATES.md](CLEANUP-CANDIDATES.md) |
 | Mapa de todas las áreas y rutas | [PROJECT-MAP.md](PROJECT-MAP.md) |
 | Reglas maestras de FIA&CO | [Skill de proyecto](../../skills/fia-co-project/SKILL.md) |
 | Reglas operativas | [operating-rules.md](../../skills/fia-co-project/references/operating-rules.md) |

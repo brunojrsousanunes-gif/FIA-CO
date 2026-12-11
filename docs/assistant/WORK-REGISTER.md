@@ -98,3 +98,78 @@ No marcar como VERIFICADO por haber editado un archivo o creado un commit.
 - Riesgos residuales:
 - Siguiente paso:
 ```
+
+
+## Actualización — 2026-12-11: organización del repositorio
+
+### W-021 — Inventario y mapa actualizado del repositorio
+- Prioridad: Alta.
+- Estado: EN CURSO.
+- Objetivo: dejar dentro del repositorio un inventario verificable, un mapa del flujo empresarial y un registro de posibles limpiezas.
+- Alcance: documentación en rama aislada; sin cambios de código funcional, producción ni bases remotas.
+- Evidencia: comparación `main...work/fia-co-business-access-tripartite-integration` = 446 ahead / 3 behind; HEAD `e82b486c5909c4d55812d7fbd118ac31d7d9c4e8`.
+- Archivos creados: `REPOSITORY-INVENTORY-2026-12-11.md`, `ARCHITECTURE-AND-FLOW-MAP.md`, `CLEANUP-CANDIDATES.md`.
+- Siguiente paso: revisar el árbol completo, dependencias, pruebas, PR y despliegues; ampliar el inventario con evidencias.
+
+### W-022 — Reconciliar arquitectura de las dos superficies Supabase
+- Prioridad: Alta.
+- Estado: EN REVISIÓN.
+- Objetivo: documentar el papel de cada proyecto y el intercambio seguro sin fusionarlos.
+- Evidencia inicial: el Centro básico usa en su código `etttredbkbcgqwciipls`; el Centro privado importa configuración versionada con `fsqekjbjmewzdozwvqgt` y llama a la Edge Function de invitados en ese proyecto.
+- Pendiente: verificar variables privadas de Cloudflare, destino efectivo de cada despliegue y autoridad de cada dato.
+- Prohibido: cambiar URLs, migrar datos o unificar proyectos sin decisión técnica y autorización específicas.
+
+### W-023 — Consolidar el flujo alta a cierre
+- Prioridad: Crítica.
+- Estado: EN REVISIÓN.
+- Objetivo: verificar el recorrido completo desde alta y aprobación CEO hasta expediente tripartito, entrega, incidencias y cierre.
+- Criterio de cierre: pruebas integradas con identidades y organizaciones distintas, incluyendo permisos negativos, revocaciones, idempotencia y evidencia.
+- No declarar operativo por CI PostgreSQL o simulación aislada.
+
+
+ 
+## Actualización — 2026-12-11: prioridad de implementación funcional
+
+### W-024 — Verificar destino real de la web y Supabase
+- Prioridad: Crítica.
+- Estado: VERIFICADO para producción; preview y configuración interna Cloudflare pendientes.
+- Comprobado: el JS público servido por `fia-co.pages.dev` apunta a ET (`etttredbkbcgqwciipls`), y `main` contiene la misma URL y CSP ET en el archivo fuente del Centro privado. No cambiar URL ni clave de producción.
+- Comprobado: el proyecto ET tiene 1 usuario Auth, autoridad CEO y perfil admin; cero organizaciones, membresías, solicitudes y operaciones. Tiene los RPC nuevos de alta, revisión CEO y operación.
+- Pendiente: verificar destino público de preview y consultar el comando/directorio/variables de Cloudflare. No se dispone de acceso privado a esa configuración.
+- Discrepancia: el Centro privado responde en la publicación, aunque no está en la allowlist del constructor público de main ni de integración. Determinar cómo se está construyendo/publicando antes de cambiar la allowlist.
+- No tocar: variables, secretos, configuración de producción o datos remotos.
+
+### W-025 — Reconciliar ramas funcionales sin duplicar implementaciones
+- Prioridad: Alta.
+- Estado: EN REVISIÓN.
+- Evidencia: integración e82... y foundation 470... están divergidas (446 commits exclusivos de integración y 129 de foundation). PR #195 está dirty contra main. PR #200 está basada en foundation/e2e y su migración de creación sintética tiene el mismo SHA de contenido que la migración ya presente en integración, con otro nombre/versión. PR #212 propone un segundo modelo de autoridad CEO/guardas de administrador, mientras integración ya tiene ese ámbito en las migraciones 10120000 y 10150000.
+- Criterio de cierre: matriz por archivo/función que identifique contenido exclusivo, equivalente, duplicado y conflicto; propuesta de consolidación sin fusiones automáticas.
+- No fusionar, cherry-pick ni borrar ramas durante esta revisión.
+
+### W-026 — Prueba conectada del recorrido empresarial
+- Prioridad: Crítica.
+- Estado: BLOQUEADO hasta confirmar entorno de destino y autorización de pruebas.
+- Evidencia: el ensayo SQL `tests/registration-to-closure-postgres-integration.sql` se ejecutó en CI #1271 / run 48888487322 y pasó en PostgreSQL 16 y 17.6. El workflow aplica la cadena completa de migraciones y ejecuta explícitamente el ensayo.
+- Pendiente: navegador contra la web publicada, Auth real de prueba, RPC/REST del proyecto Supabase correcto, aprobación CEO controlada, tres identidades de prueba, incidencias y cierre.
+- Criterio de cierre: recorrido completo conectado con datos sintéticos, denegaciones comprobadas, limpieza de datos de prueba autorizada y evidencia reproducible.
+- No usar cuentas ni datos reales de empresas sin aprobación.
+
+
+### W-027 — Alinear CSP de la ruta pública de colaboración con el destino de compilación
+- Prioridad: Alta.
+- Estado: EN CURSO.
+- Alcance corregido: solo `guest-collaboration.html`, que sí está en la allowlist de integración. No afirmar que esta PR corrige el Centro privado.
+- Evidencia: la CSP de colaboración en integración está fija a ET, mientras que la configuración de prueba versionada es FSQ. La CSP debe coincidir con el destino que el build haya seleccionado.
+- Cambio: PR #220, rama `fix/supabase-build-csp-target-alignment`. Se corrigió el test que inicialmente intentaba leer el Centro privado, ausente de la allowlist de ese constructor.
+- CI: run #1275 / 48890598716 falló por un error del test al extraer el atributo CSP (el apóstrofo de `'self'` truncaba el valor); el parser se corrigió. Nueva ejecución #1277 / 48890819032 en curso.
+- Límites: no cambia variables Cloudflare, secretos, Supabase remoto ni producción. PR draft, no fusionada.
+- Criterio de cierre: CI success, revisión del diff y artefactos generados con CSP coincidente para ET y FSQ.
+
+### W-028 — Llevar el nuevo flujo empresarial del branch de integración a la web publicada
+- Prioridad: Crítica.
+- Estado: PENDIENTE de validar publicación y resolver discrepancia de build.
+- Evidencia: el JavaScript servido por la web utiliza `pilot_access_requests / request_pilot_access`; el JavaScript de main contiene ese flujo antiguo y no llama a `request_business_registration`. La rama de integración sí incorpora alta empresarial real, cola CEO y revisión manual; el proyecto ET ya tiene esos RPC.
+- Objetivo: publicar la interfaz nueva en un preview aislado, probarla contra el proyecto de pruebas y solo después preparar el paso a producción.
+- Dependencias: aclarar por qué la ruta privada existe en Cloudflare pero no está en la allowlist; confirmar destino FSQ en preview; corregir CSP; pruebas Auth/RPC/browser.
+- No tocar: main, producción, variables de Cloudflare o Supabase remoto sin autorización específica.
+- Criterio de cierre: preview con versión exacta identificada, conexión FSQ comprobada y recorrido alta → aprobación CEO → operación verificado con datos sintéticos.
