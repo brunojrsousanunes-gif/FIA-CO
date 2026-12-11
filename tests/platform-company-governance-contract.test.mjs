@@ -5,6 +5,8 @@ const migration=fs.readFileSync(
   'supabase/migrations/20261211120000_fia_co_platform_company_and_principal_administrator.sql',
   'utf8'
 );
+const html=fs.readFileSync('frontend/operation-center-private.html','utf8');
+const frontend=fs.readFileSync('frontend/js/operation-center-private.js','utf8');
 const integration=fs.readFileSync(
   'tests/platform-company-governance-postgres-integration.sql',
   'utf8'
