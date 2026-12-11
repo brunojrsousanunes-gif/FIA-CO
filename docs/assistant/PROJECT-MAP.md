@@ -2,8 +2,9 @@
 
 - **Función:** índice de navegación para personas y asistentes IA.
 - **Alcance:** documentación, producto, código, base de datos, seguridad, pruebas y operación.
-- **Revisión de estructura:** 2026-11-14.
-- **Rama inspeccionada:** `integration/fia-co-verified-snapshot-2026-11-14`.
+- **Revisión de estructura:** 2026-12-11.
+- **Rama de referencia del inventario:** `work/fia-co-business-access-tripartite-integration` (`e82b486c5909c4d55812d7fbd118ac31d7d9c4e8`).
+- **Nota de continuidad:** la estructura y los enlaces existentes se conservan; el inventario de diciembre añade el primer corte actualizado sin borrar el histórico.
 - **Nota:** el mapa describe rutas encontradas en el repositorio. No certifica que cada capacidad esté desplegada o lista para uso real.
 
 ## 1. Cómo orientarse en menos de dos minutos
@@ -12,6 +13,9 @@
 |---|---|
 | Entender el proyecto y sus reglas | [README](../../README.md) → [Skills del proyecto](../../skills/fia-co-project/SKILL.md) |
 | Saber qué está hecho y qué falta | [Traspaso de trabajo](PROJECT-HANDOFF.md) |
+| Consultar el inventario comprobado del repositorio | [Inventario 2026-12-11](REPOSITORY-INVENTORY-2026-12-11.md) |
+| Entender el flujo empresarial y las dos superficies Supabase | [Mapa de arquitectura y flujo](ARCHITECTURE-AND-FLOW-MAP.md) |
+| Revisar posibles duplicidades sin borrar nada | [Registro de limpieza](CLEANUP-CANDIDATES.md) |
 | Encontrar el documento correcto | Este mapa → [Catálogo documental](DOCUMENTATION-CATALOG.md) |
 | Retomar una tarea técnica | [Registro de trabajo interno](WORK-REGISTER.md) → código y pruebas relacionadas |
 | Resolver una cuestión de seguridad | [Skill de seguridad](../../skills/fia-co-security-review/SKILL.md) → [arquitectura y límites](../FIA-CO-ARCHITECTURE-BOUNDARIES.md) |
