@@ -11,6 +11,10 @@ const integration=fs.readFileSync(
   'tests/platform-company-governance-postgres-integration.sql',
   'utf8'
 );
+const operationsIntegration=fs.readFileSync(
+  'tests/registration-to-closure-postgres-integration.sql',
+  'utf8'
+);
 
 assert.match(migration,/create table if not exists private\.platform_company_profile/i);
 assert.match(migration,/values \('fia_co','FIA&CO','unverified'\)/i);
@@ -69,8 +73,8 @@ assert.match(frontend,/renderPlatformOperationsOverview/);
 assert.match(frontend,/loadPlatformOperationsOverview\(\)/);
 assert.match(frontend,/delivery_confirmed_at/);
 assert.match(frontend,/open_incident_count/);
-assert.match(integration,/PLATFORM_ADMIN_OVERVIEW_INCOMPLETE/);
-assert.match(integration,/PLATFORM_ADMIN_DIRECT_OPERATION_READ_WAS_ALLOWED/);
-assert.match(integration,/NON_PLATFORM_MEMBER_READ_PLATFORM_OVERVIEW/);
+assert.match(operationsIntegration,/PLATFORM_ADMIN_OVERVIEW_INCOMPLETE/);
+assert.match(operationsIntegration,/PLATFORM_ADMIN_DIRECT_OPERATION_READ_WAS_ALLOWED/);
+assert.match(operationsIntegration,/NON_PLATFORM_MEMBER_READ_PLATFORM_OVERVIEW/);
 
 console.log('FIA&CO platform company and principal administrator contract: PASS');
