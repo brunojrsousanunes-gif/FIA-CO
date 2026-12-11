@@ -10,7 +10,8 @@ const outDir=resolvePublicOutputPath(repoRoot,process.argv[2]||'pages-public');
 const lines=fs.readFileSync(allowlistPath,'utf8').split(/\r?\n/).map(v=>v.trim()).filter(v=>v&&!v.startsWith('#'));
 const allowed=new Set(lines);
 const forbiddenName=/(^|\/)(?:\.env(?:\.|$)|.*secret.*|.*credential.*|.*token.*|.*state.*\.json$|.*\.map$)/i;
-const supabaseCspPages=new Set(['operation-center-private.html','guest-collaboration.html']);
+// Only guest-collaboration.html is part of the public Pages allowlist. The private center is a separate route and is not emitted by this builder.
+const supabaseCspPages=new Set(['guest-collaboration.html']);
 
 function readConfiguredSupabaseOrigin(){
   const configPath=path.join(frontendRoot,'js','supabase-public-config.js');
