@@ -76,15 +76,26 @@ La secuencia anterior es el objetivo de producto. Cada transición debe comproba
 - El proyecto FIA-CO está preparado en esquema y tiene la autoridad CEO registrada, pero aún no tiene empresas.
 - El proyecto FIA-CO-TEST tiene datos sintéticos, pero no tiene identidad CEO. No usarlo para altas reales.
 
+### Publicación y destino efectivo — comprobación 2026-12-11
+
+- El recurso servido `https://fia-co.pages.dev/js/supabase-public-config.js` apunta a ET (`etttredbkbcgqwciipls`), no a FSQ. La clave tiene prefijo `sb_publishable_`, apropiado para un cliente web; no es una clave secreta.
+- `main` tiene la misma URL ET y la CSP fuente del Centro privado permite ET. No cambiar la URL ni la clave de producción.
+- El Centro privado responde en la web publicada, pero su JS servido utiliza el flujo antiguo `pilot_access_requests / request_pilot_access`. El JS de main contiene ese flujo antiguo; la rama de integración contiene el flujo nuevo `business_registration_requests / request_business_registration`.
+- ET ya tiene los RPC nuevos de alta y revisión CEO, pero la interfaz publicada aún no los consume.
+- ET tiene 1 usuario Auth, 1 autoridad CEO y 1 perfil admin; 0 organizaciones, membresías, solicitudes y operaciones.
+- El Centro privado no aparece en la allowlist del constructor público de main ni de integración, pese a responder en la URL publicada. La configuración de Cloudflare (build command, root/output y variables) no es accesible desde las herramientas; no asumir que el constructor allowlist sea el que genera la publicación actual.
+- La ruta pública de colaboración devolvió contenido de portada en la comprobación; no está demostrada su publicación.
+- No se listó ninguna Edge Function desplegada en ET ni FSQ.
+
 ### PENDIENTE para declarar la web utilizable
-- Confirmar las variables privadas de Cloudflare para producción y preview; no se dispone de acceso a esa configuración.
-- Verificar en navegador publicado que el Centro privado apunta a ET en producción y al proyecto de pruebas en preview.
-- PR #220 corrige en el artefacto compilado la CSP fija de Centro privado y colaboración para que coincida con el origen Supabase configurado. Está pendiente de CI y revisión.
-- Probar Auth, RPC y REST desde el navegador publicado, no solo desde PostgreSQL efímero.
-- Desplegar y validar la Edge Function y Storage cuando se aborde la colaboración por invitación; antivirus y saneado de metadatos siguen pendientes.
+- Confirmar la CSP exacta del HTML servido y el destino del preview.
+- Resolver la discrepancia entre la ruta privada servida y la allowlist del repositorio.
+- Publicar la interfaz de integración en preview y validar el flujo con FSQ y datos sintéticos antes de pasar a producción.
+- Probar Auth, RPC y REST desde navegador, no solo PostgreSQL aislado.
+- Desplegar y validar Edge Function y Storage cuando se habilite colaboración; antivirus y saneado de metadatos siguen pendientes.
 
 ### Lectura correcta
-La base de datos y el flujo han superado un ensayo automatizado completo en PostgreSQL aislado. Eso demuestra que la cadena SQL funciona bajo ese ensayo; **no demuestra que la web publicada esté conectada, que las migraciones estén desplegadas ni que se pueda operar con empresas reales**. El propio cliente oculta el alta empresarial cuando no puede consultar el backend de altas.
+El ensayo automatizado PostgreSQL valida la cadena SQL bajo ese ensayo; **no demuestra que la interfaz publicada consuma los RPC nuevos ni que se pueda operar con empresas reales**. La URL efectiva de producción sí se ha identificado como ET; el problema principal es la versión antigua de la interfaz y la discrepancia de publicación.
 
 ## 4. Dos superficies y separación de datos observada
 
@@ -100,7 +111,7 @@ La base de datos y el flujo han superado un ensayo automatizado completo en Post
 - Página: `frontend/operation-center-private.html`.
 - Script: `frontend/js/operation-center-private.js`.
 - Configuración importada: `frontend/js/supabase-public-config.js`.
-- Valor versionado de esa configuración: `fsqekjbjmewzdozwvqgt`.
+- Valor versionado en la rama de integración: `fsqekjbjmewzdozwvqgt` (FSQ, pruebas). En `main` y en el recurso JS actualmente servido por Cloudflare, el destino es `etttredbkbcgqwciipls` (ET, producción). No inferir el destino de producción a partir de la configuración versionada de otra rama.
 - Incluye rutas de alta/revisión empresarial, candidatos de autoridad, operaciones, participantes, cotizaciones, confirmaciones, incidencias, auditoría e inventario.
 - También invoca la Edge Function `guest-collaboration` del proyecto definido por esa misma configuración.
 
@@ -113,6 +124,14 @@ La base de datos y el flujo han superado un ensayo automatizado completo en Post
 - La función usa variables de entorno de servidor, incluida una clave de servicio; nunca debe trasladarse al navegador.
 
 **Decisión de arquitectura pendiente:** mantener separados los ámbitos de identidad/invitación y núcleo operativo cuando así se haya diseñado, y definir un intercambio mínimo, autenticado, autorizado, revocable y auditable. No copiar tablas ni unificar proyectos sin contrato aprobado.
+
+### Diferencia entre producción y rama de integración
+
+- La publicación actual apunta a ET; la clave expuesta tiene prefijo `sb_publishable_`, adecuada para el navegador.
+- El cliente publicado conserva el flujo antiguo de acceso piloto. La rama de integración contiene el nuevo registro empresarial y revisión manual CEO; los RPC ya existen en ET, pero la interfaz publicada aún no los llama.
+- El Centro privado responde en la URL pública, aunque no figura en la allowlist del constructor público de main ni de integración. La configuración real de Cloudflare debe inspeccionarse antes de cambiar allowlists o comandos de compilación.
+- La CSP del archivo fuente de `main` permite ET. La CSP exacta recibida por el navegador no se ha leído independientemente.
+- PR #220 queda limitada a la CSP de `guest-collaboration.html`; no arregla ni publica el Centro privado.
 
 ## 5. Contrato mínimo que debe cumplir cualquier puente entre sistemas
 
