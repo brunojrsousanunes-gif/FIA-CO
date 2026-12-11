@@ -151,6 +151,7 @@ declare
   current_membership private.platform_team_memberships;
   previous_role text;
   next_role text;
+  membership_found boolean := false;
   normalized_reason text := nullif(btrim(reason),'');
   normalized_decision text := lower(btrim(decision));
   existing_event private.platform_team_appointment_events;
@@ -165,7 +166,7 @@ begin
   if target_user is null or target_request_key is null
      or target_role is null
      or target_role not in ('principal_administrator','administrator','staff')
-     or normalized_decision not in ('grant','revoke')
+     or normalized_decision is null or normalized_decision not in ('grant','revoke')
      or normalized_reason is null
      or char_length(normalized_reason) not between 3 and 240 then
     raise exception 'PLATFORM_TEAM_ROLE_INPUT_INVALID' using errcode='22023';
@@ -184,7 +185,8 @@ begin
   where m.user_id=target_user
   for update;
 
-  if found then previous_role := current_membership.role; end if;
+  membership_found := found;
+  if membership_found then previous_role := current_membership.role; end if;
 
   select e.* into existing_event
   from private.platform_team_appointment_events e
@@ -201,7 +203,7 @@ begin
   end if;
 
   if normalized_decision='grant' then
-    if found and current_membership.status='active' then
+    if membership_found and current_membership.status='active' then
       raise exception 'PLATFORM_TEAM_MEMBER_ALREADY_ACTIVE' using errcode='23505';
     end if;
     if target_role='principal_administrator' and exists (
@@ -213,7 +215,7 @@ begin
     end if;
     next_role := target_role;
   else
-    if not found or current_membership.status<>'active'
+    if not membership_found or current_membership.status<>'active'
        or current_membership.role<>target_role then
       raise exception 'PLATFORM_TEAM_ROLE_NOT_ACTIVE' using errcode='22023';
     end if;
