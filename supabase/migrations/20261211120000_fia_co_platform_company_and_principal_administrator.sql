@@ -29,8 +29,9 @@ insert into private.platform_company_profile(profile_key,trade_name,legal_status
 values ('fia_co','FIA&CO','unverified')
 on conflict (profile_key) do nothing;
 
--- Platform team roles are separate from platform CEO authority and from
--- memberships/roles in participating customer organizations.
+-- These are functional application roles, not statutory appointments as
+-- administrators of a future SL. They are separate from platform CEO authority
+-- and from memberships/roles in participating customer organizations.
 create table if not exists private.platform_team_memberships (
   user_id uuid primary key references auth.users(id) on delete restrict,
   role text not null check (role in ('principal_administrator','administrator','staff')),
