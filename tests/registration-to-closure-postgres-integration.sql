@@ -902,6 +902,27 @@ begin
   ) then
     raise exception 'PLATFORM_ADMIN_DIRECT_OPERATION_READ_WAS_ALLOWED';
   end if;
+
+  if exists (
+    select 1 from public.operation_incidents
+    where operation_id=current_setting('fia.operation_id')::uuid
+  ) then
+    raise exception 'PLATFORM_ADMIN_DIRECT_INCIDENT_READ_WAS_ALLOWED';
+  end if;
+
+  if exists (
+    select 1 from public.operation_cost_items
+    where operation_id=current_setting('fia.operation_id')::uuid
+  ) then
+    raise exception 'PLATFORM_ADMIN_DIRECT_COST_READ_WAS_ALLOWED';
+  end if;
+
+  if exists (
+    select 1 from public.logistics_quotes
+    where operation_id=current_setting('fia.operation_id')::uuid
+  ) then
+    raise exception 'PLATFORM_ADMIN_DIRECT_QUOTE_READ_WAS_ALLOWED';
+  end if;
 end
 $platform_admin_operations_overview_is_limited$;
 reset role;
