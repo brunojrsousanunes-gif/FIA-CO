@@ -63,11 +63,25 @@ La secuencia anterior es el objetivo de producto. Cada transición debe comproba
 - Participación, confirmaciones, incidencias, resolución, entrega y cierre: procedimientos y políticas de base de datos cubiertos por el ensayo SQL de registro a cierre.
 - Evidencia automatizada: GitHub Actions #1271, run [48888487322](https://github.com/brunojrsousanunes-gif/FIA-CO/actions/runs/48888487322), success en PostgreSQL 16 y 17.6. El workflow aplica todas las migraciones y ejecuta `tests/registration-to-closure-postgres-integration.sql`.
 
+### Comprobación remota de los dos proyectos — 2026-12-11, solo lectura
+
+| Proyecto | Estado y uso observado | Estado de datos |
+|---|---|---|
+| `etttredbkbcgqwciipls` — FIA-CO | ACTIVE_HEALTHY; migraciones del núcleo aplicadas; RPC de alta, CEO y operaciones presentes | 1 usuario Auth, 1 autoridad CEO, 1 perfil admin; 0 organizaciones, membresías, solicitudes u operaciones |
+| `fsqekjbjmewzdozwvqgt` — FIA-CO-TEST | ACTIVE_HEALTHY; migraciones del núcleo aplicadas; RPC de alta, CEO y operaciones presentes | 0 usuarios Auth y autoridad CEO; 6 organizaciones sintéticas; 0 membresías, solicitudes u operaciones |
+
+- Todas las tablas públicas listadas en ambos proyectos tienen RLS activado.
+- Los RPC consultados permiten ejecución a `authenticated` y no a `anon`.
+- No se listó ninguna Edge Function desplegada en ninguno de los dos proyectos.
+- El proyecto FIA-CO está preparado en esquema y tiene la autoridad CEO registrada, pero aún no tiene empresas.
+- El proyecto FIA-CO-TEST tiene datos sintéticos, pero no tiene identidad CEO. No usarlo para altas reales.
+
 ### PENDIENTE para declarar la web utilizable
-- Confirmar el proyecto Supabase que usa la publicación del Centro privado y las variables efectivas de Cloudflare.
-- Confirmar que las migraciones están aplicadas en ese proyecto remoto.
+- Confirmar las variables privadas de Cloudflare para producción y preview; no se dispone de acceso a esa configuración.
+- Verificar en navegador publicado que el Centro privado apunta a ET en producción y al proyecto de pruebas en preview.
+- PR #220 corrige en el artefacto compilado la CSP fija de Centro privado y colaboración para que coincida con el origen Supabase configurado. Está pendiente de CI y revisión.
 - Probar Auth, RPC y REST desde el navegador publicado, no solo desde PostgreSQL efímero.
-- Verificar las Edge Functions, Storage, análisis antivirus y saneado de metadatos antes de habilitar evidencias reales.
+- Desplegar y validar la Edge Function y Storage cuando se aborde la colaboración por invitación; antivirus y saneado de metadatos siguen pendientes.
 
 ### Lectura correcta
 La base de datos y el flujo han superado un ensayo automatizado completo en PostgreSQL aislado. Eso demuestra que la cadena SQL funciona bajo ese ensayo; **no demuestra que la web publicada esté conectada, que las migraciones estén desplegadas ni que se pueda operar con empresas reales**. El propio cliente oculta el alta empresarial cuando no puede consultar el backend de altas.
