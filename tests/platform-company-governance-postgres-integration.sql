@@ -38,6 +38,38 @@ begin
 end
 $principal_administrator_granted$;
 
+-- The CEO can enumerate verified accounts for the FIA&CO team panel.
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000008';
+set role authenticated;
+do $ceo_can_list_platform_team_candidates$
+begin
+  if not exists (
+    select 1 from public.list_platform_team_candidates()
+    where user_id='71000000-0000-0000-0000-000000000009'
+      and membership_status='active'
+      and current_role='principal_administrator'
+  ) then
+    raise exception 'CEO_PLATFORM_TEAM_CANDIDATE_LIST_MISSING_APPOINTED_MEMBER';
+  end if;
+end
+$ceo_can_list_platform_team_candidates$;
+reset role;
+
+-- A non-CEO authenticated account cannot enumerate the platform team.
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000011';
+set role authenticated;
+do $non_ceo_cannot_list_platform_team_candidates$
+begin
+  begin
+    perform * from public.list_platform_team_candidates();
+    raise exception 'NON_CEO_LISTED_PLATFORM_TEAM_CANDIDATES';
+  exception when insufficient_privilege then
+    if sqlerrm<>'PLATFORM_CEO_REQUIRED' then raise; end if;
+  end;
+end
+$non_ceo_cannot_list_platform_team_candidates$;
+reset role;
+
 -- A global admin profile without the bound CEO authority cannot appoint staff.
 set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000011';
 set role authenticated;
