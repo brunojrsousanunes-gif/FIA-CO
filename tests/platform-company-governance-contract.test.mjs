@@ -75,6 +75,9 @@ assert.match(frontend,/delivery_confirmed_at/);
 assert.match(frontend,/open_incident_count/);
 assert.match(operationsIntegration,/PLATFORM_ADMIN_OVERVIEW_INCOMPLETE/);
 assert.match(operationsIntegration,/PLATFORM_ADMIN_DIRECT_OPERATION_READ_WAS_ALLOWED/);
+assert.match(operationsIntegration,/PLATFORM_ADMIN_DIRECT_INCIDENT_READ_WAS_ALLOWED/);
+assert.match(operationsIntegration,/PLATFORM_ADMIN_DIRECT_COST_READ_WAS_ALLOWED/);
+assert.match(operationsIntegration,/PLATFORM_ADMIN_DIRECT_QUOTE_READ_WAS_ALLOWED/);
 assert.match(operationsIntegration,/NON_PLATFORM_MEMBER_READ_PLATFORM_OVERVIEW/);
 
 console.log('FIA&CO platform company and principal administrator contract: PASS');
