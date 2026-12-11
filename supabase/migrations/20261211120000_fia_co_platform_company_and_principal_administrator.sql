@@ -266,7 +266,7 @@ returns table(
   user_id uuid,
   user_email text,
   display_name text,
-  current_role text,
+  role_name text,
   membership_status text,
   appointed_at timestamptz
 )
