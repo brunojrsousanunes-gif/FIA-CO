@@ -1,5 +1,53 @@
 # FIA&CO — actualización de continuidad y organización
 
+## Prioridad de producto y estado real — 2026-12-11
+
+> Esta sección prevalece sobre las notas históricas. El objetivo principal es implementar y poner en funcionamiento la web; la organización documental solo sirve de apoyo.
+
+### Objetivo operativo
+Entregar una web que permita:
+1. Crear cuenta e iniciar sesión.
+2. Solicitar el alta de una empresa.
+3. Esperar aprobación manual del CEO de FIA&CO.
+4. Activar la empresa con participación básica, sin conceder administración automáticamente.
+5. Crear un expediente entre vendedor, transportista y comprador.
+6. Obtener aceptación independiente de las tres empresas.
+7. Gestionar seguimiento, confirmaciones, entrega, incidencias y cierre con historial auditable.
+
+### COMPROBADO en código y pruebas aisladas
+- En la rama de integración `work/fia-co-business-access-tripartite-integration`, HEAD `e82b486c5909c4d55812d7fbd118ac31d7d9c4e8`, existe formulario de registro/login y alta empresarial en `frontend/operation-center-private.html`.
+- `frontend/js/operation-center-private.js` llama a los RPC de solicitud y revisión de alta, consulta la cola CEO y crea operaciones empresariales mediante `create_operation_draft`.
+- La migración `20261210120000_ceo_authority_manual_business_registration.sql` implementa solicitud, revisión manual CEO, creación de organización y participación básica. La misma migración incluye el modelo de autoridad de plataforma y los RPC de autorización de administrador.
+- La migración `20261210130000_create_synthetic_three_party_operation_draft.sql` crea un expediente tripartito sintético separado de la creación de operaciones reales.
+- Existe el ensayo SQL `tests/registration-to-closure-postgres-integration.sql`: recorre tres altas, aprobación CEO, nombramientos, expediente, aceptación por tres identidades, incidencia bloqueante, resolución, confirmaciones, entrega y cierre.
+- La ejecución GitHub Actions #1271, run [48888487322](https://github.com/brunojrsousanunes-gif/FIA-CO/actions/runs/48888487322), terminó en **success** en PostgreSQL 16 y 17.6. El workflow aplica la cadena completa de migraciones y ejecuta explícitamente ese ensayo SQL, además de las pruebas de registro, inventario, tres empresas, colaboración y consistencia financiera.
+- La prueba #1271 está asociada al HEAD documental de la PR #219, cuya base es el HEAD e82... de la rama de integración. La PR #219 es documental; su CI valida el código heredado de esa base, no un despliegue.
+
+### PENDIENTE para poder decir que la web funciona
+- No está verificado que las migraciones anteriores estén aplicadas en el proyecto Supabase remoto que realmente utiliza el Centro privado.
+- La interfaz oculta el formulario de alta si no puede consultar `business_registration_requests` y muestra que el backend de altas no está desplegado en ese entorno.
+- No se ha comprobado el recorrido mediante navegador contra el despliegue público y Supabase remoto.
+- No están verificadas las variables privadas de Cloudflare ni el destino efectivo de cada publicación.
+- La Edge Function de colaboración y el almacenamiento de evidencias siguen pendientes de despliegue y validación real; el antivirus y saneado de metadatos no están completados.
+- No se debe presentar el ensayo PostgreSQL como piloto real ni como prueba de funcionamiento conectado.
+
+### Riesgo de consolidación detectado
+- La rama de integración e82... y la rama `work/fia-co-foundation-2026-11-28` están divergidas: la comparación devuelve 446 commits exclusivos de integración y 129 exclusivos de foundation.
+- PR #195 está abierta como borrador, apunta a `main` y GitHub la marca `mergeable=false / dirty`.
+- PR #200 está apilada sobre la rama foundation y su migración de expediente sintético es byte a byte idéntica a la migración ya presente en integración, aunque usa otro nombre de archivo/versión.
+- PR #212 está apilada sobre #200 y propone otra implementación de autoridad CEO/guardas de administrador. Integración ya contiene ese ámbito mediante las migraciones `20261210120000_ceo_authority_manual_business_registration.sql` y `20261210150000_guard_admin_role_assignments.sql`, con un modelo distinto.
+- Por tanto, no fusionar ni copiar #195, #200 o #212 directamente sobre integración. Primero comparar cambios funcionales exclusivos y resolver divergencias sin duplicar RPC, políticas, triggers ni migraciones.
+
+### Siguiente ejecución
+1. Confirmar cuál de los dos proyectos Supabase es el destino autorizado del Centro privado y qué variables usa Cloudflare, en modo lectura.
+2. Comparar el esquema remoto con todas las migraciones de la rama, sin aplicar cambios.
+3. Preparar una validación de despliegue reversible y una prueba HTTP/browser del alta, aprobación CEO y expediente.
+4. Resolver los bloqueos encontrados en una rama de desarrollo basada en la rama correcta.
+5. No tocar producción ni aplicar migraciones remotas sin autorización expresa y específica.
+
+---
+
+## Corte vigente — 2026-12-11
 ## Corte vigente — 2026-12-11
 
 > Esta sección prevalece sobre las notas históricas que siguen debajo. No elimina el historial; indica el estado de la revisión actual.
