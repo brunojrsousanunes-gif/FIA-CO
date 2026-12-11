@@ -19,6 +19,18 @@ El flujo de producto prioritario es:
 
 Ese es el objetivo que debe verificarse. No presupongas que está terminado porque exista una pantalla, una función o una prueba aislada.
 
+**Objetivo principal no negociable:** conseguir una web desplegada y utilizable y un flujo empresarial implementado de extremo a extremo. La documentación, inventarios y auditorías son herramientas para llegar ahí; no son el producto ni deben convertirse en el trabajo principal.
+
+### Prioridad de ejecución
+1. Hacer funcionar en el entorno previsto el registro, el inicio de sesión y la solicitud de alta empresarial.
+2. Verificar que la aprobación manual del CEO crea la empresa y solo concede participación básica.
+3. Completar la operación real tripartita con vendedor, transportista y comprador, cada uno con su identidad y permisos.
+4. Completar seguimiento, confirmaciones, entrega, incidencias, resolución y cierre.
+5. Validar evidencias y seguridad antes de permitir su descarga o uso real.
+6. Solo después, abordar invitaciones de expansión, automatizaciones, marketplace e IA.
+
+**Regla de avance:** cada fase debe terminar con una prueba conectada al entorno de destino autorizado y con la web funcionando. CI aislado es necesario, pero no sustituye la comprobación de la web y de Supabase reales.
+
 ## 2. Lee los documentos en este orden
 
 1. **Este archivo:** reglas de orientación y contexto mínimo.
