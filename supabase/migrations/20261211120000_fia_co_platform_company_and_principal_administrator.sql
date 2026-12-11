@@ -282,7 +282,7 @@ begin
   return query
   select u.id,
          lower(u.email),
-         nullif(btrim(u.raw_user_meta_data->>'display_name'),''),
+         null::text,
          m.role,
          m.status,
          m.appointed_at
