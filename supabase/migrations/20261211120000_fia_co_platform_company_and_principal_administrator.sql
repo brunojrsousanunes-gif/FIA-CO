@@ -258,4 +258,45 @@ revoke all on function public.authorize_platform_team_role(uuid,text,text,text,u
 grant execute on function public.authorize_platform_team_role(uuid,text,text,text,uuid)
   to authenticated;
 
+
+-- Only the platform CEO can enumerate verified accounts for an internal
+-- FIA&CO appointment. This is deliberately not exposed to participant admins.
+create or replace function public.list_platform_team_candidates()
+returns table(
+  user_id uuid,
+  user_email text,
+  display_name text,
+  current_role text,
+  membership_status text,
+  appointed_at timestamptz
+)
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  if auth.uid() is null or not private.is_platform_ceo() then
+    raise exception 'PLATFORM_CEO_REQUIRED' using errcode='42501';
+  end if;
+
+  return query
+  select u.id,
+         lower(u.email),
+         nullif(btrim(u.raw_user_meta_data->>'display_name'),''),
+         m.role,
+         m.status,
+         m.appointed_at
+  from auth.users u
+  left join private.platform_team_memberships m on m.user_id=u.id
+  where u.email_confirmed_at is not null
+  order by case when m.status='active' then 0 else 1 end,
+           lower(u.email)
+  limit 200;
+end;
+$function$;
+
+revoke all on function public.list_platform_team_candidates() from public,anon;
+grant execute on function public.list_platform_team_candidates() to authenticated;
+
+
 commit;
