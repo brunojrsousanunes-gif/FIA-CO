@@ -1,4 +1,41 @@
-# FIA&CO
+# FIA&CO — actualización de continuidad y organización
+
+## Corte vigente — 2026-12-11
+
+> Esta sección prevalece sobre las notas históricas que siguen debajo. No elimina el historial; indica el estado de la revisión actual.
+
+### Referencia Git comprobada
+- Rama de integración inspeccionada: `work/fia-co-business-access-tripartite-integration`.
+- HEAD: `e82b486c5909c4d55812d7fbd118ac31d7d9c4e8`.
+- Comparación con `main`: 446 commits por delante y 3 por detrás.
+- Los 446 commits exclusivos no equivalen a 446 funcionalidades. Incluyen tests, fixes, seguridad, documentación, interfaz e infraestructura.
+- Rama documental de esta actualización: `docs/fia-co-repository-governance`, creada desde el HEAD anterior. Cambios documentales aislados; no modifica el código de producto.
+
+### Documentación maestra añadida
+- [Inventario del repositorio](REPOSITORY-INVENTORY-2026-12-11.md).
+- [Mapa de arquitectura y flujo empresarial](ARCHITECTURE-AND-FLOW-MAP.md).
+- [Registro de candidatos de limpieza](CLEANUP-CANDIDATES.md).
+- [Mapa maestro actualizado](PROJECT-MAP.md).
+
+### Decisiones de arquitectura que deben respetarse
+- La primera alta de empresa requiere revisión manual y aprobación del CEO.
+- Los permisos de administrador solo se conceden con autorización expresa del CEO.
+- Las invitaciones externas permanecen separadas; son para expansión posterior y no sustituyen el alta fundacional.
+- Los proyectos Supabase observados en el código no se deben unificar por comodidad. Primero debe definirse y probarse el contrato de intercambio mínimo, autenticado, autorizado, revocable y auditable.
+- El núcleo prioritario es el flujo completo alta → aprobación → participación → expediente tripartito → seguimiento → entrega → incidencias → cierre.
+- IA, marketplace, verticales y automatizaciones ampliadas no deben bloquear la primera versión operativa.
+
+### Límites del corte
+- No se ha modificado `main`, producción, datos remotos ni configuración privada de Cloudflare.
+- No se han aplicado migraciones ni desplegado Edge Functions.
+- No se han borrado archivos, ramas, commits o PR.
+- El inventario es parcial: quedan por recorrer dependencias de todo el repositorio, documentos legales/comerciales uno por uno, todas las PR y la configuración real de despliegue.
+
+### Próximo paso
+Continuar la auditoría por fases descritas en el inventario. Registrar cada hallazgo en la matriz de limpieza y el registro de trabajo. Ningún candidato pasa a retirada sin evidencia y autorización expresa.
+
+---
+
 
 ## Actualización de seguridad y continuidad — 2026-12-05
 
