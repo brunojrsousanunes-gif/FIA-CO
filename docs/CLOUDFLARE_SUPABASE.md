@@ -13,7 +13,7 @@ Configurar en **Settings → Environment variables**:
 - `SUPABASE_URL`: URL HTTPS del proyecto.
 - `SUPABASE_PUBLISHABLE_KEY`: clave pública que empieza por `sb_publishable_`.
 
-Comando opcional de build para generar la configuración pública:
+Comando de build requerido en Cloudflare Pages:
 
 ```sh
 node scripts/render-supabase-public-config.mjs
@@ -21,7 +21,14 @@ node scripts/render-supabase-public-config.mjs
 
 Directorio de salida: `frontend`.
 
-Estas variables no se convierten en secretas al usarlas en un sitio estático: su valor termina en el JavaScript descargado por el navegador. Su ventaja es permitir configuraciones diferentes por entorno y evitar ediciones manuales.
+Configura las variables por separado en **Preview** y **Production**:
+
+- **Preview**: URL y clave pública del proyecto Supabase TEST `fsqekjbjmewzdozwvqgt`.
+- **Production**: URL y clave pública del proyecto de producción `etttredbkbcgqwciipls`.
+
+El generador escribe la configuración pública del navegador y actualiza a la vez el `connect-src` de `frontend/_headers` y de las dos páginas del centro de operaciones. Así la CSP y el proyecto Supabase seleccionado no se contradicen. Si el comando no se ejecuta en el build, una vista previa puede bloquear las peticiones aunque la URL de JavaScript sea correcta.
+
+Estas variables no se convierten en secretas al usarlas en un sitio estático: su valor termina en el JavaScript descargado por el navegador. Usa únicamente claves `sb_publishable_…`; nunca una clave secreta.
 
 ## Secretos de servidor
 
