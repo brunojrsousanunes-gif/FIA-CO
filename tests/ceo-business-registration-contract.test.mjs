@@ -58,3 +58,13 @@ assert.doesNotMatch(
   /businessRegistrationAvailable/,
   'a denied read of prior requests must not block the protected registration RPC'
 );
+
+const initialCeoBootstrap = fs.readFileSync(
+  'supabase/runbooks/initial-ceo-bootstrap-test.sql', 'utf8'
+);
+assert.match(initialCeoBootstrap, /target_user_id uuid := null/);
+assert.match(initialCeoBootstrap, /where u\.id=target_user_id[\s\S]*?u\.email_confirmed_at is not null/);
+assert.match(initialCeoBootstrap, /PLATFORM_CEO_AUTHORITY_ALREADY_BOUND/);
+assert.match(initialCeoBootstrap, /CEO_PROFILE_ALREADY_EXISTS_REVIEW_REQUIRED/);
+assert.match(initialCeoBootstrap, /private\.platform_authority_binding_events/);
+assert.ok(initialCeoBootstrap.indexOf('insert into private.platform_authorities') < initialCeoBootstrap.indexOf('insert into public.profiles'));
