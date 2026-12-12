@@ -82,6 +82,25 @@
 <p data-ceo-authority-state role="status" aria-live="polite"></p>
 <div data-ceo-authority-candidates></div>
 </section>
+<section class="platform-team-panel" data-platform-team-panel hidden>
+<h2>Equipo interno FIA&CO · control CEO</h2>
+<p>Solo el CEO puede nombrar o revocar al administrador principal y al equipo interno. Cada decisión requiere motivo y queda registrada. No se asignan permisos al crear una cuenta.</p>
+<form data-platform-team-form>
+<label>Cuenta registrada<select name="target_user" data-platform-team-user required></select></label>
+<label>Rol de plataforma<select name="target_role" required><option value="principal_administrator">Administrador principal</option><option value="administrator">Administrador</option><option value="staff">Personal</option></select></label>
+<label>Decisión<select name="decision" required><option value="grant">Nombrar / reactivar</option><option value="revoke">Revocar</option></select></label>
+<label>Motivo de la decisión<input name="reason" minlength="3" maxlength="240" required placeholder="Motivo de la autorización"></label>
+<button type="submit">Registrar decisión del CEO</button>
+</form>
+<p data-platform-team-state role="status" aria-live="polite"></p>
+<div data-platform-team-candidates></div>
+</section>
+<section class="platform-operations-panel" data-platform-operations-panel hidden>
+<h2>Resumen operativo de plataforma</h2>
+<p>Vista limitada para CEO y administrador principal. Muestra estados, participantes, entregas e incidencias; no expone importes, costes ni márgenes.</p>
+<p data-platform-operations-state role="status" aria-live="polite"></p>
+<div data-platform-operations-list></div>
+</section>
 <section class="access-request" data-access-request hidden>
 <h2>Solicitar acceso piloto</h2>
 <p>Tu cuenta todavía no pertenece a ninguna empresa. Registra tu empresa en el formulario de alta; el CEO revisará la solicitud antes de habilitar operaciones.</p>
