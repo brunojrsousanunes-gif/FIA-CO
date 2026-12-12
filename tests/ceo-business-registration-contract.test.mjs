@@ -43,3 +43,8 @@ assert.match(integration, /CEO_EMAIL_CHANGE_DID_NOT_REVOKE_AUTHORITY/);
 assert.match(integration, /UNVERIFIED_CEO_EMAIL_ACCEPTED/);
 
 console.log('CEO authority and manual business registration contract: PASS');
+
+assert.match(privateUi, /Cuenta creada y sesión iniciada/);
+assert.match(privateUi, /no ha devuelto una sesión inmediata/);
+assert.match(privateUi, /El estado de solicitudes anteriores no está disponible/);
+assert.doesNotMatch(privateUi, /El backend de altas manuales todavía no está desplegado en este entorno/);
