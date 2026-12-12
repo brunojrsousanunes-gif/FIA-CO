@@ -282,6 +282,51 @@ select public.create_operation_draft(
 ) as operation_id \gset
 select set_config('fia.operation_id', :'operation_id', false);
 
+-- A retry with the same actor, request key and payload must return the
+-- original draft. Reusing the key for a different payload must be rejected.
+do $draft_idempotency_replay$
+declare
+  replay_operation_id uuid;
+  created_event_count integer;
+begin
+  replay_operation_id := public.create_operation_draft(
+    'Entrega de pieza industrial — ensayo integral CI',
+    'goods_delivery',
+    current_setting('fia.seller_org_id')::uuid,
+    current_setting('fia.seller_org_id')::uuid,
+    current_setting('fia.carrier_org_id')::uuid,
+    current_setting('fia.buyer_org_id')::uuid,
+    '81000000-0000-0000-0000-000000000001'
+  );
+  if replay_operation_id is distinct from current_setting('fia.operation_id')::uuid then
+    raise exception 'DRAFT_IDEMPOTENCY_REPLAY_RETURNED_DIFFERENT_OPERATION';
+  end if;
+  select count(*) into created_event_count
+  from public.operation_audit_events
+  where actor_id='71000000-0000-0000-0000-000000000012'
+    and request_id='81000000-0000-0000-0000-000000000001'
+    and event_type='operation.created';
+  if created_event_count<>1 then
+    raise exception 'DRAFT_IDEMPOTENCY_REPLAY_DUPLICATED_AUDIT_EVENT';
+  end if;
+
+  begin
+    perform public.create_operation_draft(
+      'Otro título con la misma clave',
+      'goods_delivery',
+      current_setting('fia.seller_org_id')::uuid,
+      current_setting('fia.seller_org_id')::uuid,
+      current_setting('fia.carrier_org_id')::uuid,
+      current_setting('fia.buyer_org_id')::uuid,
+      '81000000-0000-0000-0000-000000000001'
+    );
+    raise exception 'DRAFT_IDEMPOTENCY_KEY_REUSE_ACCEPTED';
+  exception when invalid_parameter_value then
+    if sqlerrm <> 'IDEMPOTENCY_KEY_REUSED' then raise; end if;
+  end;
+end
+$draft_idempotency_replay$;
+
 -- The buyer must not discover the draft or its participant row before the
 -- seller explicitly publishes invitations.
 reset role;
