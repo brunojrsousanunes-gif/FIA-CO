@@ -335,7 +335,11 @@ assert.doesNotMatch(privateOperationCenterJs, /operations\?select=[^'\u0060]*amo
 assert.ok(ownerMembershipHardening.includes('revoke select (amount_cents, currency) on public.operations from anon, authenticated;'));
 assert.ok(ownerMembershipHardening.includes('drop policy if exists organizations_visible_select on public.organizations;'));
 const privateOperationCenterHtml = fs.readFileSync('frontend/operation-center-private.html', 'utf8');
-assert.match(privateOperationCenterHtml, /connect-src https:\/\/etttredbkbcgqwciipls\.supabase\.co/i);
+const browserSupabaseConfig = fs.readFileSync('frontend/js/supabase-public-config.js', 'utf8');
+const configuredSupabaseUrl = browserSupabaseConfig.match(/SUPABASE_URL = '([^']+)'/)?.[1];
+assert.ok(configuredSupabaseUrl, 'the browser must have a configured Supabase project URL');
+assert.ok(privateOperationCenterHtml.includes(`connect-src ${configuredSupabaseUrl}`),
+  'the private operation center must allow its configured Supabase project');
 assert.match(privateOperationCenterHtml, /data-login-form/);
 assert.match(privateOperationCenterHtml, /data-register-form/);
 assert.match(privateOperationCenterHtml, /data-business-registration-form/);
