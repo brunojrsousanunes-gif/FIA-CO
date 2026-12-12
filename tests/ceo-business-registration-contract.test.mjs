@@ -92,3 +92,14 @@ assert.match(publicOperationsPage, /connect-src 'self' https:\/\/fsqekjbjmewzdoz
 assert.match(publicOperationsClient, /const SB_URL='https:\/\/fsqekjbjmewzdozwvqgt\.supabase\.co'/);
 assert.doesNotMatch(publicOperationsPage + publicOperationsClient, /etttredbkbcgqwciipls/,
   'RAMA 2 preview must never connect to the production Supabase project');
+
+const ceoBootstrapRunbook = fs.readFileSync('docs/runbooks/INITIAL_CEO_BINDING_TEST.md', 'utf8');
+assert.match(ceoBootstrapRunbook, /fsqekjbjmewzdozwvqgt/);
+assert.match(ceoBootstrapRunbook, /CEO_UUID_EMAIL_MISMATCH/);
+assert.match(ceoBootstrapRunbook, /SUPABASE_AUTH_EMAIL_STATE_NOT_CONFIRMED/);
+assert.match(ceoBootstrapRunbook, /platform_authority_binding_events/);
+assert.match(ceoBootstrapRunbook, /platform_authorities/);
+assert.match(ceoBootstrapRunbook, /platform_role\)\s*values\s*\(v_target_user_id, 'CEO FIA&CO', 'admin'\)/);
+assert.doesNotMatch(ceoBootstrapRunbook, /update\s+auth\.users|set\s+email_confirmed_at/i,
+  'the CEO bootstrap must never fake Supabase email verification');
+assert.match(ceoBootstrapRunbook, /CEO_PROFILE_ALREADY_EXISTS_REVIEW_REQUIRED/);
