@@ -8,6 +8,8 @@ assert.match(worker,/CACHE_NAME='fia-co-public-v2'/);
 assert.match(worker,/cache\.put\(request,response\.clone\(\)\)/);
 assert.match(worker,/cache\.match\(request\)/);
 assert.match(worker,/request\.mode==='navigate'/);
+assert.match(worker,/url\.pathname\.endsWith\('\/operation-center-private\.html'\)\)return;/,
+  'the private authenticated operations route must bypass the public service-worker cache');
 assert.match(worker,/request\.destination/);
 assert.match(worker,/await fetch\(request\)/);
 assert.match(worker,/key!==CACHE_NAME/);
