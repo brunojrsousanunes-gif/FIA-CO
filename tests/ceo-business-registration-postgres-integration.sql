@@ -8,6 +8,14 @@ insert into auth.users(id,email,email_confirmed_at) values
  ('71000000-0000-0000-0000-000000000010','applicant-two@example.test',statement_timestamp()),
  ('71000000-0000-0000-0000-000000000011','other-admin@example.test',statement_timestamp());
 
+insert into private.platform_authority_binding_events
+ (authority_key,target_user_id,target_email,actor_email,actor_database_role,action,request_key,event_data)
+values
+ ('platform_ceo','71000000-0000-0000-0000-000000000008',
+  'brunojrsousanunes@gmail.com','ci-bootstrap@example.test',current_user,'bound',
+  '74000000-0000-0000-0000-000000000008',
+  jsonb_build_object('source','postgres-integration-ci','reason','synthetic controlled bootstrap'));
+
 insert into private.platform_authorities
  (authority_key,user_id,email_at_binding,status)
 values
