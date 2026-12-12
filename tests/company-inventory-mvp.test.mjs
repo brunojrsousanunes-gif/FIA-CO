@@ -399,8 +399,9 @@ assert.doesNotMatch(platformOperationsOverview, /amount_cents|total_cost_cents|c
 const ceoBootstrapAudit = fs.readFileSync(
   'supabase/migrations/20261212020000_platform_ceo_bootstrap_audit.sql', 'utf8'
 );
-assert.match(ceoBootstrapAudit, /create table if not exists private\\.platform_authority_binding_events/i);
-assert.match(ceoBootstrapAudit, /alter table private\\.platform_authority_binding_events enable row level security/i);
-assert.match(ceoBootstrapAudit, /revoke all on table private\\.platform_authority_binding_events[\\s\\S]*?authenticated,service_role/i);
+assert.ok(ceoBootstrapAudit.includes('create table if not exists private.platform_authority_binding_events'));
+assert.ok(ceoBootstrapAudit.includes('alter table private.platform_authority_binding_events enable row level security'));
+assert.ok(ceoBootstrapAudit.includes('revoke all on table private.platform_authority_binding_events'));
+assert.ok(ceoBootstrapAudit.includes('authenticated,service_role'));
 
 console.log('company inventory MVP security and migration history contract: ok');
