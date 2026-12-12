@@ -1214,9 +1214,6 @@ begin
 end
 $least_privilege_table_grants$;
 
-select 'FULL MIGRATION CHAIN + INCIDENT + TRUST + PRIVATE PROFILE TESTS: PASS' as result;
-
-
 -- Authorization must be evaluated before acquiring inventory item row locks.
 -- This guards against avoidable lock contention from authenticated non-managers.
 do $inventory_authorization_precedes_item_locks$
@@ -1269,3 +1266,5 @@ begin
   end if;
 end
 $operation_owner_reference_column_grant$;
+
+select 'FULL MIGRATION CHAIN + INCIDENT + TRUST + PRIVATE PROFILE TESTS: PASS' as result;
