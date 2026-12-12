@@ -8,6 +8,8 @@ const allowlist = fs.readFileSync('config/pages-public-allowlist.txt', 'utf8');
 const headers = fs.readFileSync('frontend/_headers', 'utf8');
 const envExample = fs.readFileSync('.env.example', 'utf8');
 const privateHtml = fs.readFileSync('frontend/operation-center-private.html', 'utf8');
+const privateJs = fs.readFileSync('frontend/js/operation-center-private.js', 'utf8');
+const supabasePublicConfig = fs.readFileSync('frontend/js/supabase-public-config.js', 'utf8');
 const rules = fs.readFileSync('skills/fia-co-project/references/operating-rules.md', 'utf8');
 const audit = fs.readFileSync('core/audit/audit-log.mjs', 'utf8');
 
@@ -15,8 +17,17 @@ assert.match(demo, /sessionStorage\.getItem\(STORAGE_KEY\)/);
 assert.match(demo, /sessionStorage\.setItem\(STORAGE_KEY,JSON\.stringify\(next\)\)/);
 assert.doesNotMatch(demo, /localStorage\.(?:getItem|setItem)\(STORAGE_KEY/);
 assert.match(appTest, /session-scoped key/);
-assert.equal(allowlist.includes('operation-center-private.html'), false);
-assert.equal(allowlist.includes('js/operation-center-private.js'), false);
+assert.equal(allowlist.includes('operation-center-private.html'), true);
+assert.equal(allowlist.includes('js/operation-center-private.js'), true);
+assert.match(privateHtml, /robots[^>]*noindex,nofollow,noarchive/i);
+assert.match(privateHtml, /connect-src https:\/\/etttredbkbcgqwciipls\.supabase\.co/i);
+assert.match(privateJs, /createSupabaseBrowserClient/);
+assert.doesNotMatch(privateJs, /service_role|SUPABASE_SECRET_KEY|localStorage/i);
+assert.match(supabasePublicConfig, /SUPABASE_PUBLISHABLE_KEY\s*=\s*'sb_publishable_/);
+assert.doesNotMatch(supabasePublicConfig, /service_role|SUPABASE_SECRET_KEY|sb_secret_/i);
+assert.match(headers, /connect-src 'self' https:\/\/etttredbkbcgqwciipls\.supabase\.co/i);
+assert.match(fs.readFileSync('frontend/operation-center.html', 'utf8'), /connect-src 'none'/i,
+  'the public synthetic demo must remain disconnected from the production backend');
 assert.match(headers, /Content-Security-Policy:/);
 assert.match(headers, /X-Frame-Options: DENY/);
 assert.match(envExample, /Never place SUPABASE_SECRET_KEY or service_role/);
