@@ -30,6 +30,44 @@ begin
 end
 $platform_ceo_is_bound_by_migration$;
 
+-- 0) New functions must not inherit client EXECUTE privileges by default.
+do $function_default_execute_is_revoked$
+declare
+  global_function_acl aclitem[];
+  public_schema_function_acl aclitem[];
+begin
+  select coalesce(
+    (select d.defaclacl from pg_default_acl d
+     where d.defaclrole='postgres'::regrole::oid
+       and d.defaclnamespace=0 and d.defaclobjtype='f'),
+    acldefault('f','postgres'::regrole::oid)
+  ) into global_function_acl;
+
+  if exists (
+    select 1 from aclexplode(global_function_acl) acl
+    where acl.grantee=0 and acl.privilege_type='EXECUTE'
+  ) then
+    raise exception 'UNSAFE_GLOBAL_FUNCTION_DEFAULT_PUBLIC_EXECUTE_REMAINS';
+  end if;
+
+  select coalesce(
+    (select d.defaclacl from pg_default_acl d
+     where d.defaclrole='postgres'::regrole::oid
+       and d.defaclnamespace='public'::regnamespace::oid
+       and d.defaclobjtype='f'),
+    acldefault('f','postgres'::regrole::oid)
+  ) into public_schema_function_acl;
+
+  if exists (
+    select 1 from aclexplode(public_schema_function_acl) acl
+    where acl.grantee in ('anon'::regrole::oid,'authenticated'::regrole::oid)
+      and acl.privilege_type='EXECUTE'
+  ) then
+    raise exception 'UNSAFE_PUBLIC_FUNCTION_DEFAULT_CLIENT_EXECUTE_REMAINS';
+  end if;
+end
+$function_default_execute_is_revoked$;
+
 -- CEO 008 is created and bound by the preceding CEO registration integration test.
 -- New synthetic applicants are isolated to this CI database.
 insert into auth.users(id,email,email_confirmed_at) values
