@@ -5,6 +5,7 @@ name: MVP tests
 # Verify private onboarding markup and API cache version in the same battery.
 # Preview branch uses an isolated Supabase test project; never deploys to production.
 # CSP contract tests derive the allowed project from the active branch configuration.
+# Run the complete migration and operation flow tests after each preview configuration fix.
 
 on:
   workflow_dispatch:
