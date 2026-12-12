@@ -50,7 +50,8 @@ const expectedNewMigrations = [
   '20261210150000_guard_admin_role_assignments.sql',
   '20261210160000_platform_ceo_authority_appointments_and_approved_partner_search.sql',
   '20261212015051_fia_co_platform_company_and_principal_administrator.sql',
-  '20261212015052_platform_admin_operations_overview.sql'
+  '20261212015052_platform_admin_operations_overview.sql',
+  '20261212020000_platform_ceo_bootstrap_audit.sql'
 ];
 const operationRpcHardening = fs.readFileSync(
   'supabase/migrations/20261115020000_harden_operation_rpc_idempotency.sql', 'utf8'
@@ -393,5 +394,13 @@ assert.match(platformOperationsOverview, /create or replace function private\.ca
 assert.match(platformOperationsOverview, /create or replace function public\.list_platform_operations_overview[\s\S]*?private\.can_view_platform_operations\(\)/i);
 assert.doesNotMatch(platformOperationsOverview, /amount_cents|total_cost_cents|calculated_margin_cents/i,
   'platform operations overview must not expose financial amounts or margins');
+
+
+const ceoBootstrapAudit = fs.readFileSync(
+  'supabase/migrations/20261212020000_platform_ceo_bootstrap_audit.sql', 'utf8'
+);
+assert.match(ceoBootstrapAudit, /create table if not exists private\\.platform_authority_binding_events/i);
+assert.match(ceoBootstrapAudit, /alter table private\\.platform_authority_binding_events enable row level security/i);
+assert.match(ceoBootstrapAudit, /revoke all on table private\\.platform_authority_binding_events[\\s\\S]*?authenticated,service_role/i);
 
 console.log('company inventory MVP security and migration history contract: ok');
