@@ -5,8 +5,9 @@
 -- All identities, organizations, permissions and operations below are synthetic CI fixtures.
 -- No hosted Supabase project, real Auth account, email, or external provider is used.
 
--- The clean-room workflow seeds the pre-existing verified CEO account
--- before migrations. The migration must bind the platform authority itself.
+-- The clean-room workflow creates the synthetic Auth identity before migrations,
+-- then binds the exact UUID explicitly with an audit event after migrations.
+-- No migration may infer or auto-assign CEO authority from an email address.
 do $platform_ceo_is_bound_by_migration$
 begin
   if not exists (
