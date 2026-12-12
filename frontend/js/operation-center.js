@@ -24,8 +24,8 @@ $('[data-reset]').addEventListener('click',reset);download.addEventListener('cli
 
  // Authenticated backend connection. Only a publishable key is present in the
  // browser; all data access is governed by Supabase RLS and column privileges.
- const SB_URL='https://etttredbkbcgqwciipls.supabase.co';
- const SB_PUBLIC_KEY='sb_publishable_xds7pTBOHvywaLIpg4W3eA_d_guZbA9';
+ const SB_URL='https://fsqekjbjmewzdozwvqgt.supabase.co';
+ const SB_PUBLIC_KEY='sb_publishable_BTL_tB8YHBTE3hOfQ35_pQ_2EaoPNWR';
  const loginForm=$('[data-backend-login]');
  const backendState=$('[data-backend-state]');
  const backendMessage=$('[data-backend-message]');
