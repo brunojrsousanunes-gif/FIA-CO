@@ -636,14 +636,15 @@ begin
     end if;
 
     if has_table_privilege('authenticated',table_row.oid,'DELETE')
-       and table_row.relname not in ('logistics_quotes','operation_cost_items') then
+       and table_row.relname <> 'operation_cost_items' then
       raise exception 'AUTHENTICATED_DELETE_WITHOUT_DELETE_POLICY:%',table_row.relname;
     end if;
   end loop;
 
-  if not has_table_privilege('authenticated','public.logistics_quotes','DELETE')
+  if has_table_privilege('authenticated','public.logistics_quotes','DELETE')
+     or not has_function_privilege('authenticated','public.delete_logistics_quote(uuid,uuid)','EXECUTE')
      or not has_table_privilege('authenticated','public.operation_cost_items','DELETE') then
-    raise exception 'LEGITIMATE_QUOTE_OR_COST_DELETE_PERMISSION_REMOVED';
+    raise exception 'QUOTE_RPC_OR_COST_DELETE_PERMISSION_INVALID';
   end if;
 
   if exists (
