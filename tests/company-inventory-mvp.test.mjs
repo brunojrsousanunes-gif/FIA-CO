@@ -110,10 +110,7 @@ assert.ok(postgresIntegration.includes('DRAFT_IDEMPOTENCY_KEY_REUSE_ACCEPTED'),
 assert.match(postgresIntegration, /create_operation_draft\([\s\S]*?Entrega de pieza industrial — ensayo integral CI[\s\S]*?81000000-0000-0000-0000-000000000001/i,
   'draft idempotency must be exercised by the three-company PostgreSQL integration');
 
-const operationRpcHardening = fs.readFileSync(
-  'supabase/migrations/20261115020000_harden_operation_rpc_idempotency.sql', 'utf8'
-);
-assert.match(operationRpcHardening, /create or replace function public\\.create_synthetic_part_recovery[\\s\\S]*?IDEMPOTENCY_KEY_REUSED[\\s\\S]*?recovery\\.created[\\s\\S]*?recovery\\.linked/i,
+assert.match(operationRpcHardening, /create or replace function public\.create_synthetic_part_recovery[\s\S]*?IDEMPOTENCY_KEY_REUSED[\s\S]*?recovery\.created[\s\S]*?recovery\.linked/i,
   'synthetic recovery must enforce idempotency and audit-link integrity in the server migration');
 
 const l3AndReservationHardening = fs.readFileSync(
