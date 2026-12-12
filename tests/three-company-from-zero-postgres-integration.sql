@@ -23,15 +23,25 @@ begin
       and u.email_confirmed_at is not null
       and p.platform_role='admin'
   ) then
-    raise exception 'MIGRATION_DID_NOT_BIND_VERIFIED_PLATFORM_CEO';
+    raise exception 'EXPLICIT_CEO_BOOTSTRAP_FIXTURE_MISSING';
   end if;
   if (select count(*) from private.platform_authorities where authority_key='platform_ceo')<>1 then
     raise exception 'PLATFORM_CEO_BINDING_NOT_UNIQUE';
   end if;
+  if not exists (
+    select 1 from private.platform_authority_binding_events e
+    where e.authority_key='platform_ceo'
+      and e.target_user_id='71000000-0000-0000-0000-000000000008'
+      and e.target_email='brunojrsousanunes@gmail.com'
+      and e.actor_email='ci-bootstrap@example.test'
+      and e.action='bound'
+  ) then
+    raise exception 'CEO_BOOTSTRAP_AUDIT_EVENT_MISSING';
+  end if;
 end
 $platform_ceo_is_bound_by_migration$;
 
--- CEO 008 is created and bound by the preceding CEO registration integration test.
+-- CEO 008 is the exact-UUID identity explicitly bootstrapped by the clean-room workflow.
 -- New synthetic applicants are isolated to this CI database.
 insert into auth.users(id,email,email_confirmed_at) values
  ('71000000-0000-0000-0000-000000000012','seller-applicant@example.test',statement_timestamp()),
