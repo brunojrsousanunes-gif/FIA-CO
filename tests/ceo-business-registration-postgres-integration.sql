@@ -358,6 +358,11 @@ begin
 end
 $direct_company_admin_revocation_requires_ceo_rpc$;
 
+-- Email verification gates an appointment, not the CEO's ability to revoke it.
+update auth.users
+set email_confirmed_at=null
+where id='71000000-0000-0000-0000-000000000009';
+
 set role authenticated;
 select public.authorize_organization_admin(
   current_setting('test.approved_organization_id')::uuid,
@@ -383,6 +388,10 @@ begin
   end if;
 end
 $company_admin_revoke_is_audited$;
+
+update auth.users
+set email_confirmed_at=statement_timestamp()
+where id='71000000-0000-0000-0000-000000000009';
 
 set role authenticated;
 select public.authorize_platform_admin(
