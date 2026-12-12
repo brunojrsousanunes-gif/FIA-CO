@@ -48,3 +48,13 @@ assert.match(privateUi, /Cuenta creada y sesión iniciada/);
 assert.match(privateUi, /no ha devuelto una sesión inmediata/);
 assert.match(privateUi, /El estado de solicitudes anteriores no está disponible/);
 assert.doesNotMatch(privateUi, /El backend de altas manuales todavía no está desplegado en este entorno/);
+
+const registrationSubmit = privateUi.match(
+  /async function submitBusinessRegistration\(event\)\{[\s\S]*?\n\}/
+)?.[0] ?? '';
+assert.match(registrationSubmit, /rpc\/request_business_registration/);
+assert.doesNotMatch(
+  registrationSubmit,
+  /businessRegistrationAvailable/,
+  'a denied read of prior requests must not block the protected registration RPC'
+);
