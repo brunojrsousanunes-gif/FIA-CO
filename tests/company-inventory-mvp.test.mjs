@@ -48,7 +48,9 @@ const expectedNewMigrations = [
   '20261210130000_create_synthetic_three_party_operation_draft.sql',
   '20261210140000_harden_pilot_access_request_retry.sql',
   '20261210150000_guard_admin_role_assignments.sql',
-  '20261210160000_platform_ceo_authority_appointments_and_approved_partner_search.sql'
+  '20261210160000_platform_ceo_authority_appointments_and_approved_partner_search.sql',
+  '20261212015051_fia_co_platform_company_and_principal_administrator.sql',
+  '20261212015052_platform_admin_operations_overview.sql'
 ];
 const operationRpcHardening = fs.readFileSync(
   'supabase/migrations/20261115020000_harden_operation_rpc_idempotency.sql', 'utf8'
@@ -374,5 +376,22 @@ assert.match(operationCenterJs, /window\.addEventListener\('pagehide',\(\)=>\{ba
 
 
 
+
+
+const platformCompanyAndPrincipalAdmin = fs.readFileSync(
+  'supabase/migrations/20261212015051_fia_co_platform_company_and_principal_administrator.sql', 'utf8'
+);
+assert.match(platformCompanyAndPrincipalAdmin, /create table if not exists private\\.platform_company_profile/i);
+assert.match(platformCompanyAndPrincipalAdmin, /create table if not exists private\\.platform_team_memberships/i);
+assert.match(platformCompanyAndPrincipalAdmin, /create or replace function public\\.authorize_platform_team_role[\\s\\S]*?private\\.is_platform_ceo\\(\\)/i);
+assert.match(platformCompanyAndPrincipalAdmin, /create or replace function public\\.list_platform_team_candidates[\\s\\S]*?private\\.is_platform_ceo\\(\\)/i);
+
+const platformOperationsOverview = fs.readFileSync(
+  'supabase/migrations/20261212015052_platform_admin_operations_overview.sql', 'utf8'
+);
+assert.match(platformOperationsOverview, /create or replace function private\\.can_view_platform_operations/i);
+assert.match(platformOperationsOverview, /create or replace function public\\.list_platform_operations_overview[\\s\\S]*?private\\.can_view_platform_operations\\(\\)/i);
+assert.doesNotMatch(platformOperationsOverview, /amount_cents|total_cost_cents|calculated_margin_cents/i,
+  'platform operations overview must not expose financial amounts or margins');
 
 console.log('company inventory MVP security and migration history contract: ok');
