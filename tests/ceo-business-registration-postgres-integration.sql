@@ -289,6 +289,34 @@ begin
 end
 $privileged_sql_cannot_bypass_company_admin_guard$;
 
+-- A company administrator appointment must not target an account
+-- whose email is currently unverified, even when the CEO makes the request.
+update auth.users
+set email_confirmed_at=null
+where id='71000000-0000-0000-0000-000000000009';
+
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000008';
+set role authenticated;
+do $unverified_company_admin_cannot_be_granted$
+begin
+  begin
+    perform public.authorize_organization_admin(
+      current_setting('test.approved_organization_id')::uuid,
+      '71000000-0000-0000-0000-000000000009','grant',
+      '74000000-0000-0000-0000-000000000210'
+    );
+    raise exception 'UNVERIFIED_USER_RECEIVED_COMPANY_ADMIN';
+  exception when insufficient_privilege then
+    if sqlerrm <> 'TARGET_USER_VERIFIED_EMAIL_REQUIRED' then raise; end if;
+  end;
+end
+$unverified_company_admin_cannot_be_granted$;
+reset role;
+
+update auth.users
+set email_confirmed_at=statement_timestamp()
+where id='71000000-0000-0000-0000-000000000009';
+
 set role authenticated;
 -- Admin roles can be granted and revoked only through CEO-authorized RPCs.
 select public.authorize_organization_admin(
