@@ -107,7 +107,7 @@ assert.ok(postgresIntegration.includes('DRAFT_IDEMPOTENCY_REPLAY_DUPLICATED_AUDI
   'three-company integration must verify draft retries do not duplicate audit events');
 assert.ok(postgresIntegration.includes('DRAFT_IDEMPOTENCY_KEY_REUSE_ACCEPTED'),
   'three-company integration must reject a different payload with the same request key');
-assert.match(postgresIntegration, /create_operation_draft\\([\\s\\S]*?Entrega de pieza industrial — ensayo integral CI[\\s\\S]*?81000000-0000-0000-0000-000000000001/i,
+assert.match(postgresIntegration, /create_operation_draft\([\s\S]*?Entrega de pieza industrial — ensayo integral CI[\s\S]*?81000000-0000-0000-0000-000000000001/i,
   'draft idempotency must be exercised by the three-company PostgreSQL integration');
 
 const operationRpcHardening = fs.readFileSync(
