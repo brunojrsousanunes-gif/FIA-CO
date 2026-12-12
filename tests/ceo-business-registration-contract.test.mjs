@@ -103,3 +103,7 @@ assert.match(ceoBootstrapRunbook, /platform_role\)\s*values\s*\(v_target_user_id
 assert.doesNotMatch(ceoBootstrapRunbook, /update\s+auth\.users|set\s+email_confirmed_at/i,
   'the CEO bootstrap must never fake Supabase email verification');
 assert.match(ceoBootstrapRunbook, /CEO_PROFILE_ALREADY_EXISTS_REVIEW_REQUIRED/);
+
+assert.match(privateHtml, /Administrador principal · supervisión limitada/);
+assert.match(privateHtml, /aprobaciones de empresas, las autorizaciones L3 y los nombramientos siguen reservados al CEO/);
+assert.match(privateUi, /Supervisión limitada de operaciones FIA&CO/);
