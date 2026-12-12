@@ -53,7 +53,8 @@ const expectedNewMigrations = [
   '20261212015052_platform_admin_operations_overview.sql',
   '20261212225308_platform_ceo_bootstrap_audit.sql',
   '20261213120000_grant_operation_owner_reference_to_authenticated.sql',
-  '20261213130000_require_verified_email_for_organization_admin.sql'
+  '20261213130000_require_verified_email_for_organization_admin.sql',
+  '20261213140000_allow_revoke_unverified_company_admin.sql'
 ];
 const operationRpcHardening = fs.readFileSync(
   'supabase/migrations/20261115020000_harden_operation_rpc_idempotency.sql', 'utf8'
