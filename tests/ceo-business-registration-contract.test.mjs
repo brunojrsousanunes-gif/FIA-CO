@@ -85,8 +85,9 @@ assert.doesNotMatch(platformOverviewRenderer, /amount_cents|total_cost_cents|cal
 const publicHome = fs.readFileSync('frontend/index.html', 'utf8');
 const publicOperationsPage = fs.readFileSync('frontend/operation-center.html', 'utf8');
 const publicOperationsClient = fs.readFileSync('frontend/js/operation-center.js', 'utf8');
-assert.match(publicHome, /href="operation-center-private\.html"/);
-assert.match(publicOperationsPage, /href="operation-center-private\.html"/);
+assert.doesNotMatch(publicHome, /operation-center-private\.html/);
+assert.doesNotMatch(publicOperationsPage, /operation-center-private\.html/);
+assert.ok(privateHtml.includes('data-register-form'), 'the private pilot route contains account registration but is not published in the public navigation');
 assert.match(publicOperationsPage, /connect-src 'self' https:\/\/fsqekjbjmewzdozwvqgt\.supabase\.co/);
 assert.match(publicOperationsClient, /const SB_URL='https:\/\/fsqekjbjmewzdozwvqgt\.supabase\.co'/);
 assert.doesNotMatch(publicOperationsPage + publicOperationsClient, /etttredbkbcgqwciipls/,
