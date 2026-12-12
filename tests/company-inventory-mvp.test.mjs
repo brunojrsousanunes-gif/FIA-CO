@@ -341,7 +341,7 @@ assert.ok(ownerMembershipHardening.includes('revoke select (amount_cents, curren
 assert.ok(ownerMembershipHardening.includes('drop policy if exists organizations_visible_select on public.organizations;'));
 const operationCenterHtml = fs.readFileSync('frontend/operation-center.html', 'utf8');
 const operationCenterJs = fs.readFileSync('frontend/js/operation-center.js', 'utf8');
-assert.match(operationCenterHtml, /connect-src 'self' https:\/\/etttredbkbcgqwciipls\.supabase\.co/i);
+assert.match(operationCenterHtml, /connect-src 'self' https:\/\/fsqekjbjmewzdozwvqgt\.supabase\.co/i);
 assert.match(operationCenterHtml, /data-backend-login/);
 assert.match(operationCenterHtml, /data-backend-results/);
 assert.match(operationCenterHtml, /data-backend-create/);
