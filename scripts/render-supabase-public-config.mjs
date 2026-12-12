@@ -17,4 +17,15 @@ if(!key.startsWith('sb_publishable_')&&key.split('.').length!==3)throw new Error
 
 const source=`// Generated at build time. This file contains public browser configuration only.\nexport const SUPABASE_URL = ${JSON.stringify(parsed.origin)};\nexport const SUPABASE_PUBLISHABLE_KEY = ${JSON.stringify(key)};\n`;
 fs.writeFileSync(target,source,{encoding:'utf8',mode:0o600});
+
+function updateConnectSource(filePath,label){
+  const current=fs.readFileSync(filePath,'utf8');
+  const pattern=/(connect-src\s+'self'\s+)https:\/\/[a-z0-9-]+\.supabase\.co(\s*;)/i;
+  if(!pattern.test(current))throw new Error(label+' does not contain one explicit Supabase connect-src host');
+  fs.writeFileSync(filePath,current.replace(pattern,'$1'+parsed.origin+'$2'),{encoding:'utf8',mode:0o644});
+}
+
+updateConnectSource(path.join(root,'frontend/_headers'),'Cloudflare _headers');
+updateConnectSource(path.join(root,'frontend/operation-center.html'),'Public operations page CSP');
+updateConnectSource(path.join(root,'frontend/operation-center-private.html'),'Private operations page CSP');
 console.log('Supabase public browser configuration generated.');
