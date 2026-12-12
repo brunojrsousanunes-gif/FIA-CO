@@ -3,6 +3,7 @@ name: MVP tests
 # Migration validation is required before any production rollout.
 # Exercise CEO and company-admin grants only in disposable CI PostgreSQL.
 # Verify private onboarding markup and API cache version in the same battery.
+# Preview branch uses an isolated Supabase test project; never deploys to production.
 
 on:
   workflow_dispatch:
