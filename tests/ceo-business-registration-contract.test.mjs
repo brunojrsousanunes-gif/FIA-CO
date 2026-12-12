@@ -68,3 +68,15 @@ assert.match(initialCeoBootstrap, /PLATFORM_CEO_AUTHORITY_ALREADY_BOUND/);
 assert.match(initialCeoBootstrap, /CEO_PROFILE_ALREADY_EXISTS_REVIEW_REQUIRED/);
 assert.match(initialCeoBootstrap, /private\.platform_authority_binding_events/);
 assert.ok(initialCeoBootstrap.indexOf('insert into private.platform_authorities') < initialCeoBootstrap.indexOf('insert into public.profiles'));
+
+assert.match(privateHtml, /data-platform-team-panel/);
+assert.match(privateHtml, /data-platform-operations-panel/);
+assert.match(privateUi, /rpc\/list_platform_team_candidates/);
+assert.match(privateUi, /rpc\/authorize_platform_team_role/);
+assert.match(privateUi, /rpc\/list_platform_operations_overview/);
+assert.match(privateUi, /target_request_key:pending\.key/);
+assert.match(privateUi, /target\.user_id===state\.user\?\.id/);
+const platformOverviewRenderer = privateUi.match(
+  /function renderPlatformOperationsOverview\(\)[\s\S]*?\n\}/
+)?.[0] ?? '';
+assert.doesNotMatch(platformOverviewRenderer, /amount_cents|total_cost_cents|calculated_margin_cents/);
