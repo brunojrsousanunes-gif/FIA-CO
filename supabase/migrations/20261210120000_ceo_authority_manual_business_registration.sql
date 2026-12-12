@@ -17,41 +17,10 @@ create table if not exists private.platform_authorities (
 alter table private.platform_authorities enable row level security;
 revoke all on table private.platform_authorities from public, anon, authenticated, service_role;
 
-do $bootstrap_platform_ceo$
-declare
-  bootstrap_user_id uuid;
-  bootstrap_email text;
-begin
-  select u.id, lower(u.email)
-    into bootstrap_user_id, bootstrap_email
-  from auth.users u
-  join public.profiles p on p.user_id = u.id
-  where lower(u.email) = 'brunojrsousanunes@gmail.com'
-    and u.email_confirmed_at is not null
-    and p.platform_role = 'admin'
-  limit 1;
+-- CEO authority is never inferred from an email address or profile role.
+-- The initial CEO must be bound later through the controlled, audited TEST runbook
+-- using the exact auth.users UUID and an independent email-state check.
 
-  -- Empty local CI databases have no real CEO account. Production already has
-  -- the verified account, so the migration binds it without hardcoding its UUID.
-  if bootstrap_user_id is not null then
-    insert into private.platform_authorities
-      (authority_key,user_id,email_at_binding,status,verified_at)
-    values
-      ('platform_ceo',bootstrap_user_id,bootstrap_email,'active',statement_timestamp())
-    on conflict (authority_key) do nothing;
-
-    if not exists (
-      select 1 from private.platform_authorities a
-      where a.authority_key = 'platform_ceo'
-        and a.user_id = bootstrap_user_id
-        and a.email_at_binding = bootstrap_email
-        and a.status = 'active'
-    ) then
-      raise exception 'PLATFORM_CEO_BINDING_CONFLICT';
-    end if;
-  end if;
-end
-$bootstrap_platform_ceo$;
 
 create or replace function private.is_platform_ceo()
 returns boolean
