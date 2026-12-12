@@ -1,5 +1,30 @@
 \set ON_ERROR_STOP on
 
+-- The solo-first RPC must revalidate organization, membership and authority
+-- after waiting for its advisory key and acquiring row locks.
+do $solo_first_authority_revalidated_after_lock$
+declare
+  function_source text;
+  advisory_position integer;
+  row_lock_position integer;
+  authority_position integer;
+begin
+  select pg_get_functiondef(
+    'public.create_solo_first_operation_draft(text,text,uuid,text,uuid)'::regprocedure
+  ) into function_source;
+  advisory_position := position('pg_advisory_xact_lock' in function_source);
+  if advisory_position = 0 then
+    raise exception 'SOLO_FIRST_ADVISORY_LOCK_MISSING';
+  end if;
+  row_lock_position := position('for update' in substring(function_source from advisory_position));
+  authority_position := position('has_solo_first_operation_authority' in substring(function_source from advisory_position));
+  if row_lock_position = 0 or authority_position = 0 or authority_position <= row_lock_position then
+    raise exception 'SOLO_FIRST_AUTHORITY_NOT_REVALIDATED_AFTER_LOCK';
+  end if;
+end
+$solo_first_authority_revalidated_after_lock$;
+
+
 -- Isolated CI test: platform CEO authority, manual company approval and
 -- the invariant that approval never grants an organization admin role.
 insert into auth.users(id,email,email_confirmed_at) values
