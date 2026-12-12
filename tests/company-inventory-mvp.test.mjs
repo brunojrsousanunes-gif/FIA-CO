@@ -51,7 +51,7 @@ const expectedNewMigrations = [
   '20261210160000_platform_ceo_authority_appointments_and_approved_partner_search.sql',
   '20261212015051_fia_co_platform_company_and_principal_administrator.sql',
   '20261212015052_platform_admin_operations_overview.sql',
-  '20261212020000_platform_ceo_bootstrap_audit.sql'
+  '20261212225308_platform_ceo_bootstrap_audit.sql'
 ];
 const operationRpcHardening = fs.readFileSync(
   'supabase/migrations/20261115020000_harden_operation_rpc_idempotency.sql', 'utf8'
@@ -397,7 +397,7 @@ assert.doesNotMatch(platformOperationsOverview, /amount_cents|total_cost_cents|c
 
 
 const ceoBootstrapAudit = fs.readFileSync(
-  'supabase/migrations/20261212020000_platform_ceo_bootstrap_audit.sql', 'utf8'
+  'supabase/migrations/20261212225308_platform_ceo_bootstrap_audit.sql', 'utf8'
 );
 assert.ok(ceoBootstrapAudit.includes('create table if not exists private.platform_authority_binding_events'));
 assert.ok(ceoBootstrapAudit.includes('alter table private.platform_authority_binding_events enable row level security'));
