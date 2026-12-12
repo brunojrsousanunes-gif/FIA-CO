@@ -334,41 +334,25 @@ assert.doesNotMatch(privateOperationCenterJs, /operations\?select=[^'\u0060]*amo
 
 assert.ok(ownerMembershipHardening.includes('revoke select (amount_cents, currency) on public.operations from anon, authenticated;'));
 assert.ok(ownerMembershipHardening.includes('drop policy if exists organizations_visible_select on public.organizations;'));
-const operationCenterHtml = fs.readFileSync('frontend/operation-center.html', 'utf8');
-const operationCenterJs = fs.readFileSync('frontend/js/operation-center.js', 'utf8');
-assert.match(operationCenterHtml, /connect-src 'self' https:\/\/etttredbkbcgqwciipls\.supabase\.co/i);
-assert.match(operationCenterHtml, /data-backend-login/);
-assert.match(operationCenterHtml, /data-backend-results/);
-assert.match(operationCenterHtml, /data-backend-create/);
-assert.match(operationCenterHtml, /Identificador del vendedor/);
-assert.match(operationCenterJs, /sb_publishable_[A-Za-z0-9_-]+/);
-assert.match(operationCenterJs, /rpc\/create_operation_draft/);
-assert.match(operationCenterJs, /new Set\(\[sellerOrg,carrierOrg,buyerOrg\]\)\.size!==3/);
-assert.match(operationCenterJs, /crypto\.randomUUID\(\)/);
-assert.ok(operationCenterJs.includes('let backendSession=null,backendRefreshPromise=null;'));
-assert.ok(operationCenterJs.includes('const pending=backendRefreshPromise;'));
-assert.ok(operationCenterJs.includes('if(backendRefreshPromise===pending)backendRefreshPromise=null;'));
-assert.ok(operationCenterJs.includes("logoutBackend();\n  if(current)fetch("));
-assert.ok(operationCenterJs.includes("loginForm.elements.password.value=''"));
-assert.match(operationCenterJs, /authCall\('token\?grant_type=password'/);
-assert.ok(operationCenterJs.includes('/auth/v1/${path}'));
-assert.match(operationCenterJs, /organization_members\?select=organization_id,member_role/);
-assert.match(operationCenterJs, /organizations\?select=id,status,is_synthetic/);
-assert.match(operationCenterJs, /is_synthetic=eq\.false/);
-assert.match(operationCenterJs, /Empresas reales activas/);
-assert.match(operationCenterJs, /activeMemberships\.length===0/);
-assert.match(operationCenterJs, /operations\?select=id,reference,title,status,operation_type,version,created_at/);
-assert.ok(operationCenterJs.includes('JSON.stringify({userId:backendSession?.user?.id||null,payload})'), 'pending draft keys must be isolated between authenticated accounts');
-assert.match(operationCenterJs, /async function pendingBackendRequestKey\(scope,payload\)[\s\S]*?crypto\.subtle\.digest[\s\S]*?sessionStorage\.setItem/i,
-  'real operation creation must persist only a payload fingerprint and pending request key for safe retries');
-assert.match(operationCenterJs, /pendingBackendRequestKey\('create_operation_draft',payload\)/);
-assert.match(operationCenterJs, /backendPost\('rpc\/create_operation_draft',\{\.\.\.payload,request_key:pending\.key\}\)/);
-assert.match(operationCenterJs, /clearBackendRequestKey\(pending\.storageKey\)/);
-assert.doesNotMatch(operationCenterJs, /service_role|localStorage|sessionStorage\.setItem\([^,]*(?:access_token|refresh_token|session)/i,
-  'browser integration must not use service credentials or persist authentication sessions');
-assert.doesNotMatch(operationCenterJs, /amount_cents|calculated_margin_cents|total_cost_cents/i,
-  'the public creation interface must not request financial columns');
-assert.match(operationCenterJs, /window\.addEventListener\('pagehide',\(\)=>\{backendSession=null;backendRefreshPromise=null;\}\)/);
+const privateOperationCenterHtml = fs.readFileSync('frontend/operation-center-private.html', 'utf8');
+assert.match(privateOperationCenterHtml, /connect-src https:\/\/etttredbkbcgqwciipls\.supabase\.co/i);
+assert.match(privateOperationCenterHtml, /data-login-form/);
+assert.match(privateOperationCenterHtml, /data-register-form/);
+assert.match(privateOperationCenterHtml, /data-business-registration-form/);
+assert.match(privateOperationCenterHtml, /data-real-operation-create-form/);
+assert.match(privateOperationCenterHtml, /data-platform-operations-panel/);
+assert.match(privateOperationCenterJs, /search_operation_partner_organizations/);
+assert.match(privateOperationCenterJs, /api\('\/rest\/v1\/rpc\/create_operation_draft'/);
+assert.match(privateOperationCenterJs, /new Set\(\[seller,carrier,buyer\]\)\.size!==3/);
+assert.match(privateOperationCenterJs, /list_platform_operations_overview/);
+assert.doesNotMatch(privateOperationCenterJs, /service_role|localStorage/i,
+  'the private browser application must not expose service credentials or persist sessions in localStorage');
+
+const publicDemoHtml = fs.readFileSync('frontend/operation-center.html', 'utf8');
+assert.match(publicDemoHtml, /connect-src 'none'/i,
+  'the public synthetic demo must remain disconnected from the production backend');
+assert.doesNotMatch(publicDemoHtml, /data-backend-login|data-backend-results|data-backend-create/);
+
 
 
 
