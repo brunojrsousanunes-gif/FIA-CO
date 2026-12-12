@@ -24,6 +24,29 @@ begin
 end
 $solo_first_authority_revalidated_after_lock$;
 
+-- Synthetic demo operations use the same post-lock authorization discipline.
+do $synthetic_operation_authority_revalidated_after_lock$
+declare
+  function_source text;
+  advisory_position integer;
+  row_lock_position integer;
+  membership_lock_position integer;
+begin
+  select pg_get_functiondef(
+    'public.create_synthetic_operation_draft(text,text,uuid,uuid,uuid,uuid,uuid)'::regprocedure
+  ) into function_source;
+  advisory_position := position('pg_advisory_xact_lock' in function_source);
+  if advisory_position = 0 then
+    raise exception 'SYNTHETIC_OPERATION_ADVISORY_LOCK_MISSING';
+  end if;
+  row_lock_position := position('for update' in substring(function_source from advisory_position));
+  membership_lock_position := position('from public.organization_members' in substring(function_source from advisory_position));
+  if row_lock_position = 0 or membership_lock_position = 0 or membership_lock_position <= row_lock_position then
+    raise exception 'SYNTHETIC_OPERATION_AUTHORITY_NOT_REVALIDATED_AFTER_LOCK';
+  end if;
+end
+$synthetic_operation_authority_revalidated_after_lock$;
+
 
 -- Isolated CI test: platform CEO authority, manual company approval and
 -- the invariant that approval never grants an organization admin role.
