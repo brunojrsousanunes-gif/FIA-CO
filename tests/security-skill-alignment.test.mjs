@@ -20,12 +20,14 @@ assert.match(appTest, /session-scoped key/);
 assert.equal(allowlist.includes('operation-center-private.html'), true);
 assert.equal(allowlist.includes('js/operation-center-private.js'), true);
 assert.match(privateHtml, /robots[^>]*noindex,nofollow,noarchive/i);
-assert.match(privateHtml, /connect-src https:\/\/etttredbkbcgqwciipls\.supabase\.co/i);
+const configuredSupabaseUrl = supabasePublicConfig.match(/SUPABASE_URL = '([^']+)'/)?.[1];
+assert.ok(configuredSupabaseUrl, 'the browser public config must declare its Supabase project');
+assert.ok(privateHtml.includes(`connect-src ${configuredSupabaseUrl}`), 'the private app CSP must match the configured Supabase project');
 assert.match(privateJs, /createSupabaseBrowserClient/);
 assert.doesNotMatch(privateJs, /service_role|SUPABASE_SECRET_KEY|localStorage/i);
 assert.match(supabasePublicConfig, /SUPABASE_PUBLISHABLE_KEY\s*=\s*'sb_publishable_/);
 assert.doesNotMatch(supabasePublicConfig, /service_role|SUPABASE_SECRET_KEY|sb_secret_/i);
-assert.match(headers, /connect-src 'self' https:\/\/etttredbkbcgqwciipls\.supabase\.co/i);
+assert.ok(headers.includes(`connect-src 'self' ${configuredSupabaseUrl}`), 'deployed headers must match the configured Supabase project');
 assert.match(fs.readFileSync('frontend/operation-center.html', 'utf8'), /connect-src 'none'/i,
   'the public synthetic demo must remain disconnected from the production backend');
 assert.match(headers, /Content-Security-Policy:/);
