@@ -150,6 +150,9 @@ values
   'logistics','Incidencia de prueba','open',true,
   '10000000-0000-0000-0000-000000000001');
 
+-- Exercise the trigger as table owner while retaining auth.uid() from the JWT;
+-- authenticated clients intentionally have no direct UPDATE grant on incidents.
+reset role;
 do $incident_rejection$
 begin
   begin
@@ -177,6 +180,7 @@ begin
   end;
 end $incident_rejection$;
 
+reset role;
 do $incident_timestamp$
 declare recorded_at timestamptz;
 begin
