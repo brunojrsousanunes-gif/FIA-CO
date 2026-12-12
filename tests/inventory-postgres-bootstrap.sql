@@ -3,6 +3,14 @@ create role anon nologin;
 create role authenticated nologin;
 create schema auth;
 create schema extensions;
+create schema storage;
+create table storage.buckets (
+  id text primary key,
+  name text not null,
+  public boolean not null default false,
+  file_size_limit bigint,
+  allowed_mime_types text[]
+);
 create extension if not exists pgcrypto with schema extensions;
 create table auth.users(
   id uuid primary key,
