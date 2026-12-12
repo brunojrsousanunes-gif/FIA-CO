@@ -79,4 +79,15 @@ assert.match(html,/operation-center-private\.js\?v=enterprise-operations-v4/);
 assert.match(build,/SUPABASE_PUBLISHABLE_KEY/);
 assert.match(build,/secret\/service_role key must never be emitted/);
 
+const headers = fs.readFileSync('frontend/_headers', 'utf8');
+const publicOperationsHtml = fs.readFileSync('frontend/operation-center.html', 'utf8');
+assert.match(build, /function updateConnectSource/);
+assert.match(build, /frontend\/_headers/);
+assert.match(build, /frontend\/operation-center\.html/);
+assert.match(build, /frontend\/operation-center-private\.html/);
+assert.match(headers, /connect-src 'self' https:\/\/fsqekjbjmewzdozwvqgt\.supabase\.co/);
+assert.match(publicOperationsHtml, /connect-src 'self' https:\/\/fsqekjbjmewzdozwvqgt\.supabase\.co/);
+assert.match(html, /connect-src 'self' https:\/\/fsqekjbjmewzdozwvqgt\.supabase\.co/);
+
+
 console.log('supabase browser configuration: ok');
