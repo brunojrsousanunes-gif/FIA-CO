@@ -32,27 +32,27 @@ const companyAdminRevocation = fs.readFileSync(
   'supabase/migrations/20261213140000_allow_revoke_unverified_company_admin.sql',
   'utf8'
 );
-assert.match(companyAdminRevocation, /if decision = 'grant' then[\\s\\S]*?email_confirmed_at is not null[\\s\\S]*?TARGET_USER_VERIFIED_EMAIL_REQUIRED/i);
-assert.match(companyAdminRevocation, /if decision = 'revoke' then[\\s\\S]*?TARGET_NOT_ORGANIZATION_ADMIN/i);
-assert.match(companyAdminRevocation, /grant execute on function public\\.authorize_organization_admin\\(uuid,uuid,text,uuid\\)\\s+to authenticated/i);
+assert.match(companyAdminRevocation, /if decision = 'grant' then[\s\S]*?email_confirmed_at is not null[\s\S]*?TARGET_USER_VERIFIED_EMAIL_REQUIRED/i);
+assert.match(companyAdminRevocation, /if decision = 'revoke' then[\s\S]*?TARGET_NOT_ORGANIZATION_ADMIN/i);
+assert.match(companyAdminRevocation, /grant execute on function public\.authorize_organization_admin\(uuid,uuid,text,uuid\)\s+to authenticated/i);
 const soloFirstLockGuard = fs.readFileSync(
   'supabase/migrations/20261213150000_revalidate_solo_first_authority_after_lock.sql',
   'utf8'
 );
 const soloFirstFunction = soloFirstLockGuard.match(
-  /create or replace function public\\.create_solo_first_operation_draft[\\s\\S]*?\\$function\\$;/i
+  /create or replace function public\.create_solo_first_operation_draft[\s\S]*?\$function\$;/i
 )?.[0] ?? '';
-assert.match(soloFirstFunction, /pg_advisory_xact_lock[\\s\\S]*?from public\\.organizations[\\s\\S]*?for update[\\s\\S]*?from public\\.organization_members[\\s\\S]*?for update[\\s\\S]*?has_solo_first_operation_authority/i);
-assert.match(soloFirstLockGuard, /grant execute on function public\\.create_solo_first_operation_draft\\(text,text,uuid,text,uuid\\)\\s+to authenticated/i);
+assert.match(soloFirstFunction, /pg_advisory_xact_lock[\s\S]*?from public\.organizations[\s\S]*?for update[\s\S]*?from public\.organization_members[\s\S]*?for update[\s\S]*?has_solo_first_operation_authority/i);
+assert.match(soloFirstLockGuard, /grant execute on function public\.create_solo_first_operation_draft\(text,text,uuid,text,uuid\)\s+to authenticated/i);
 const syntheticOperationLockGuard = fs.readFileSync(
   'supabase/migrations/20261213160000_revalidate_synthetic_operation_authority_after_lock.sql',
   'utf8'
 );
 const syntheticOperationFunction = syntheticOperationLockGuard.match(
-  /create or replace function public\\.create_synthetic_operation_draft[\\s\\S]*?\\$function\\$;/i
+  /create or replace function public\.create_synthetic_operation_draft[\s\S]*?\$function\$;/i
 )?.[0] ?? '';
-assert.match(syntheticOperationFunction, /pg_advisory_xact_lock[\\s\\S]*?from public\\.organizations[\\s\\S]*?for update[\\s\\S]*?from public\\.organization_members[\\s\\S]*?for update/i);
-assert.match(syntheticOperationLockGuard, /grant execute on function public\\.create_synthetic_operation_draft\\(text,text,uuid,uuid,uuid,uuid,uuid\\)\\s+to authenticated/i);
+assert.match(syntheticOperationFunction, /pg_advisory_xact_lock[\s\S]*?from public\.organizations[\s\S]*?for update[\s\S]*?from public\.organization_members[\s\S]*?for update/i);
+assert.match(syntheticOperationLockGuard, /grant execute on function public\.create_synthetic_operation_draft\(text,text,uuid,uuid,uuid,uuid,uuid\)\s+to authenticated/i);
 assert.match(migration, /insert into public\.organization_members[\s\S]*?member_role,status[\s\S]*?'member','active'/i);
 assert.doesNotMatch(
   migration.match(/create or replace function public\.review_business_registration[\s\S]*?\$function\$;/i)?.[0] ?? '',
