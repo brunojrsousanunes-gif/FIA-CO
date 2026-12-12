@@ -322,6 +322,9 @@ select set_config('fia.operation_id', :'operation_id', false);
 
 -- A retry with the same actor, request key and payload must return the
 -- original draft. Reusing the key for a different payload must be rejected.
+-- Inspect the private audit ledger as the migration-test owner, not as the
+-- authenticated browser role (which is deliberately denied direct access).
+reset role;
 do $draft_idempotency_replay$
 declare
   replay_operation_id uuid;
