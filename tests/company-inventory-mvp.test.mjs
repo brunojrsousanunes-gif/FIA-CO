@@ -100,22 +100,21 @@ assert.match(inventoryLockHardening, /select \* into item_row[\s\S]*?private\.is
 
 
 
-const postgresIntegration = fs.readFileSync('tests/inventory-postgres-integration.sql', 'utf8');
-for (const assertion of [
-  'DRAFT_IDEMPOTENT_RETRY_CREATED_ANOTHER_OPERATION',
-  'DRAFT_IDEMPOTENCY_KEY_ACCEPTED_DIFFERENT_PAYLOAD',
-  'SYNTHETIC_RECOVERY_RETRY_CREATED_ANOTHER_OPERATION',
-  'SYNTHETIC_RECOVERY_IDEMPOTENCY_KEY_ACCEPTED_DIFFERENT_PAYLOAD',
-  'SYNTHETIC_RECOVERY_RETRY_DUPLICATED_SUB_OPERATION',
-  'SYNTHETIC_RECOVERY_RETRY_DUPLICATED_OR_MISSED_AUDIT'
-]) {
-  assert.ok(postgresIntegration.includes(assertion),
-    `PostgreSQL integration must cover idempotency regression: ${assertion}`);
-}
-assert.match(postgresIntegration, /create_synthetic_part_recovery\([\s\S]*?SYN-FRAN[\s\S]*?SYN-GSM[\s\S]*?Bomba hidráulica[\s\S]*?53000000-0000-0000-0000-000000000001/i,
-  'synthetic recovery retry must be exercised against the complete migration chain');
-assert.match(postgresIntegration, /create_operation_draft\([\s\S]*?Borrador idempotente de prueba[\s\S]*?53000000-0000-0000-0000-000000000002/i,
-  'draft retry must be exercised against the complete migration chain');
+const postgresIntegration = fs.readFileSync('tests/three-company-from-zero-postgres-integration.sql', 'utf8');
+assert.ok(postgresIntegration.includes('DRAFT_IDEMPOTENCY_REPLAY_RETURNED_DIFFERENT_OPERATION'),
+  'three-company integration must verify draft retries return the original operation');
+assert.ok(postgresIntegration.includes('DRAFT_IDEMPOTENCY_REPLAY_DUPLICATED_AUDIT_EVENT'),
+  'three-company integration must verify draft retries do not duplicate audit events');
+assert.ok(postgresIntegration.includes('DRAFT_IDEMPOTENCY_KEY_REUSE_ACCEPTED'),
+  'three-company integration must reject a different payload with the same request key');
+assert.match(postgresIntegration, /create_operation_draft\\([\\s\\S]*?Entrega de pieza industrial — ensayo integral CI[\\s\\S]*?81000000-0000-0000-0000-000000000001/i,
+  'draft idempotency must be exercised by the three-company PostgreSQL integration');
+
+const operationRpcHardening = fs.readFileSync(
+  'supabase/migrations/20261115020000_harden_operation_rpc_idempotency.sql', 'utf8'
+);
+assert.match(operationRpcHardening, /create or replace function public\\.create_synthetic_part_recovery[\\s\\S]*?IDEMPOTENCY_KEY_REUSED[\\s\\S]*?recovery\\.created[\\s\\S]*?recovery\\.linked/i,
+  'synthetic recovery must enforce idempotency and audit-link integrity in the server migration');
 
 const l3AndReservationHardening = fs.readFileSync(
   'supabase/migrations/20261115040000_harden_l3_revocation_and_reservation_retries.sql', 'utf8'
