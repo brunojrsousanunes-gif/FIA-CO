@@ -81,3 +81,13 @@ const platformOverviewRenderer = privateUi.match(
   /function renderPlatformOperationsOverview\(\)[\s\S]*?\n\}/
 )?.[0] ?? '';
 assert.doesNotMatch(platformOverviewRenderer, /amount_cents|total_cost_cents|calculated_margin_cents/);
+
+const publicHome = fs.readFileSync('frontend/index.html', 'utf8');
+const publicOperationsPage = fs.readFileSync('frontend/operation-center.html', 'utf8');
+const publicOperationsClient = fs.readFileSync('frontend/js/operation-center.js', 'utf8');
+assert.match(publicHome, /href="operation-center-private\.html"/);
+assert.match(publicOperationsPage, /href="operation-center-private\.html"/);
+assert.match(publicOperationsPage, /connect-src 'self' https:\/\/fsqekjbjmewzdozwvqgt\.supabase\.co/);
+assert.match(publicOperationsClient, /const SB_URL='https:\/\/fsqekjbjmewzdozwvqgt\.supabase\.co'/);
+assert.doesNotMatch(publicOperationsPage + publicOperationsClient, /etttredbkbcgqwciipls/,
+  'RAMA 2 preview must never connect to the production Supabase project');
