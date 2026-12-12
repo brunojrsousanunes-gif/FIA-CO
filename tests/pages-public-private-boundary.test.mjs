@@ -39,8 +39,10 @@ assert.match(privateJs,/supabase\.signUp/);
 assert.match(privateJs,/async function refreshSession/);
 assert.match(privateJs,/supabase\.signOut/);
 assert.doesNotMatch(privateJs,/localStorage/);
-assert.doesNotMatch(browserClient,/service_role|sb_secret_/i);
-assert.match(read('frontend/js/supabase-public-config.js'),/etttredbkbcgqwciipls\.supabase\.co/);
+assert.match(browserClient,/SECRET_KEY_PATTERNS/,'The browser client must reject secret-key formats.');
+const publicConfig=read('frontend/js/supabase-public-config.js');
+assert.doesNotMatch(publicConfig,/service_role|sb_secret_/i,'No secret key material may be emitted in public configuration.');
+assert.match(publicConfig,/etttredbkbcgqwciipls\.supabase\.co/);
 
 const tempRoot=fs.mkdtempSync(path.join(os.tmpdir(),'fia-pages-boundary-'));
 const output=path.join(tempRoot,'artifact');
