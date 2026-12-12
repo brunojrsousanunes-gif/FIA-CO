@@ -13,7 +13,8 @@ const privateHtml = fs.readFileSync('frontend/operation-center-private.html', 'u
 const privateUi = fs.readFileSync('frontend/js/operation-center-private.js', 'utf8');
 
 assert.match(migration, /create table if not exists private\.platform_authorities/i);
-assert.doesNotMatch(migration, /bootstrap_platform_ceo|brunojrsousanunes@gmail\\.com/i, 'the CEO must never be auto-bound by email during migration');
+assert.ok(!migration.includes('bootstrap_platform_ceo'));
+assert.ok(!migration.includes('brunojrsousanunes@gmail.com'), 'the CEO must never be auto-bound by email during migration');
 assert.match(migration, /create or replace function private\.is_platform_ceo\(\)[\s\S]*?a\.user_id = \(select auth\.uid\(\)\)[\s\S]*?lower\(u\.email\) = a\.email_at_binding[\s\S]*?p\.platform_role = 'admin'/i);
 assert.match(migration, /create or replace function public\.request_business_registration[\s\S]*?security definer[\s\S]*?VERIFIED_EMAIL_REQUIRED/i);
 assert.match(migration, /create or replace function public\.list_pending_business_registration_requests[\s\S]*?private\.is_platform_ceo\(\)/i);
