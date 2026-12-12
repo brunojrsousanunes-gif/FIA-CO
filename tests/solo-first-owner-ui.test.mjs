@@ -7,9 +7,11 @@ const css = fs.readFileSync("frontend/css/operation-center-private.css", "utf8")
 const allowlist = fs.readFileSync("config/pages-public-allowlist.txt", "utf8")
   .split(/\r?\n/).map(line => line.trim());
 
-assert.ok(!allowlist.includes("operation-center-private.html"));
-assert.ok(!allowlist.includes("js/operation-center-private.js"));
-assert.ok(!allowlist.includes("css/operation-center-private.css"));
+assert.ok(allowlist.includes("operation-center-private.html"));
+assert.ok(allowlist.includes("js/operation-center-private.js"));
+assert.ok(allowlist.includes("css/operation-center-private.css"));
+assert.ok(!allowlist.includes("guest-collaboration.html"), "guest access stays unpublished until its Edge Function is deployed");
+assert.match(js,/if\\(ui\\.soloFirst\\)ui\\.soloFirst\\.hidden=true/,"solo-first guest access must remain hidden until its Edge Function is deployed");
 assert.match(html, /data-solo-first/);
 assert.match(html, /data-solo-create/);
 assert.match(html, /data-solo-invite/);
