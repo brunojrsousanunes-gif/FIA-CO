@@ -381,16 +381,16 @@ assert.match(operationCenterJs, /window\.addEventListener\('pagehide',\(\)=>\{ba
 const platformCompanyAndPrincipalAdmin = fs.readFileSync(
   'supabase/migrations/20261212015051_fia_co_platform_company_and_principal_administrator.sql', 'utf8'
 );
-assert.match(platformCompanyAndPrincipalAdmin, /create table if not exists private\\.platform_company_profile/i);
-assert.match(platformCompanyAndPrincipalAdmin, /create table if not exists private\\.platform_team_memberships/i);
-assert.match(platformCompanyAndPrincipalAdmin, /create or replace function public\\.authorize_platform_team_role[\\s\\S]*?private\\.is_platform_ceo\\(\\)/i);
-assert.match(platformCompanyAndPrincipalAdmin, /create or replace function public\\.list_platform_team_candidates[\\s\\S]*?private\\.is_platform_ceo\\(\\)/i);
+assert.match(platformCompanyAndPrincipalAdmin, /create table if not exists private\.platform_company_profile/i);
+assert.match(platformCompanyAndPrincipalAdmin, /create table if not exists private\.platform_team_memberships/i);
+assert.match(platformCompanyAndPrincipalAdmin, /create or replace function public\.authorize_platform_team_role[\s\S]*?private\.is_platform_ceo\(\)/i);
+assert.match(platformCompanyAndPrincipalAdmin, /create or replace function public\.list_platform_team_candidates[\s\S]*?private\.is_platform_ceo\(\)/i);
 
 const platformOperationsOverview = fs.readFileSync(
   'supabase/migrations/20261212015052_platform_admin_operations_overview.sql', 'utf8'
 );
-assert.match(platformOperationsOverview, /create or replace function private\\.can_view_platform_operations/i);
-assert.match(platformOperationsOverview, /create or replace function public\\.list_platform_operations_overview[\\s\\S]*?private\\.can_view_platform_operations\\(\\)/i);
+assert.match(platformOperationsOverview, /create or replace function private\.can_view_platform_operations/i);
+assert.match(platformOperationsOverview, /create or replace function public\.list_platform_operations_overview[\s\S]*?private\.can_view_platform_operations\(\)/i);
 assert.doesNotMatch(platformOperationsOverview, /amount_cents|total_cost_cents|calculated_margin_cents/i,
   'platform operations overview must not expose financial amounts or margins');
 
