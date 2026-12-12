@@ -284,7 +284,7 @@ async function submitPlatformTeamDecision(event){
  if(decision==='revoke'&&(target.membership_status!=='active'||target.role_name!==targetRole)){setMessage('La cuenta no tiene activo el rol de plataforma seleccionado.','error');return;}
  const payload={target_user:targetUser,target_role:targetRole,decision,reason};
  if(!window.confirm((decision==='grant'?'¿Nombrar ':'¿Revocar ')+targetRole+' para '+target.user_email+'?'))return;
- const button=form.querySelector('button[type="submit]');if(button)button.disabled=true;
+ const button=form.querySelector('button[type="submit"]');if(button)button.disabled=true;
  try{
   const pending=await getPendingRequestKey('authorize_platform_team_role',payload);
   await api('/rest/v1/rpc/authorize_platform_team_role',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...payload,target_request_key:pending.key})});
