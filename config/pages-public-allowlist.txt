@@ -42,3 +42,7 @@ assets/fia-barcelona-office-hero-focus.webp
 assets/fia-role-seller.webp
 assets/fia-role-carrier.webp
 assets/fia-role-buyer.webp
+access.html
+css/account-access.css
+js/account-access.js
+js/supabase-public-config.js
