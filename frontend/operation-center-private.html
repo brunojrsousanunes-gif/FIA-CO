@@ -84,10 +84,10 @@
 </section>
 <section class="platform-team-panel" data-platform-team-panel hidden>
 <h2>Equipo interno FIA&CO · control CEO</h2>
-<p>Solo el CEO puede nombrar o revocar al administrador principal y al equipo interno. Cada decisión requiere motivo y queda registrada. No se asignan permisos al crear una cuenta.</p>
+<p>Solo el CEO puede nombrar o revocar al equipo interno. En este piloto, el Administrador principal solo obtiene una vista limitada de operaciones; las aprobaciones de empresas, las autorizaciones L3 y los nombramientos siguen reservados al CEO. Los roles Administrador y Personal todavía no habilitan funciones operativas adicionales. Cada decisión requiere motivo y queda registrada.</p>
 <form data-platform-team-form>
 <label>Cuenta registrada<select name="target_user" data-platform-team-user required></select></label>
-<label>Rol de plataforma<select name="target_role" required><option value="principal_administrator">Administrador principal</option><option value="administrator">Administrador</option><option value="staff">Personal</option></select></label>
+<label>Rol de plataforma<select name="target_role" required><option value="principal_administrator">Administrador principal · supervisión limitada</option><option value="administrator">Administrador · funciones pendientes</option><option value="staff">Personal · funciones pendientes</option></select></label>
 <label>Decisión<select name="decision" required><option value="grant">Nombrar / reactivar</option><option value="revoke">Revocar</option></select></label>
 <label>Motivo de la decisión<input name="reason" minlength="3" maxlength="240" required placeholder="Motivo de la autorización"></label>
 <button type="submit">Registrar decisión del CEO</button>
