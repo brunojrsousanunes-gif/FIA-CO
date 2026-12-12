@@ -293,7 +293,6 @@ async function submitBusinessRegistration(event){
   target_contact_phone:ui.businessPhone.value.trim()||null,
   target_website:ui.businessWebsite.value.trim()||null
  };
- if(!state.businessRegistrationAvailable){setMessage('El backend de altas no está disponible en este entorno.','error');return;}
  try{
   const pending=await getPendingRequestKey('request_business_registration',payload);
   await api('/rest/v1/rpc/request_business_registration',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...payload,target_request_key:pending.key})});
