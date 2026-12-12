@@ -101,6 +101,17 @@ assert.match(inventoryLockHardening, /select \* into item_row[\s\S]*?private\.is
 
 
 
+const ownerReferenceGrant = fs.readFileSync(
+  'supabase/migrations/20261213120000_grant_operation_owner_reference_to_authenticated.sql', 'utf8'
+);
+assert.match(ownerReferenceGrant, /revoke select \(owner_organization_id\) on public\.operations from public, anon/i);
+assert.match(ownerReferenceGrant, /grant select \(owner_organization_id\) on public\.operations to authenticated/i);
+assert.doesNotMatch(ownerReferenceGrant, /grant select on public\.operations to authenticated/i,
+  'only the owner reference column may be exposed; no table-level SELECT grant');
+
+assert.match(privateUi, /owner_organization_id/);
+assert.match(privateUi, /api\('\/rest\/v1\/operations\?select=[^']*owner_organization_id/);
+
 const postgresIntegration = fs.readFileSync('tests/inventory-postgres-integration.sql', 'utf8');
 for (const assertion of [
   'DRAFT_IDEMPOTENT_RETRY_CREATED_ANOTHER_OPERATION',
