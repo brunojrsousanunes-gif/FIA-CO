@@ -53,19 +53,8 @@ reloadedContext.clearPendingRequestKey(afterReload.storageKey);
 const afterSuccess=await reloadedContext.getPendingRequestKey('reserve_inventory_item',payload);
 assert.notEqual(afterSuccess.key,first.key,'a confirmed action must not reuse its completed key');
 
-const liveSource=readFileSync('frontend/js/operation-center.js','utf8');
-const liveStorage=storageMock();
-const liveContext={
-  crypto:webcrypto,TextEncoder,sessionStorage:liveStorage,
-  backendSession:{user:{id:'user-a'}}
-};
-loadHelper(liveSource,'const pendingBackendRequestKeys=new Map();','function backendStatus',liveContext);
-const draftPayload={title:'Operación de prueba',owner:'org-1'};
-const draftFirst=await liveContext.pendingBackendRequestKey('create_operation_draft',draftPayload);
-const draftRetry=await liveContext.pendingBackendRequestKey('create_operation_draft',draftPayload);
-assert.equal(draftRetry.key,draftFirst.key,'real draft retries must reuse the same key');
-liveContext.clearBackendRequestKey(draftFirst.storageKey);
-const draftAfterSuccess=await liveContext.pendingBackendRequestKey('create_operation_draft',draftPayload);
-assert.notEqual(draftAfterSuccess.key,draftFirst.key,'a completed draft must use a fresh key if intentionally recreated');
+const publicDemoSource=readFileSync('frontend/js/operation-center.js','utf8');
+assert.doesNotMatch(publicDemoSource,/pendingBackendRequestKey|SUPABASE_PUBLISHABLE_KEY|service_role/,
+  'the public synthetic demo must not contain backend idempotency or credentials');
 
 console.log('frontend idempotency key lifecycle: PASS');
