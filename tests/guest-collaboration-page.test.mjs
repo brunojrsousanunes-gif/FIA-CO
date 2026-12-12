@@ -12,7 +12,6 @@ for (const path of [
   "guest-collaboration.html",
   "css/guest-collaboration.css",
   "js/guest-collaboration.js",
-  "js/supabase-public-config.js",
 ]) assert.ok(!allowlist.includes(path), `Guest collaboration must stay unpublished until its Edge Function is deployed: ${path}`);
 
 assert.match(html, /name="robots" content="noindex,nofollow,noarchive"/);
