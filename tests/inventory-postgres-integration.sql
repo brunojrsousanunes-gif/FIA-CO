@@ -1244,3 +1244,28 @@ begin
   end if;
 end
 $inventory_authorization_precedes_item_locks$;
+
+-- The authenticated UI selects the owner reference only for rows already
+-- visible through the participant RLS policy. Financial columns stay hidden.
+do $operation_owner_reference_column_grant$
+begin
+  if not has_column_privilege('authenticated','public.operations','owner_organization_id','SELECT') then
+    raise exception 'AUTHENTICATED_OPERATION_OWNER_REFERENCE_NOT_SELECTABLE';
+  end if;
+  if has_column_privilege('anon','public.operations','owner_organization_id','SELECT') then
+    raise exception 'ANON_OPERATION_OWNER_REFERENCE_EXPOSED';
+  end if;
+  if has_column_privilege('authenticated','public.operations','amount_cents','SELECT')
+     or has_column_privilege('authenticated','public.operations','currency','SELECT') then
+    raise exception 'OPERATION_FINANCIAL_COLUMNS_EXPOSED';
+  end if;
+  if not exists (
+    select 1 from pg_policy p
+    where p.polrelid='public.operations'::regclass
+      and p.polname='operations_participant_select'
+      and pg_get_expr(p.polqual,p.polrelid) like '%private.can_access_operation%'
+  ) then
+    raise exception 'OPERATION_PARTICIPANT_RLS_POLICY_MISSING';
+  end if;
+end
+$operation_owner_reference_column_grant$;
