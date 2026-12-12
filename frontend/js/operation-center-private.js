@@ -129,12 +129,9 @@ async function loadOperations(){setMessage('Actualizando operaciones sintéticas
 function renderBusinessRegistration(){
  if(!ui.businessRegistration)return;
  const latest=state.businessRequests[0];
- if(!state.businessRegistrationAvailable){
-  ui.businessRegistrationForm.hidden=true;
-  ui.businessRequestState.textContent='El backend de altas manuales todavía no está desplegado en este entorno. No introduzcas datos reales aquí.';
-  return;
- }
  const pending=state.businessRequests.find(item=>item.status==='pending');
+ // The requests table is intentionally not exposed to authenticated clients.
+ // A denied table read must not be misreported as a missing backend or hide signup.
  ui.businessRegistrationForm.hidden=Boolean(pending);
  if(pending){
   ui.businessRequestState.textContent='Solicitud pendiente de revisión CEO · '+pending.company_legal_name+'. La solicitud no concede acceso ni permisos administrativos.';
@@ -142,17 +139,22 @@ function renderBusinessRegistration(){
   ui.businessRequestState.textContent='Última empresa aprobada: '+latest.company_legal_name+'. Se creó participación básica; la verificación documental sigue pendiente.';
  }else if(latest?.status==='rejected'){
   ui.businessRequestState.textContent='Última solicitud no aprobada: '+latest.company_legal_name+'. Puedes enviar una nueva solicitud corregida.';
- }else{
+ }else if(state.businessRegistrationAvailable){
   ui.businessRequestState.textContent='No hay solicitudes empresariales pendientes para esta cuenta.';
+ }else{
+  ui.businessRequestState.textContent='Puedes solicitar el alta empresarial. El estado de solicitudes anteriores no está disponible en esta sesión; el servidor comprobará si ya existe una solicitud pendiente.';
  }
 }
 
 async function loadBusinessRegistrationRequests(){
  if(!ui.businessRegistration)return;
+ state.businessRegistrationAvailable=true;
  try{
   state.businessRequests=await api('/rest/v1/business_registration_requests?select=id,company_legal_name,trade_name,status,organization_id,created_at,reviewed_at,review_note&order=created_at.desc&limit=10');
-  state.businessRegistrationAvailable=true;
  }catch(error){
+  // The migration revokes direct table access; 401/403 is not evidence that
+  // request_business_registration is missing. Keep the form available and let
+  // the protected RPC return the authoritative result on submission.
   state.businessRequests=[];
   state.businessRegistrationAvailable=false;
  }
@@ -741,7 +743,7 @@ function savePendingAccess(displayName,demoCode){sessionStorage.setItem('fia_pen
 function readPendingAccess(){try{return JSON.parse(sessionStorage.getItem('fia_pending_pilot_access')||'null');}catch{return null;}}
 async function requestPilotAccess(displayName,demoCode){await api('/rest/v1/rpc/request_pilot_access',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({target_demo_code:demoCode,target_display_name:displayName})});sessionStorage.removeItem('fia_pending_pilot_access');}
 async function submitPendingAccess(){const pending=readPendingAccess();if(!pending?.displayName||!pending?.demoCode)return;await requestPilotAccess(pending.displayName,pending.demoCode);}
-async function signUp(event){event.preventDefault();const displayName=ui.registerName.value.trim(),email=ui.registerEmail.value.trim(),password=ui.registerPassword.value;if(!displayName||!email||password.length<16)return setMessage('Completa el nombre, correo y una contraseña única de al menos 16 caracteres.','error');setMessage('Creando cuenta…');try{const payload=await supabase.signUp(email,password,{display_name:displayName});ui.registerPassword.value='';if(payload?.access_token){saveSession(payload);render();await loadOperations();setMessage('Cuenta creada. Ya puedes registrar tu empresa para revisión manual del CEO.','success');}else setMessage('Cuenta creada. Verifica tu correo y después inicia sesión para registrar tu empresa.','success');}catch(error){ui.registerPassword.value='';setMessage(`No se pudo crear la cuenta: ${error.message||error.code}.`,'error');}}
+async function signUp(event){event.preventDefault();const displayName=ui.registerName.value.trim(),email=ui.registerEmail.value.trim(),password=ui.registerPassword.value;if(!displayName||!email||password.length<16)return setMessage('Completa el nombre, correo y una contraseña única de al menos 16 caracteres.','error');setMessage('Creando cuenta…');try{const payload=await supabase.signUp(email,password,{display_name:displayName});ui.registerPassword.value='';if(payload?.access_token&&payload?.refresh_token&&payload?.user?.id){saveSession(payload);render();await loadOperations();setMessage('Cuenta creada y sesión iniciada. Ya puedes registrar tu empresa para revisión manual del CEO.','success');}else if(payload?.user?.id){setMessage('La cuenta se ha creado, pero Supabase no ha devuelto una sesión inmediata. Comprueba que la confirmación de correo está desactivada en este proyecto y vuelve a iniciar sesión.','error');}else{setMessage('Supabase no confirmó la creación de la cuenta. No vuelvas a registrarte hasta comprobar el resultado.','error');}}catch(error){ui.registerPassword.value='';setMessage(`No se pudo crear la cuenta: ${error.message||error.code}.`,'error');}}
 async function submitAccessRequest(event){event.preventDefault();const displayName=ui.accessName.value.trim(),demoCode=ui.accessCompany.value;if(!displayName)return setMessage('Indica un nombre visible.','error');setMessage('Enviando solicitud…');try{await requestPilotAccess(displayName,demoCode);await loadOperations();setMessage('Solicitud registrada. FIA&CO debe aprobarla antes de habilitar operaciones.','success');}catch(error){setMessage(`Solicitud bloqueada: ${error.message||error.code}.`,'error');}}
 async function signIn(event){event.preventDefault();const email=ui.email.value.trim(),password=ui.password.value;if(!email||!password)return setMessage('Introduce tu correo y contraseña.','error');setMessage('Verificando acceso…');try{const payload=await supabase.signInWithPassword(email,password);ui.password.value='';saveSession(payload);render();await loadOperations();}catch(error){ui.password.value='';clearSession();setMessage(`Acceso denegado: ${error.message||error.code}.`,'error');}}
 
