@@ -4,6 +4,7 @@ name: MVP tests
 # Exercise CEO and company-admin grants only in disposable CI PostgreSQL.
 # Verify private onboarding markup and API cache version in the same battery.
 # Preview branch uses an isolated Supabase test project; never deploys to production.
+# CSP contract tests derive the allowed project from the active branch configuration.
 
 on:
   workflow_dispatch:
