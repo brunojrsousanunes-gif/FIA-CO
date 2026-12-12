@@ -19,6 +19,7 @@ self.addEventListener('fetch',event=>{
   if(request.method!=='GET')return;
   const url=new URL(request.url);
   if(url.origin!==self.location.origin)return;
+  if(url.pathname.endsWith('/operation-center-private.html'))return;
 
   const isStaticAsset=['script','style','image','font'].includes(request.destination);
 
