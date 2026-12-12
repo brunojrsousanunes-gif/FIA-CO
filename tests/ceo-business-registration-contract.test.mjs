@@ -21,6 +21,13 @@ assert.match(migration, /create or replace function public\.list_pending_busines
 assert.match(migration, /create or replace function public\.review_business_registration[\s\S]*?private\.is_platform_ceo\(\)/i);
 assert.match(migration, /create or replace function public\.authorize_platform_admin[\s\S]*?private\.is_platform_ceo\(\)/i);
 assert.match(migration, /create or replace function public\.authorize_organization_admin[\s\S]*?private\.is_platform_ceo\(\)/i);
+const verifiedCompanyAdmin = fs.readFileSync(
+  'supabase/migrations/20261213130000_require_verified_email_for_organization_admin.sql',
+  'utf8'
+);
+assert.match(verifiedCompanyAdmin, /create or replace function public\.authorize_organization_admin[\s\S]*?where u\.id = target_user and u\.email_confirmed_at is not null[\s\S]*?TARGET_USER_VERIFIED_EMAIL_REQUIRED/i);
+assert.match(verifiedCompanyAdmin, /private\.is_platform_ceo\(\)/i);
+assert.match(verifiedCompanyAdmin, /grant execute on function public\.authorize_organization_admin\(uuid,uuid,text,uuid\)\s+to authenticated/i);
 assert.match(migration, /insert into public\.organization_members[\s\S]*?member_role,status[\s\S]*?'member','active'/i);
 assert.doesNotMatch(
   migration.match(/create or replace function public\.review_business_registration[\s\S]*?\$function\$;/i)?.[0] ?? '',
