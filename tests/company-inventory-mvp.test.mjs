@@ -57,7 +57,8 @@ const expectedNewMigrations = [
   '20261213140000_allow_revoke_unverified_company_admin.sql',
   '20261213150000_revalidate_solo_first_authority_after_lock.sql',
   '20261213160000_revalidate_synthetic_operation_authority_after_lock.sql',
-  '20261213170000_allow_ceo_revocations_without_verified_email.sql'
+  '20261213170000_allow_ceo_revocations_without_verified_email.sql',
+  '20261213180000_revalidate_inventory_authority_after_idempotency_lock.sql'
 ];
 const operationRpcHardening = fs.readFileSync(
   'supabase/migrations/20261115020000_harden_operation_rpc_idempotency.sql', 'utf8'
@@ -106,6 +107,26 @@ const inventoryLockHardening = fs.readFileSync(
 assert.match(inventoryLockHardening, /select \* into item_row[\s\S]*?private\.is_inventory_manager[\s\S]*?select \* into item_row[\s\S]*?for update/i);
 
 
+
+const postAdvisoryAuthorization = fs.readFileSync(
+  'supabase/migrations/20261213180000_revalidate_inventory_authority_after_idempotency_lock.sql', 'utf8'
+);
+for (const fn of ['record_inventory_movement','reserve_inventory_item']) {
+  const start = postAdvisoryAuthorization.indexOf(`create or replace function public.${fn}(`);
+  const end = postAdvisoryAuthorization.indexOf('$function$;', start);
+  const body = postAdvisoryAuthorization.slice(start, end);
+  assert.ok(body.indexOf('pg_advisory_xact_lock') < body.indexOf('Revalidate after the idempotency wait'),
+    `${fn} must recheck inventory authority after waiting for its idempotency lock`);
+  assert.ok(body.indexOf('Revalidate after the idempotency wait') < body.indexOf('insert into public.'),
+    `${fn} must recheck authority before writing inventory records`);
+}
+const recoveryStart = postAdvisoryAuthorization.indexOf('create or replace function public.create_synthetic_part_recovery(');
+const recoveryEnd = postAdvisoryAuthorization.indexOf('$function$;', recoveryStart);
+const recoveryBody = postAdvisoryAuthorization.slice(recoveryStart, recoveryEnd);
+assert.ok(recoveryBody.indexOf('pg_advisory_xact_lock') < recoveryBody.indexOf('if not private.can_manage_operation(target_parent)'),
+  'synthetic recovery must recheck manager authority after waiting for its idempotency lock');
+assert.ok(recoveryBody.indexOf('if not private.can_manage_operation(target_parent)') < recoveryBody.indexOf('insert into public.operations'),
+  'synthetic recovery must recheck authority before creating the recovery operation');
 
 const ownerReferenceGrant = fs.readFileSync(
   'supabase/migrations/20261213120000_grant_operation_owner_reference_to_authenticated.sql', 'utf8'
