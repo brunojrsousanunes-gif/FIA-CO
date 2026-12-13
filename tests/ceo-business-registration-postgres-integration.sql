@@ -491,6 +491,10 @@ begin
 end
 $platform_admin_is_not_automatically_ceo$;
 
+update auth.users
+set email_confirmed_at=null
+where id='71000000-0000-0000-0000-000000000009';
+
 set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000008';
 select public.authorize_platform_admin(
   '71000000-0000-0000-0000-000000000009','revoke',
@@ -513,6 +517,10 @@ begin
   end if;
 end
 $platform_admin_revoke_is_audited$;
+
+update auth.users
+set email_confirmed_at=statement_timestamp()
+where id='71000000-0000-0000-0000-000000000009';
 
 set role authenticated;
 select (public.review_business_registration(
@@ -601,5 +609,102 @@ update auth.users
 set email='brunojrsousanunes@gmail.com',
     email_confirmed_at=statement_timestamp()
 where id='71000000-0000-0000-0000-000000000008';
+
+-- The CEO must be able to revoke company L3 authority even when the target
+-- account's email verification has since been lost.
+set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000008';
+set role authenticated;
+select public.authorize_organization_l3_authority(
+  current_setting('test.approved_organization_id')::uuid,
+  '71000000-0000-0000-0000-000000000009',
+  'zone_manager','grant','CI verification evidence',
+  statement_timestamp()+interval '30 days',
+  '74000000-0000-0000-0000-000000000213'
+);
+reset role;
+
+update auth.users
+set email_confirmed_at=null
+where id='71000000-0000-0000-0000-000000000009';
+
+set role authenticated;
+select public.authorize_organization_l3_authority(
+  current_setting('test.approved_organization_id')::uuid,
+  '71000000-0000-0000-0000-000000000009',
+  'zone_manager','revoke','CI verification evidence',
+  null,
+  '74000000-0000-0000-0000-000000000214'
+);
+reset role;
+
+do $company_l3_revocation_is_audited_without_verified_email$
+begin
+  if not exists (
+    select 1 from public.organization_members
+    where organization_id=current_setting('test.approved_organization_id')::uuid
+      and user_id='71000000-0000-0000-0000-000000000009'
+      and member_role='member' and status='active'
+  ) then
+    raise exception 'COMPANY_L3_REVOCATION_WITH_UNVERIFIED_EMAIL_FAILED';
+  end if;
+  if not exists (
+    select 1 from private.organization_l3_authority_verifications
+    where organization_id=current_setting('test.approved_organization_id')::uuid
+      and user_id='71000000-0000-0000-0000-000000000009'
+      and authority_type='zone_manager' and verification_status='revoked'
+  ) then
+    raise exception 'COMPANY_L3_REVOCATION_NOT_RECORDED';
+  end if;
+end
+$company_l3_revocation_is_audited_without_verified_email$;
+
+update auth.users
+set email_confirmed_at=statement_timestamp()
+where id='71000000-0000-0000-0000-000000000009';
+
+-- Platform team role revocation also remains available after email
+-- verification is lost.
+set role authenticated;
+select public.authorize_platform_team_role(
+  '71000000-0000-0000-0000-000000000011',
+  'principal_administrator','grant','CI appointment',
+  '74000000-0000-0000-0000-000000000215'
+);
+reset role;
+
+update auth.users
+set email_confirmed_at=null
+where id='71000000-0000-0000-0000-000000000011';
+
+set role authenticated;
+select public.authorize_platform_team_role(
+  '71000000-0000-0000-0000-000000000011',
+  'principal_administrator','revoke','CI appointment',
+  '74000000-0000-0000-0000-000000000216'
+);
+reset role;
+
+do $platform_team_revocation_is_audited_without_verified_email$
+begin
+  if exists (
+    select 1 from private.platform_team_memberships
+    where user_id='71000000-0000-0000-0000-000000000011'
+      and status='active'
+  ) then
+    raise exception 'PLATFORM_TEAM_REVOCATION_WITH_UNVERIFIED_EMAIL_FAILED';
+  end if;
+  if not exists (
+    select 1 from private.platform_team_appointment_events
+    where target_user_id='71000000-0000-0000-0000-000000000011'
+      and action='revoked'
+  ) then
+    raise exception 'PLATFORM_TEAM_REVOCATION_NOT_RECORDED';
+  end if;
+end
+$platform_team_revocation_is_audited_without_verified_email$;
+
+update auth.users
+set email_confirmed_at=statement_timestamp()
+where id='71000000-0000-0000-0000-000000000011';
 
 select 'PLATFORM CEO AUTHORITY AND MANUAL BUSINESS REGISTRATION: PASS' as result;
