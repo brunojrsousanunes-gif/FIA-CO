@@ -490,12 +490,14 @@ begin
   end;
 end
 $platform_admin_is_not_automatically_ceo$;
+reset role;
 
 update auth.users
 set email_confirmed_at=null
 where id='71000000-0000-0000-0000-000000000009';
 
 set request.jwt.claim.sub = '71000000-0000-0000-0000-000000000008';
+set role authenticated;
 select public.authorize_platform_admin(
   '71000000-0000-0000-0000-000000000009','revoke',
   '74000000-0000-0000-0000-000000000209'
