@@ -53,6 +53,15 @@ const syntheticOperationFunction = syntheticOperationLockGuard.match(
 )?.[0] ?? '';
 assert.match(syntheticOperationFunction, /pg_advisory_xact_lock[\s\S]*?from public\.organizations[\s\S]*?for update[\s\S]*?from public\.organization_members[\s\S]*?for update/i);
 assert.match(syntheticOperationLockGuard, /grant execute on function public\.create_synthetic_operation_draft\(text,text,uuid,uuid,uuid,uuid,uuid\)\s+to authenticated/i);
+const ceoRevocationGuard = fs.readFileSync(
+  'supabase/migrations/20261213170000_allow_ceo_revocations_without_verified_email.sql',
+  'utf8'
+);
+assert.match(ceoRevocationGuard, /if decision = 'grant' then[\s\S]*?email_confirmed_at is not null[\s\S]*?TARGET_USER_VERIFIED_EMAIL_REQUIRED/i);
+assert.match(ceoRevocationGuard, /if normalized_decision='grant' then[\s\S]*?email_confirmed_at is not null[\s\S]*?TARGET_USER_VERIFIED_EMAIL_REQUIRED/i);
+assert.match(ceoRevocationGuard, /if decision='grant' then[\s\S]*?email_confirmed_at is not null[\s\S]*?TARGET_USER_VERIFIED_EMAIL_REQUIRED/i);
+assert.match(ceoRevocationGuard, /authorize_platform_admin[\s\S]*?authorize_platform_team_role[\s\S]*?authorize_organization_l3_authority/i);
+
 assert.match(migration, /insert into public\.organization_members[\s\S]*?member_role,status[\s\S]*?'member','active'/i);
 assert.doesNotMatch(
   migration.match(/create or replace function public\.review_business_registration[\s\S]*?\$function\$;/i)?.[0] ?? '',
