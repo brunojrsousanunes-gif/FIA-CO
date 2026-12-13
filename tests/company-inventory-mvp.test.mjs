@@ -56,7 +56,8 @@ const expectedNewMigrations = [
   '20261213130000_require_verified_email_for_organization_admin.sql',
   '20261213140000_allow_revoke_unverified_company_admin.sql',
   '20261213150000_revalidate_solo_first_authority_after_lock.sql',
-  '20261213160000_revalidate_synthetic_operation_authority_after_lock.sql'
+  '20261213160000_revalidate_synthetic_operation_authority_after_lock.sql',
+  '20261213170000_allow_ceo_revocations_without_verified_email.sql'
 ];
 const operationRpcHardening = fs.readFileSync(
   'supabase/migrations/20261115020000_harden_operation_rpc_idempotency.sql', 'utf8'
