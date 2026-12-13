@@ -123,9 +123,11 @@ for (const fn of ['record_inventory_movement','reserve_inventory_item']) {
 const recoveryStart = postAdvisoryAuthorization.indexOf('create or replace function public.create_synthetic_part_recovery(');
 const recoveryEnd = postAdvisoryAuthorization.indexOf('$function$;', recoveryStart);
 const recoveryBody = postAdvisoryAuthorization.slice(recoveryStart, recoveryEnd);
-assert.ok(recoveryBody.indexOf('pg_advisory_xact_lock') < recoveryBody.indexOf('if not private.can_manage_operation(target_parent)'),
+const recoveryAdvisoryIndex = recoveryBody.indexOf('pg_advisory_xact_lock');
+const recoveryRecheckIndex = recoveryBody.indexOf('if not private.can_manage_operation(target_parent)', recoveryAdvisoryIndex);
+assert.ok(recoveryAdvisoryIndex >= 0 && recoveryRecheckIndex > recoveryAdvisoryIndex,
   'synthetic recovery must recheck manager authority after waiting for its idempotency lock');
-assert.ok(recoveryBody.indexOf('if not private.can_manage_operation(target_parent)') < recoveryBody.indexOf('insert into public.operations'),
+assert.ok(recoveryRecheckIndex < recoveryBody.indexOf('insert into public.operations', recoveryAdvisoryIndex),
   'synthetic recovery must recheck authority before creating the recovery operation');
 
 const ownerReferenceGrant = fs.readFileSync(
