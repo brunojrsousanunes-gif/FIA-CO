@@ -29,4 +29,18 @@ assert.doesNotMatch(headers,new RegExp(productionProject),
 assert.doesNotMatch(config,/service_role|sb_secret_/i,
   'Browser config must never contain a Supabase secret key.');
 
+function collectFrontendTextFiles(directory){
+  const files=[];
+  for(const entry of fs.readdirSync(directory,{withFileTypes:true})){
+    const fullPath=directory+'/'+entry.name;
+    if(entry.isDirectory())files.push(...collectFrontendTextFiles(fullPath));
+    else if(entry.name==='_headers'||/\\.(?:html|js|mjs|json)$/.test(entry.name))files.push(fullPath);
+  }
+  return files;
+}
+for(const path of collectFrontendTextFiles('frontend')){
+  assert.doesNotMatch(read(path),new RegExp(productionProject),
+    `Pilot preview frontend must not reference production: ${path}`);
+}
+
 console.log('pilot Supabase environment isolation: OK');
