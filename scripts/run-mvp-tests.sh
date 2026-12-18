@@ -9,6 +9,7 @@ node tests/guest-evidence-access.test.mjs
 node tests/guest-collaboration-page.test.mjs
 node tests/solo-first-owner-ui.test.mjs
 node tests/pages-public-private-boundary.test.mjs
+node tests/pilot-supabase-environment.test.mjs
 node tests/company-inventory-mvp.test.mjs
 node tests/private-operation-center-synthetic-isolation.test.mjs
 node tests/homepage-v2.test.mjs
