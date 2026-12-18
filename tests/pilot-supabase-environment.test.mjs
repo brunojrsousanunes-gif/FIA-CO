@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+
+const read=path=>fs.readFileSync(path,'utf8');
+const testProject='fsqekjbjmewzdozwvqgt';
+const productionProject='etttredbkbcgqwciipls';
+
+const config=read('frontend/js/supabase-public-config.js');
+const privateHtml=read('frontend/operation-center-private.html');
+const headers=read('frontend/_headers');
+
+assert.match(config,new RegExp(testProject+'\\.supabase\\.co'),
+  'Pilot browser config must point to FIA-CO-TEST.');
+assert.doesNotMatch(config,new RegExp(productionProject),
+  'Pilot browser config must never point to production.');
+assert.match(privateHtml,new RegExp('connect-src https://'+testProject+'\\.supabase\\.co'),
+  'Private app CSP must allow the TEST project.');
+assert.doesNotMatch(privateHtml,new RegExp(productionProject),
+  'Private app CSP must not allow the production project.');
+assert.match(headers,new RegExp('connect-src[^\\n]*https://'+testProject+'\\.supabase\\.co'),
+  'Pages response CSP must allow the TEST project.');
+assert.doesNotMatch(headers,new RegExp(productionProject),
+  'Pages response CSP must not allow the production project.');
+assert.doesNotMatch(config,/service_role|sb_secret_/i,
+  'Browser config must never contain a Supabase secret key.');
+
+console.log('pilot Supabase environment isolation: OK');
