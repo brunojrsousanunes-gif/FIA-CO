@@ -335,7 +335,7 @@ assert.doesNotMatch(privateOperationCenterJs, /operations\?select=[^'\u0060]*amo
 assert.ok(ownerMembershipHardening.includes('revoke select (amount_cents, currency) on public.operations from anon, authenticated;'));
 assert.ok(ownerMembershipHardening.includes('drop policy if exists organizations_visible_select on public.organizations;'));
 const privateOperationCenterHtml = fs.readFileSync('frontend/operation-center-private.html', 'utf8');
-assert.match(privateOperationCenterHtml, /connect-src https:\/\/etttredbkbcgqwciipls\.supabase\.co/i);
+assert.match(privateOperationCenterHtml, /connect-src https:\/\/fsqekjbjmewzdozwvqgt\.supabase\.co/i);
 assert.match(privateOperationCenterHtml, /data-login-form/);
 assert.match(privateOperationCenterHtml, /data-register-form/);
 assert.match(privateOperationCenterHtml, /data-business-registration-form/);
