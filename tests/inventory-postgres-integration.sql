@@ -150,6 +150,9 @@ values
   'logistics','Incidencia de prueba','open',true,
   '10000000-0000-0000-0000-000000000001');
 
+-- Exercise the trigger as table owner while retaining auth.uid() from the JWT;
+-- authenticated clients intentionally have no direct UPDATE grant on incidents.
+reset role;
 do $incident_rejection$
 begin
   begin
@@ -177,6 +180,7 @@ begin
   end;
 end $incident_rejection$;
 
+reset role;
 do $incident_timestamp$
 declare recorded_at timestamptz;
 begin
@@ -293,9 +297,9 @@ reset role;
 
 -- The creator can invite three L3 organizations before their users accept,
 -- and can still cancel an invitation if a trust check later expires.
-insert into public.operations(id,reference,title,status,created_by)
+insert into public.operations(id,reference,title,status,created_by,owner_organization_id)
 values ('30000000-0000-0000-0000-000000000002','FIA-INV-0002','Operación de invitación','draft',
-        '10000000-0000-0000-0000-000000000001');
+        '10000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001');
 insert into public.operation_participants
  (operation_id,organization_id,participant_role,status,invited_by)
 values
@@ -632,14 +636,15 @@ begin
     end if;
 
     if has_table_privilege('authenticated',table_row.oid,'DELETE')
-       and table_row.relname not in ('logistics_quotes','operation_cost_items') then
+       and table_row.relname <> 'operation_cost_items' then
       raise exception 'AUTHENTICATED_DELETE_WITHOUT_DELETE_POLICY:%',table_row.relname;
     end if;
   end loop;
 
-  if not has_table_privilege('authenticated','public.logistics_quotes','DELETE')
+  if has_table_privilege('authenticated','public.logistics_quotes','DELETE')
+     or not has_function_privilege('authenticated','public.delete_logistics_quote(uuid,uuid)','EXECUTE')
      or not has_table_privilege('authenticated','public.operation_cost_items','DELETE') then
-    raise exception 'LEGITIMATE_QUOTE_OR_COST_DELETE_PERMISSION_REMOVED';
+    raise exception 'QUOTE_RPC_OR_COST_DELETE_PERMISSION_INVALID';
   end if;
 
   if exists (

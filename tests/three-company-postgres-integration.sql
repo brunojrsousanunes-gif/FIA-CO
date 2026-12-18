@@ -19,6 +19,22 @@ insert into public.organizations(id,name,status) values
  ('72000000-0000-0000-0000-000000000002','Comprador Demo CI','active'),
  ('72000000-0000-0000-0000-000000000003','Transportista Demo CI','active');
 
+-- CI-only admission fixture: these three companies represent businesses
+-- already approved manually by the platform CEO before the concurrency test.
+insert into public.business_registration_requests
+  (request_key,requester_id,requester_email,company_legal_name,country_code,
+   contact_name,status,organization_id,reviewed_by,reviewed_at,review_note)
+values
+ ('75000000-0000-0000-0000-000000000001','71000000-0000-0000-0000-000000000001',
+  'seller-ci@example.test','Vendedor Demo CI','ES','Solicitante vendedor CI','approved',
+  '72000000-0000-0000-0000-000000000001','71000000-0000-0000-0000-000000000005',now(),'Aprobación CEO simulada en CI'),
+ ('75000000-0000-0000-0000-000000000002','71000000-0000-0000-0000-000000000002',
+  'buyer-ci@example.test','Comprador Demo CI','ES','Solicitante comprador CI','approved',
+  '72000000-0000-0000-0000-000000000002','71000000-0000-0000-0000-000000000005',now(),'Aprobación CEO simulada en CI'),
+ ('75000000-0000-0000-0000-000000000003','71000000-0000-0000-0000-000000000003',
+  'carrier-ci@example.test','Transportista Demo CI','ES','Solicitante transportista CI','approved',
+  '72000000-0000-0000-0000-000000000003','71000000-0000-0000-0000-000000000005',now(),'Aprobación CEO simulada en CI');
+
 insert into public.organization_members(organization_id,user_id,member_role,status) values
  ('72000000-0000-0000-0000-000000000001','71000000-0000-0000-0000-000000000001','ceo','active'),
  ('72000000-0000-0000-0000-000000000002','71000000-0000-0000-0000-000000000002','manager','active'),

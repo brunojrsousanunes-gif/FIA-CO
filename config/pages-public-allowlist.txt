@@ -42,7 +42,12 @@ assets/fia-barcelona-office-hero-focus.webp
 assets/fia-role-seller.webp
 assets/fia-role-carrier.webp
 assets/fia-role-buyer.webp
+
+# Authenticated application shell: static files only; data access remains enforced by Supabase RLS
 access.html
-css/account-access.css
-js/account-access.js
+operation-center-private.html
+css/operation-center-private.css
+css/pilot-access.css
+js/operation-center-private.js
+js/supabase-browser-client.js
 js/supabase-public-config.js
