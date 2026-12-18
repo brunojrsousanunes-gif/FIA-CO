@@ -32,8 +32,7 @@ assert.match(privateHtml,/name="robots" content="noindex,nofollow,noarchive"/);
 assert.match(privateHtml,/data-login-form/);
 assert.match(privateHtml,/data-register-form/);
 assert.match(privateHtml,/data-private-app hidden/);
-assert.match(privateHtml,/connect-src https:\/\/etttredbkbcgqwciipls\.supabase\.co/);
-assert.doesNotMatch(privateHtml,/fsqekjbjmewzdozwvqgt/);
+assert.match(privateHtml,/connect-src https:\/\/fsqekjbjmewzdozwvqgt\.supabase\.co/);
 assert.match(privateJs,/supabase\.signInWithPassword/);
 assert.match(privateJs,/supabase\.signUp/);
 assert.match(privateJs,/async function refreshSession/);
@@ -42,7 +41,7 @@ assert.doesNotMatch(privateJs,/localStorage/);
 assert.match(browserClient,/SECRET_KEY_PATTERNS/,'The browser client must reject secret-key formats.');
 const publicConfig=read('frontend/js/supabase-public-config.js');
 assert.doesNotMatch(publicConfig,/service_role|sb_secret_/i,'No secret key material may be emitted in public configuration.');
-assert.match(publicConfig,/etttredbkbcgqwciipls\.supabase\.co/);
+assert.match(publicConfig,/fsqekjbjmewzdozwvqgt\.supabase\.co/);
 
 const tempRoot=fs.mkdtempSync(path.join(os.tmpdir(),'fia-pages-boundary-'));
 const output=path.join(tempRoot,'artifact');
