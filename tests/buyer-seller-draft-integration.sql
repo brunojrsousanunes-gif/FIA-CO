@@ -12,14 +12,14 @@ INSERT INTO auth.users(
  ('91000000-0000-0000-0000-000000000003','authenticated','authenticated','fia-no-grant-test@example.invalid',now(),'{}','{}',now(),now());
 
 INSERT INTO public.pilot_access_requests(
-  id,user_id,organization_id,requested_member_role,status,reviewed_at,approval_source,created_at,updated_at
+  id,user_id,organization_id,requested_member_role,status,reviewed_by,reviewed_at,created_at,updated_at
 ) VALUES
  ('92000000-0000-0000-0000-000000000001','91000000-0000-0000-0000-000000000001',
   (SELECT id FROM public.organizations WHERE demo_code='SYN-NARINO'),
-  'member','approved',now(),'database_operator',now(),now()),
+  'member','approved','91000000-0000-0000-0000-000000000001',now(),now(),now()),
  ('92000000-0000-0000-0000-000000000002','91000000-0000-0000-0000-000000000002',
   (SELECT id FROM public.organizations WHERE demo_code='SYN-RECALVO'),
-  'member','approved',now(),'database_operator',now(),now());
+  'member','approved','91000000-0000-0000-0000-000000000002',now(),now(),now());
 
 INSERT INTO public.organization_members(organization_id,user_id,member_role,status)
 VALUES
