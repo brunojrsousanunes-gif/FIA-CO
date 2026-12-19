@@ -267,6 +267,12 @@ BEGIN
   IF (SELECT count(*) FROM buyer_seller_test_results) <> 2 THEN
     RAISE EXCEPTION 'BOTH_INITIATOR_ROLES_NOT_TESTED';
   END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_indexes
+    WHERE schemaname='public' AND indexname='operations_counterparty_organization_id_idx'
+  ) THEN
+    RAISE EXCEPTION 'COUNTERPARTY_FOREIGN_KEY_INDEX_MISSING';
+  END IF;
 END
 $buyer_seller_draft_invariants$;
 
