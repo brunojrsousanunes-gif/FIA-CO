@@ -11,6 +11,7 @@
 | Necesidad | Empieza aquí |
 |---|---|
 | Entender el proyecto y sus reglas | [README](../../README.md) → [Skills del proyecto](../../skills/fia-co-project/SKILL.md) |
+| Modelo operativo inicial de compraventa | [FIA&CO — modelo operativo inicial](FIA-CO-OPERATING-MODEL.md) **(lectura obligatoria antes de diseñar o cambiar el flujo)** |
 | Saber qué está hecho y qué falta | [Traspaso de trabajo](PROJECT-HANDOFF.md) |
 | Encontrar el documento correcto | Este mapa → [Catálogo documental](DOCUMENTATION-CATALOG.md) |
 | Retomar una tarea técnica | [Registro de trabajo interno](WORK-REGISTER.md) → código y pruebas relacionadas |
@@ -30,6 +31,7 @@
 README.md
   └── docs/assistant/  ← mapa, traspaso y catálogo para continuar el trabajo
        ├── PROJECT-MAP.md
+       ├── FIA-CO-OPERATING-MODEL.md  ← fuente de verdad del flujo inicial comprador/vendedor e informe único
        ├── PROJECT-HANDOFF.md
        ├── DOCUMENTATION-CATALOG.md
        └── WORK-REGISTER.md
