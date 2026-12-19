@@ -2,6 +2,8 @@
 
 ## Current product frame
 
+**Mandatory product specification:** Read [FIA&CO initial operating model](../../../docs/assistant/FIA-CO-OPERATING-MODEL.md) before any product, workflow, UX, architecture, data-model, or implementation work related to a purchase/sale. That specification takes precedence over older descriptions where they conflict. The transaction starts with buyer and seller; logistics is conditional, not a mandatory third party. Do not treat pending design decisions as approved.
+
 FIA&CO is intended to coordinate and evidence transactions among three separated business roles:
 
 - seller;
