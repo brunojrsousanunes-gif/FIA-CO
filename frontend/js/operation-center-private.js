@@ -53,9 +53,12 @@ if(!payload.target_confirm_start)return setMessage('Confirma expresamente el ini
 if(!payload.target_owner_organization||!payload.target_counterparty_organization)return setMessage('Selecciona tu organización y la contraparte.','error');
 setMessage('Creando expediente borrador…');
 try{
-await api('/rest/v1/rpc/create_buyer_seller_operation_draft',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+const operationId=await api('/rest/v1/rpc/create_buyer_seller_operation_draft',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
 form.reset();
+state.selected=null;state.detail=null;
 await loadOperations();
+const created=state.operations.find(item=>item.id===operationId);
+if(created)await loadDetail(created);
 setMessage('Expediente BORRADOR creado. La contraparte no recibe acceso hasta que completes y envíes la propuesta.','success');
 }catch(error){setMessage('No se pudo crear el expediente: '+(error.message||error.code),'error');}
 }
