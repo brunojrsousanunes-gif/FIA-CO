@@ -1,5 +1,8 @@
 # FIA&CO — traspaso operativo entre asistentes
 
+> **Actualización verificada: 19-12-2026.** El flujo de inicio comprador-vendedor se está implementando en la rama `feat/buyer-seller-draft-test-20261219`, sobre Supabase TEST (`fsqekjbjmewzdozwvqgt`). La migración `buyer_seller_operation_drafts` y la corrección `defer_counterparty_visibility_until_proposal_sent` están aplicadas en TEST. Las pruebas SQL transaccionales cubren inicio por comprador/vendedor, idempotencia, validaciones, autorización y denegación de acceso a la contraparte antes del envío. No hay despliegue, merge ni PR. La interfaz está modificada en la rama, pero el recorrido E2E con dos sesiones Supabase Auth aún no está verificado. Consulta [modelo operativo](FIA-CO-OPERATING-MODEL.md) y [reglas operativas](../../skills/fia-co-project/references/operating-rules.md) antes de continuar. El resto de los apartados de este traspaso conservan el corte histórico indicado y requieren revalidación.
+
+
 **Corte:** 14-11-2026.  
 **Repositorio:** `brunojrsousanunes-gif/FIA-CO`.  
 **Rama de integración:** `integration/fia-co-verified-snapshot-2026-11-14`.  
@@ -19,7 +22,7 @@ El [registro de decisiones](DECISION-LOG.md) es solo una referencia interna opci
 
 ## 2. Objetivo del producto
 
-FIA&CO es una plataforma B2B para coordinar y dejar evidencia de operaciones entre empresas: vendedor, transportista y comprador. Flujo de referencia: acuerdo → preparación → seguimiento → entrega → incidencia (si existe) → revisión → cierre.
+FIA&CO es una plataforma B2B para coordinar y dejar evidencia de una compraventa entre comprador y vendedor. El transportista es opcional y solo se incorpora si hace falta. El expediente único nace como BORRADOR al cumplirse las condiciones del [modelo operativo](FIA-CO-OPERATING-MODEL.md); la contraparte no accede hasta recibir una propuesta enviada.
 
 El producto gestiona estados, confirmaciones, evidencias, responsabilidades, costes y trazabilidad. No describir FIA&CO como prestamista, entidad financiera, custodio o garante de dinero. Pagos reales y proveedores regulados solo se consideran disponibles cuando exista integración, controles y revisión legal verificables.
 
