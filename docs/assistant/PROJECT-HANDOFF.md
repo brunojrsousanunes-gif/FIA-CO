@@ -17,6 +17,12 @@
 
 El [registro de decisiones](DECISION-LOG.md) es solo una referencia interna opcional del asistente para recordar límites duraderos. El usuario no tiene que mantenerlo ni consultarlo.
 
+## 2. Modelo operativo inicial de compraventa — prioridad vigente
+
+La fuente de verdad es [FIA&CO — modelo operativo inicial](FIA-CO-OPERATING-MODEL.md). Leerla antes de cualquier trabajo de producto, UX, arquitectura, datos o código relacionado con compraventas. El flujo empieza entre comprador y vendedor; cualquiera puede iniciar, la contraparte responde a las condiciones y el transporte se incorpora solo si hace falta. La gestión debe concentrarse en un único expediente/informe. Esta especificación prevalece sobre descripciones históricas que presenten al transportista como tercer participante obligatorio.
+
+El documento separa los criterios confirmados por el propietario de las decisiones de diseño todavía pendientes. No asumir que las capacidades descritas ya están implementadas.
+
 ## 2. Objetivo del producto
 
 FIA&CO es una plataforma B2B para coordinar y dejar evidencia de operaciones entre empresas: vendedor, transportista y comprador. Flujo de referencia: acuerdo → preparación → seguimiento → entrega → incidencia (si existe) → revisión → cierre.
