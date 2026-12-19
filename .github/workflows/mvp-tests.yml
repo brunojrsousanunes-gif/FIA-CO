@@ -5,7 +5,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [fia-development, legal-use-cases, wallet-crypto-demo, multiuser-demo, multiuser-hardened, test/ceo-organization-data-boundaries-ci3]
+    branches: [fia-development, legal-use-cases, wallet-crypto-demo, multiuser-demo, multiuser-hardened, test/ceo-organization-data-boundaries-ci3, feat/buyer-seller-draft-test-20261219]
 
 permissions:
   contents: read
@@ -68,3 +68,4 @@ jobs:
           done
           psql -h localhost -U postgres -d fia_inventory_test -v ON_ERROR_STOP=1 -f tests/inventory-postgres-integration.sql
           psql -h localhost -U postgres -d fia_inventory_test -v ON_ERROR_STOP=1 -f tests/three-company-postgres-integration.sql
+          psql -h localhost -U postgres -d fia_inventory_test -v ON_ERROR_STOP=1 -f tests/buyer-seller-draft-integration.sql
