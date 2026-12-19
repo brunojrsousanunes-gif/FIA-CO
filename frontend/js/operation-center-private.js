@@ -1,9 +1,9 @@
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './supabase-public-config.js';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './supabase-test-config.js';
 import { createSupabaseBrowserClient } from './supabase-browser-client.js';
 
 const $=(selector,root=document)=>root.querySelector(selector);
 const $$=(selector,root=document)=>[...root.querySelectorAll(selector)];
-const state={accessToken:'',user:null,operations:[],selected:null,detail:null,memberships:[],accessRequests:[]};
+const state={accessToken:'',user:null,operations:[],selected:null,detail:null,memberships:[],accessRequests:[],organizations:[]};
 const ui={auth:$('[data-auth]'),app:$('[data-private-app]'),form:$('[data-login-form]'),email:$('[data-email]'),password:$('[data-password]'),registerForm:$('[data-register-form]'),registerName:$('[data-register-name]'),registerEmail:$('[data-register-email]'),registerPassword:$('[data-register-password]'),registerCompany:$('[data-register-company]'),accessRequest:$('[data-access-request]'),accessRequestForm:$('[data-access-request-form]'),accessName:$('[data-access-name]'),accessCompany:$('[data-access-company]'),accessState:$('[data-access-state]'),message:$('[data-private-message]'),identity:$('[data-identity]'),list:$('[data-operation-list]'),refresh:$('[data-refresh]'),logout:$('[data-logout]'),detail:$('[data-operation-detail]')};
 const supabase=createSupabaseBrowserClient({url:SUPABASE_URL,publishableKey:SUPABASE_PUBLISHABLE_KEY,getAccessToken:()=>state.accessToken});
 
@@ -12,14 +12,60 @@ const api=(path,options={})=>supabase.request(path,options);
 const money=cents=>cents==null?'Pendiente':new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(Number(cents)/100);
 const line=(strong,small='')=>{const p=document.createElement('p'),b=document.createElement('strong');b.textContent=strong;p.append(b);if(small){const span=document.createElement('span');span.className='muted';span.textContent=` · ${small}`;p.append(span);}return p;};
 
-function clearSession(){state.accessToken='';state.user=null;state.operations=[];state.selected=null;state.detail=null;state.memberships=[];state.accessRequests=[];inventory.items=[];inventory.reservations=[];if(inventoryHost)inventoryHost.hidden=true;ui.password.value='';render();}
+function clearSession(){state.accessToken='';state.user=null;state.operations=[];state.selected=null;state.detail=null;state.memberships=[];state.accessRequests=[];state.organizations=[];inventory.items=[];inventory.reservations=[];if(inventoryHost)inventoryHost.hidden=true;ui.password.value='';render();}
 function saveSession(payload){state.accessToken=payload.access_token;state.user=payload.user;}
 
 function renderOperations(){ui.list.replaceChildren();if(!state.operations.length){ui.list.append(line('No hay operaciones visibles','Las cuentas ficticias todavía deben asignarse a usuarios autorizados.'));return;}for(const operation of state.operations){const item=document.createElement('li');item.tabIndex=0;item.append(line(operation.reference,`${operation.title} · ${operation.status} · versión ${operation.version}`));item.addEventListener('click',()=>loadDetail(operation));item.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();loadDetail(operation);}});ui.list.append(item);}}
+function renderCreateOperationForm(){
+const host=$('[data-create-operation]');
+if(!host)return;
+const ownerSelect=$('[data-draft-owner]'),counterpartySelect=$('[data-draft-counterparty]');
+const activeIds=new Set(state.memberships.filter(item=>item.status==='active').map(item=>item.organization_id));
+const owners=state.organizations.filter(org=>activeIds.has(org.id));
+host.hidden=!owners.length;
+if(!owners.length)return;
+const previousOwner=ownerSelect.value,previousCounterparty=counterpartySelect.value;
+ownerSelect.replaceChildren();
+owners.forEach(org=>{const option=document.createElement('option');option.value=org.id;option.textContent=org.name;ownerSelect.append(option);});
+ownerSelect.value=owners.some(org=>org.id===previousOwner)?previousOwner:owners[0].id;
+const counterparties=state.organizations.filter(org=>org.id!==ownerSelect.value);
+counterpartySelect.replaceChildren();
+counterparties.forEach(org=>{const option=document.createElement('option');option.value=org.id;option.textContent=org.name;counterpartySelect.append(option);});
+counterpartySelect.value=counterparties.some(org=>org.id===previousCounterparty)?previousCounterparty:(counterparties[0]?.id||'');
+counterpartySelect.disabled=!counterparties.length;
+$('[data-draft-submit]').disabled=!counterparties.length;
+}
+async function createBuyerSellerDraft(event){
+event.preventDefault();
+const form=event.currentTarget;
+const payload={
+target_owner_organization:$('[data-draft-owner]').value,
+target_owner_role:$('[data-draft-role]').value,
+target_counterparty_organization:$('[data-draft-counterparty]').value,
+target_item_description:$('[data-draft-item]').value.trim(),
+target_quantity:Number($('[data-draft-quantity]').value),
+target_quantity_unit:$('[data-draft-unit]').value.trim(),
+target_location_label:$('[data-draft-location]').value.trim(),
+target_confirm_start:$('[data-draft-confirm]').checked,
+request_key:crypto.randomUUID()
+};
+if(!payload.target_confirm_start)return setMessage('Confirma expresamente el inicio para crear el expediente.','error');
+if(!payload.target_owner_organization||!payload.target_counterparty_organization)return setMessage('Selecciona tu organización y la contraparte.','error');
+setMessage('Creando expediente borrador…');
+try{
+const operationId=await api('/rest/v1/rpc/create_buyer_seller_operation_draft',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+form.reset();
+state.selected=null;state.detail=null;
+await loadOperations();
+const created=state.operations.find(item=>item.id===operationId);
+if(created)await loadDetail(created);
+setMessage('Expediente BORRADOR creado. La contraparte no recibe acceso hasta que completes y envíes la propuesta.','success');
+}catch(error){setMessage('No se pudo crear el expediente: '+(error.message||error.code),'error');}
+}
 function renderAccessState(){ui.accessState.replaceChildren();const active=state.memberships.some(item=>item.status==='active'),latest=state.accessRequests[0];ui.accessRequest.hidden=active||latest?.status==='pending';if(active){ui.accessState.append(line('Acceso empresarial activo','Las operaciones quedan limitadas por RLS y por el rol de tu empresa.'));return;}if(latest?.status==='pending'){ui.accessState.append(line('Solicitud pendiente de revisión',`${latest.organizations?.name||'Empresa piloto'} · no concede acceso hasta su aprobación.`));return;}if(latest?.status==='rejected')ui.accessState.append(line('Solicitud no aprobada','Puedes enviar una nueva solicitud con los datos correctos.'));}
-function render(){const signedIn=Boolean(state.accessToken&&state.user);ui.auth.hidden=signedIn;ui.app.hidden=!signedIn;ui.identity.textContent=signedIn?state.user.email||state.user.id:'';if(!signedIn){ui.detail.hidden=true;ui.accessRequest.hidden=true;}else renderAccessState();renderOperations();}
+function render(){const signedIn=Boolean(state.accessToken&&state.user);ui.auth.hidden=signedIn;ui.app.hidden=!signedIn;ui.identity.textContent=signedIn?state.user.email||state.user.id:'';if(!signedIn){ui.detail.hidden=true;ui.accessRequest.hidden=true;}else renderAccessState();renderOperations();renderCreateOperationForm();}
 
-async function loadOperations(){setMessage('Actualizando operaciones…');try{const [operations,memberships,accessRequests]=await Promise.all([api('/rest/v1/operations?select=id,reference,title,status,version,operation_type,parent_operation_id,item_description,updated_at&order=updated_at.desc&limit=50'),api('/rest/v1/organization_members?select=organization_id,status,member_role&order=created_at.desc'),api('/rest/v1/pilot_access_requests?select=id,status,created_at,updated_at,organizations(name,demo_code)&order=created_at.desc&limit=5')]);state.operations=operations;state.memberships=memberships;state.accessRequests=accessRequests;render();const inventoryLoaded=await loadInventory();setMessage(inventoryLoaded?'Acceso, operaciones e inventario sincronizados.':'Operaciones cargadas; el inventario no se pudo actualizar.',inventoryLoaded?'success':'error');if(state.selected){const updated=state.operations.find(item=>item.id===state.selected.id);if(updated)await loadDetail(updated);}}catch(error){if(error.status===401)clearSession();setMessage('No se pudieron cargar las operaciones. Revisa la sesión.','error');}}
+async function loadOperations(){setMessage('Actualizando operaciones…');try{const [operations,memberships,accessRequests,organizations]=await Promise.all([api('/rest/v1/operations?select=id,reference,title,status,version,operation_type,parent_operation_id,item_description,quantity,quantity_unit,location_label,owner_organization_id,counterparty_organization_id,initiator_role,counterparty_role,updated_at&order=updated_at.desc&limit=50'),api('/rest/v1/organization_members?select=organization_id,status,member_role&order=created_at.desc'),api('/rest/v1/pilot_access_requests?select=id,status,created_at,updated_at,organizations(name,demo_code)&order=created_at.desc&limit=5'),api('/rest/v1/organizations?select=id,name,demo_code,status&status=eq.active&order=name')]);state.operations=operations;state.memberships=memberships;state.accessRequests=accessRequests;state.organizations=organizations;render();const inventoryLoaded=await loadInventory();setMessage(inventoryLoaded?'Acceso, operaciones e inventario sincronizados.':'Operaciones cargadas; el inventario no se pudo actualizar.',inventoryLoaded?'success':'error');if(state.selected){const updated=state.operations.find(item=>item.id===state.selected.id);if(updated)await loadDetail(updated);}}catch(error){if(error.status===401)clearSession();setMessage('No se pudieron cargar las operaciones. Revisa la sesión.','error');}}
 
 async function loadDetail(operation){state.selected=operation;setMessage(`Abriendo ${operation.reference}…`);try{const encoded=encodeURIComponent(operation.id);const [participants,quotes,costs,incidents,audit,recoveries,memberships,financials]=await Promise.all([
 api(`/rest/v1/operation_participants?select=id,organization_id,participant_role,status,responsibility,organizations(name,is_synthetic)&operation_id=eq.${encoded}&order=participant_role`),
@@ -33,15 +79,15 @@ api(`/rest/v1/operation_financials?select=amount_cents,total_cost_cents,margin_f
 ]);state.memberships=memberships;state.detail={participants,quotes,costs,incidents,audit,recoveries,financials};renderDetail();setMessage('Expediente sincronizado.','success');}catch(error){setMessage(`No se pudo abrir el expediente (${error.code}).`,'error');}}
 
 function fill(container,items,empty,renderer){container.replaceChildren();if(!items.length){container.append(line(empty));return;}items.forEach(item=>container.append(renderer(item)));}
-function renderDetail(){const op=state.selected,d=state.detail;if(!op||!d)return;ui.detail.hidden=false;$('[data-operation-title]').textContent=`${op.reference} · ${op.title}`;$('[data-operation-status]').textContent=op.status;const finance=d.financials[0];$('[data-total]').textContent=finance?money(finance.amount_cents):'Solo visible para la empresa titular';$('[data-costs]').textContent=finance?money(finance.total_cost_cents):'Solo visible para la empresa titular';$('[data-margin]').textContent=finance?`${money(finance.calculated_margin_cents)} · ${finance.margin_status}`:'Solo visible para la empresa titular';
+function renderDetail(){const op=state.selected,d=state.detail;if(!op||!d)return;ui.detail.hidden=false;$('[data-operation-title]').textContent=`${op.reference} · ${op.title}`;$('[data-operation-status]').textContent=op.status;const counterparty=state.organizations.find(org=>org.id===op.counterparty_organization_id);const roleNames={buyer:'Comprador',seller:'Vendedor'};$('[data-operation-basics]').textContent=[`Inicia: ${roleNames[op.initiator_role]||'—'}`,`Contraparte: ${counterparty?.name||'Organización identificada'} (${roleNames[op.counterparty_role]||'—'})`,op.item_description||'Producto pendiente',op.quantity!=null?`${op.quantity} ${op.quantity_unit||''}`.trim():'Cantidad pendiente',op.location_label?`Ubicación: ${op.location_label}`:'Ubicación pendiente'].join(' · ');const finance=d.financials[0];$('[data-total]').textContent=finance?money(finance.amount_cents):'Solo visible para la empresa titular';$('[data-costs]').textContent=finance?money(finance.total_cost_cents):'Solo visible para la empresa titular';$('[data-margin]').textContent=finance?`${money(finance.calculated_margin_cents)} · ${finance.margin_status}`:'Solo visible para la empresa titular';
 fill($('[data-participants]'),d.participants,'Sin participantes',item=>line(`${({seller:'Vendedor',carrier:'Transportista',buyer:'Comprador'})[item.participant_role]} · ${item.organizations?.name||'Organización'}`,`${item.responsibility} · ${item.status}`));
 fill($('[data-quotes]'),d.quotes,'Sin presupuestos logísticos',item=>{const wrap=document.createElement('div');wrap.append(line(item.organizations?.name||item.label,`${money(item.amount_cents)} · ${item.eta_days??'—'} días · ${item.status}`));if(item.status!=='selected'){const button=document.createElement('button');button.type='button';button.className='secondary';button.textContent='Seleccionar';button.addEventListener('click',()=>selectQuote(item.id));wrap.append(button);}return wrap;});
 fill($('[data-cost-items]'),d.costs,finance?'Sin partidas de coste':'Información interna solo visible para la empresa titular',item=>line(item.label,`${item.category} · ${money(item.amount_cents)}`));
 const incidents=[...d.incidents,...d.recoveries.map(item=>({description:`Suboperación ${item.reference}: ${item.title}`,status:item.status,incident_type:'recovery'}))];fill($('[data-incidents]'),incidents,'Sin incidencias abiertas',item=>line(item.description,`${item.incident_type} · ${item.status}`));
 fill($('[data-audit]'),d.audit,'Sin eventos',item=>{const row=line(item.event_type,new Date(item.created_at).toLocaleString('es-ES'));row.className='audit-row';return row;});
-const blocked=op.status==='blocked';$$('[data-recovery]',ui.detail).forEach(button=>button.disabled=!blocked);$('[data-resolve-incident]').disabled=!d.incidents.some(item=>item.status==='open');renderConfirmationActions();}
+const blocked=op.status==='blocked';$('[data-open-incident]').disabled=op.status==='draft'||op.status==='cancelled'||op.status==='completed';$('[data-recovery]',ui.detail).forEach(button=>button.disabled=!blocked);$('[data-resolve-incident]').disabled=!d.incidents.some(item=>item.status==='open');renderConfirmationActions();}
 
-function renderConfirmationActions(){const host=$('[data-confirmation-actions]');host.replaceChildren();const ownOrganizations=new Set(state.memberships.map(item=>item.organization_id)),participant=state.detail.participants.find(item=>ownOrganizations.has(item.organization_id));if(!participant){host.append(line('Sin acciones disponibles','La política RLS determina el rol de la cuenta.'));return;}if(participant.status==='invited'){const accept=document.createElement('button');accept.type='button';accept.textContent='Aceptar participación';accept.addEventListener('click',()=>acceptParticipation(participant.participant_role));host.append(accept);return;}const role=participant.participant_role,actions=role==='seller'?[['dispatch','Confirmar expedición']]:role==='carrier'?[['pickup','Confirmar recogida'],['delivery','Confirmar entrega']]:role==='buyer'?[['receipt','Confirmar recepción']]:[];actions.forEach(([type,label])=>{const button=document.createElement('button');button.type='button';button.textContent=label;button.addEventListener('click',()=>confirmAction(role,type));host.append(button);});}
+function renderConfirmationActions(){const host=$('[data-confirmation-actions]');host.replaceChildren();if(state.selected?.status==='draft'){host.append(line('Borrador no enviado','La contraparte está identificada, pero aún no ha recibido invitación ni acceso. Completa y envía la propuesta para iniciar su revisión.'));return;}const ownOrganizations=new Set(state.memberships.map(item=>item.organization_id)),participant=state.detail.participants.find(item=>ownOrganizations.has(item.organization_id));if(!participant){host.append(line('Sin acciones disponibles','La política RLS determina el rol de la cuenta.'));return;}if(participant.status==='invited'){const accept=document.createElement('button');accept.type='button';accept.textContent='Aceptar participación';accept.addEventListener('click',()=>acceptParticipation(participant.participant_role));host.append(accept);return;}const role=participant.participant_role,actions=role==='seller'?[['dispatch','Confirmar expedición']]:role==='carrier'?[['pickup','Confirmar recogida'],['delivery','Confirmar entrega']]:role==='buyer'?[['receipt','Confirmar recepción']]:[];actions.forEach(([type,label])=>{const button=document.createElement('button');button.type='button';button.textContent=label;button.addEventListener('click',()=>confirmAction(role,type));host.append(button);});}
 async function acceptParticipation(role){await mutate('/rest/v1/rpc/accept_operation_invitation',{target_operation:state.selected.id,target_role:role,request_key:crypto.randomUUID()},'Participación aceptada.');}
 async function selectQuote(id){await mutate('/rest/v1/rpc/select_logistics_quote',{target_quote:id,request_key:crypto.randomUUID()},'Presupuesto logístico seleccionado.');}
 async function confirmAction(role,type){await mutate('/rest/v1/operation_confirmations',{operation_id:state.selected.id,participant_role:role,confirmation_type:type,confirmed_by:state.user.id,idempotency_key:crypto.randomUUID(),metadata:{synthetic:true}},'Confirmación registrada; el estado se recalculó automáticamente.',true);}
@@ -71,4 +117,4 @@ async function closeInventoryReservation(id,status){const question=status==='ful
 $('[data-inventory-item-form]')?.addEventListener('submit',createInventoryItem);
 $('[data-inventory-movement-form]')?.addEventListener('submit',recordInventoryMovement);
 $('[data-inventory-reservation-form]')?.addEventListener('submit',reserveInventory);
-ui.form.addEventListener('submit',signIn);ui.registerForm.addEventListener('submit',signUp);ui.accessRequestForm.addEventListener('submit',submitAccessRequest);ui.refresh.addEventListener('click',loadOperations);ui.logout.addEventListener('click',clearSession);$('[data-open-incident]').addEventListener('click',openIncident);$('[data-resolve-incident]').addEventListener('click',resolveIncident);$$('[data-recovery]').forEach(button=>button.addEventListener('click',()=>createRecovery(button.dataset.recovery)));window.addEventListener('pagehide',clearSession);render();
+ui.form.addEventListener('submit',signIn);$('[data-create-operation-form]').addEventListener('submit',createBuyerSellerDraft);$('[data-draft-owner]').addEventListener('change',renderCreateOperationForm);ui.registerForm.addEventListener('submit',signUp);ui.accessRequestForm.addEventListener('submit',submitAccessRequest);ui.refresh.addEventListener('click',loadOperations);ui.logout.addEventListener('click',clearSession);$('[data-open-incident]').addEventListener('click',openIncident);$('[data-resolve-incident]').addEventListener('click',resolveIncident);$$('[data-recovery]').forEach(button=>button.addEventListener('click',()=>createRecovery(button.dataset.recovery)));window.addEventListener('pagehide',clearSession);render();

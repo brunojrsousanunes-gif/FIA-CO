@@ -2,8 +2,8 @@
 
 - **Función:** índice de navegación para personas y asistentes IA.
 - **Alcance:** documentación, producto, código, base de datos, seguridad, pruebas y operación.
-- **Revisión de estructura:** 2026-11-14.
-- **Rama inspeccionada:** `integration/fia-co-verified-snapshot-2026-11-14`.
+- **Revisión de estructura:** 2026-12-19.
+- **Rama de trabajo actual para el flujo comprador-vendedor:** `feat/buyer-seller-draft-test-20261219`.
 - **Nota:** el mapa describe rutas encontradas en el repositorio. No certifica que cada capacidad esté desplegada o lista para uso real.
 
 ## 1. Cómo orientarse en menos de dos minutos
@@ -76,7 +76,8 @@ docs/     ← especificaciones, decisiones de producto, legal, comercial y evide
 - [Estado CSP SEC3](../CSP-SEC3-STATUS.md)
 
 ### B. Producto, operaciones y experiencia
-- [Motor de operaciones](../OPERATION-ENGINE.md)
+- [Modelo operativo comprador-vendedor](FIA-CO-OPERATING-MODEL.md) — fuente de verdad para el inicio automático, contraparte, transporte opcional e informe único.
+- [Motor de operaciones](../OPERATION-ENGINE.md) — revisar discrepancias históricas frente al modelo actual.
 - [Operaciones comerciales V1](../COMMERCIAL-OPS-V1.md)
 - [Kit comercial](../COMMERCIAL-KIT.md)
 - [Preparación comercial V1](../COMMERCIAL-READINESS-V1.md)

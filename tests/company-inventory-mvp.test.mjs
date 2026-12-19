@@ -26,7 +26,12 @@ const expectedNewMigrations = [
   '20261114180000_revoke_ceo_authority_when_membership_ends.sql',
   '20261114190000_company_data_isolation.sql',
   '20261114200000_index_uncovered_foreign_keys.sql',
-  '20261114210000_harden_finance_definer_search_paths.sql'
+  '20261114210000_harden_finance_definer_search_paths.sql',
+  '20261219001750_buyer_seller_operation_drafts.sql',
+  '20261219002117_defer_counterparty_visibility_until_proposal_sent.sql',
+  '20261219002614_index_operation_counterparty_organization.sql',
+  '20261219004350_reconcile_pilot_access_grants_and_scopes.sql',
+  '20261219004658_reconcile_pilot_scope_allowlist_by_demo_code.sql'
 ];
 const expectedBaselineFiles = [
   '20260916112600_initial_multi_tenant_operations.sql',
@@ -37,7 +42,7 @@ const availableBaselineFiles = fs.readdirSync('supabase/baseline').filter(file =
 assert.deepEqual(availableBaselineFiles, expectedBaselineFiles,
   'Historical bootstrap SQL must remain outside the executable Supabase migration directory');
 assert.deepEqual(availableMigrationFiles, [...expectedAppliedMigrations, ...expectedNewMigrations].sort(),
-  'Tracked migrations must match the remote history plus the seven new additive migrations');
+  'Tracked migrations must match the remote history plus the twelve new additive migrations');
 assert.deepEqual([...expectedAppliedMigrations].sort(), expectedAppliedMigrations,
   'Applied migration versions must remain chronological');
 
@@ -76,5 +81,24 @@ assert.match(financeHardening, /alter function private\.is_org_finance_manager\(
 assert.match(financeHardening, /alter function private\.enforce_cost_item_company\(\) set search_path = ''/i);
 assert.match(financeHardening, /alter function private\.recalculate_operation_margin\(uuid\) set search_path = ''/i);
 assert.match(financeHardening, /alter view public\.operation_audit_timeline set \(security_invoker = true\)/i);
+
+
+const pilotAccessMigration = fs.readFileSync(
+  'supabase/migrations/20261219004350_reconcile_pilot_access_grants_and_scopes.sql', 'utf8'
+);
+for (const table of ['pilot_access_scopes','pilot_access_grants','pilot_access_events']) {
+  assert.ok(pilotAccessMigration.toLowerCase().includes(`create table if not exists private.${table}`));
+  assert.ok(pilotAccessMigration.toLowerCase().includes(`alter table private.${table} enable row level security`));
+}
+assert.ok(pilotAccessMigration.toLowerCase().includes(
+  'revoke all on private.pilot_access_scopes, private.pilot_access_grants, private.pilot_access_events'
+));
+assert.match(pilotAccessMigration, /create or replace function private\.has_active_pilot_access/i);
+assert.match(pilotAccessMigration, /security definer\s+set search_path to ''/i);
+assert.match(pilotAccessMigration, /approval_source/);
+assert.ok(pilotAccessMigration.includes(
+  "o.demo_code in ('SYN-NARINO','SYN-RECALVO','SYN-AGRICOLA-MORENO')"
+));
+assert.doesNotMatch(pilotAccessMigration, /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i);
 
 console.log('company inventory MVP security and migration history contract: ok');

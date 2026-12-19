@@ -2,13 +2,14 @@
 
 ## Current product frame
 
-FIA&CO is intended to coordinate and evidence transactions among three separated business roles:
+FIA&CO coordinates and evidences a transaction between two core business parties:
 
 - seller;
-- buyer;
-- carrier or logistics provider.
+- buyer.
 
-The private Operations Centre should enforce role separation, state transitions, confirmations, evidence metadata, and an append-only audit trail. Public marketing pages and private operational interfaces are separate surfaces.
+A carrier or logistics provider is optional and joins only when the parties need transport. A compraventa must not require three organizations. The private Operations Centre enforces organization/role separation, state transitions, confirmations, evidence metadata, and an append-only audit trail. The operation remains one evolving digital expediente/informe rather than separate disconnected reports. Public marketing pages and private operational interfaces are separate surfaces.
+
+Read [the approved operating model](../../docs/assistant/FIA-CO-OPERATING-MODEL.md) before changing this workflow. Its automatic-draft rule requires authentication, an authorized initiating organization, an identified active counterparty, product, quantity, initial location, and explicit confirmation. Price, commercial terms, documents, and transport are not draft-creation prerequisites. The counterparty must not receive access until the proposal is completed and sent.
 
 Treat the GitHub repository `brunojrsousanunes-gif/FIA-CO` as the versioned code source. Confirm the active branch, deployment target, and current checks before changing or describing behavior.
 
@@ -34,12 +35,14 @@ Treat the GitHub repository `brunojrsousanunes-gif/FIA-CO` as the versioned code
 6. Do not merge to the production branch or change production data without current explicit authorization.
 7. Record what changed, what was verified, and what remains simulated.
 
-## Three-role pilot
+## Buyer/seller pilot with optional logistics
 
-Use three distinct test identities even if one person operates two of them. A useful pilot covers:
+Use two distinct test identities for the core transaction. Add a third synthetic identity only when validating an optional logistics path. A useful pilot covers:
 
-- successful sign-in for each identity;
+- successful sign-in for both core identities;
 - correct organization and role visibility;
+- automatic draft creation by either buyer or seller only after the explicit minimum-data confirmation;
+- denial of counterparty access before the proposal is sent;
 - one synthetic operation moving through permitted states;
 - denial of unauthorized reads and transitions;
 - separate confirmations by the required roles;
