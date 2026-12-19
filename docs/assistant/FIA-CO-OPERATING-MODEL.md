@@ -87,7 +87,6 @@ En la implementación actual de TEST, la autorización del iniciador se comprueb
 ### Pendiente de concretar en el diseño
 
 - Estados exactos y reglas de transición para propuesta, negociación, aceptación, ejecución y cierre.
-- Estados exactos y reglas de transición para propuesta, negociación, aceptación, ejecución y cierre.
 - Qué campos son obligatorios para iniciar y cuáles dependen del tipo de mercancía/operación.
 - Alcance exacto del servicio logístico de FIA&CO, proveedores, presupuestos y aceptación de costes.
 - Qué hitos requieren confirmación de una o ambas partes.
