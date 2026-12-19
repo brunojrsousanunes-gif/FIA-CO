@@ -28,7 +28,8 @@ const expectedNewMigrations = [
   '20261114200000_index_uncovered_foreign_keys.sql',
   '20261114210000_harden_finance_definer_search_paths.sql',
   '20261219001750_buyer_seller_operation_drafts.sql',
-  '20261219002117_defer_counterparty_visibility_until_proposal_sent.sql'
+  '20261219002117_defer_counterparty_visibility_until_proposal_sent.sql',
+  '20261219002614_index_operation_counterparty_organization.sql'
 ];
 const expectedBaselineFiles = [
   '20260916112600_initial_multi_tenant_operations.sql',
@@ -39,7 +40,7 @@ const availableBaselineFiles = fs.readdirSync('supabase/baseline').filter(file =
 assert.deepEqual(availableBaselineFiles, expectedBaselineFiles,
   'Historical bootstrap SQL must remain outside the executable Supabase migration directory');
 assert.deepEqual(availableMigrationFiles, [...expectedAppliedMigrations, ...expectedNewMigrations].sort(),
-  'Tracked migrations must match the remote history plus the nine new additive migrations');
+  'Tracked migrations must match the remote history plus the ten new additive migrations');
 assert.deepEqual([...expectedAppliedMigrations].sort(), expectedAppliedMigrations,
   'Applied migration versions must remain chronological');
 
