@@ -9,6 +9,8 @@ Treat FIA&CO as a security-sensitive B2B platform for coordinating and evidencin
 
 Before acting, establish the current source of truth from the repository, deployed environment, database, or user-provided artifact. Do not present remembered plans as implemented functionality.
 
+**Mandatory product-model context:** Before any work concerning product scope, the buyer/seller transaction flow, the Operations Centre, logistics, transaction data, or related UX/architecture, read [the FIA&CO initial operating model](../../docs/assistant/FIA-CO-OPERATING-MODEL.md) and follow it as the product source of truth. Its explicitly pending decisions must remain pending until the owner approves them.
+
 ## Operating modes
 
 - For product, code, database, deployment, testing, or security work, read [references/operating-rules.md](references/operating-rules.md).
