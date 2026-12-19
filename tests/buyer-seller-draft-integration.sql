@@ -115,6 +115,23 @@ END
 $buyer_starts_and_retry_is_idempotent$;
 RESET ROLE;
 
+-- The selected counterparty must not see an unsent draft or its participant rows.
+SET LOCAL request.jwt.claim.sub='91000000-0000-0000-0000-000000000002';
+SET LOCAL ROLE authenticated;
+DO $counterparty_cannot_read_unsent_buyer_draft$
+DECLARE op_id uuid;
+BEGIN
+  SELECT operation_id INTO op_id FROM buyer_seller_test_results WHERE case_name='buyer_initiates';
+  IF EXISTS (SELECT 1 FROM public.operations WHERE id=op_id) THEN
+    RAISE EXCEPTION 'COUNTERPARTY_CAN_READ_UNSENT_DRAFT';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.operation_participants WHERE operation_id=op_id) THEN
+    RAISE EXCEPTION 'COUNTERPARTY_CAN_READ_UNSENT_PARTICIPANTS';
+  END IF;
+END
+$counterparty_cannot_read_unsent_buyer_draft$;
+RESET ROLE;
+
 -- Seller can start the same buyer/seller flow in the opposite direction.
 SET LOCAL request.jwt.claim.sub='91000000-0000-0000-0000-000000000002';
 SET LOCAL ROLE authenticated;
@@ -133,6 +150,20 @@ BEGIN
   INSERT INTO buyer_seller_test_results VALUES ('seller_initiates',op_id);
 END
 $seller_can_also_initiate$;
+RESET ROLE;
+
+-- The buyer must likewise be unable to read the seller's unsent draft.
+SET LOCAL request.jwt.claim.sub='91000000-0000-0000-0000-000000000001';
+SET LOCAL ROLE authenticated;
+DO $counterparty_cannot_read_unsent_seller_draft$
+DECLARE op_id uuid;
+BEGIN
+  SELECT operation_id INTO op_id FROM buyer_seller_test_results WHERE case_name='seller_initiates';
+  IF EXISTS (SELECT 1 FROM public.operations WHERE id=op_id) THEN
+    RAISE EXCEPTION 'COUNTERPARTY_CAN_READ_UNSENT_SELLER_DRAFT';
+  END IF;
+END
+$counterparty_cannot_read_unsent_seller_draft$;
 RESET ROLE;
 
 -- Active membership alone is not enough for a synthetic pilot organization:
@@ -211,8 +242,14 @@ BEGIN
   FROM public.operation_participants
   WHERE operation_id=op_id AND status='invited' AND participant_role='seller';
 
-  IF participant_count <> 2 OR carrier_count <> 0 OR initiator_count <> 1 OR counterparty_count <> 1 THEN
-    RAISE EXCEPTION 'DRAFT_MUST_HAVE_TWO_PARTIES_ONLY_WITH_SEPARATE_INITIATOR_AND_INVITATION';
+  IF participant_count <> 1 OR carrier_count <> 0 OR initiator_count <> 1 OR counterparty_count <> 0 THEN
+    RAISE EXCEPTION 'UNSENT_DRAFT_MUST_HAVE_ONLY_THE_INITIATOR_AS_PARTICIPANT';
+  END IF;
+  IF op.counterparty_organization_id IS DISTINCT FROM
+       (SELECT id FROM public.organizations WHERE demo_code='SYN-RECALVO')
+     OR op.initiator_role IS DISTINCT FROM 'buyer'
+     OR op.counterparty_role IS DISTINCT FROM 'seller' THEN
+    RAISE EXCEPTION 'COUNTERPARTY_MUST_BE_IDENTIFIED_WITHOUT_BEING_INVITED';
   END IF;
 
   IF NOT EXISTS (
@@ -221,6 +258,7 @@ BEGIN
       AND event_data->>'creation_flow'='BUYER_SELLER_DRAFT_V1'
       AND event_data->>'initiator_confirmed'='true'
       AND event_data->>'commercial_terms_accepted'='false'
+      AND event_data->>'counterparty_invited'='false'
       AND event_data->>'carrier_required'='false'
   ) THEN
     RAISE EXCEPTION 'DRAFT_AUDIT_EVENT_MISSING_OR_INCORRECT';
