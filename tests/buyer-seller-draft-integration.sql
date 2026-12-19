@@ -104,7 +104,7 @@ BEGIN
 
   BEGIN
     PERFORM public.create_buyer_seller_operation_draft(
-      owner_org,'buyer',counterparty_org,'Maíz ecológico',12.500,'toneladas',
+      owner_org,'buyer',counterparty_org,'Maíz ecológico modificado',12.500,'toneladas',
       'Almacén de Nariño',true,'95000000-0000-0000-0000-000000000001'
     );
     RAISE EXCEPTION 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD_WAS_ACCEPTED';
