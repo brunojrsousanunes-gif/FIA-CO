@@ -24,6 +24,8 @@ assert.match(bootstrap, /for migration in supabase\/migrations\/\*\.sql/);
 assert.match(bootstrap, /127\.0\.0\.1/);
 assert.match(bootstrap, /credential output suppressed/);
 assert.match(bootstrap, /start_log="\$RUNNER_TEMP/);
+assert.match(bootstrap, /supabase status -o env/);
+assert.doesNotMatch(bootstrap, /supabase status --env/);
 assert.doesNotMatch(bootstrap, /\\\$\{RUNNER_TEMP/);
 assert.match(bootstrap, /unset SECRET_KEY SERVICE_ROLE_KEY JWT_SECRET/);
 
