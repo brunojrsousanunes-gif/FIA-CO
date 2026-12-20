@@ -3,7 +3,7 @@ name: MVP tests
 on:
   workflow_dispatch:
   pull_request:
-    branches: [main]
+    branches: [main, feat/buyer-seller-draft-test-20261219]
   push:
     branches: [fia-development, legal-use-cases, wallet-crypto-demo, multiuser-demo, multiuser-hardened, test/ceo-organization-data-boundaries-ci3]
 
@@ -12,6 +12,7 @@ permissions:
 
 jobs:
   test:
+    if: github.event_name != 'pull_request' || github.base_ref == 'main'
     name: MVP tests (PostgreSQL ${{ matrix.postgres_version }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -69,3 +70,59 @@ jobs:
           psql -h localhost -U postgres -d fia_inventory_test -v ON_ERROR_STOP=1 -f tests/inventory-postgres-integration.sql
           psql -h localhost -U postgres -d fia_inventory_test -v ON_ERROR_STOP=1 -f tests/three-company-postgres-integration.sql
           psql -h localhost -U postgres -d fia_inventory_test -v ON_ERROR_STOP=1 -f tests/buyer-seller-draft-integration.sql
+
+  buyer-seller-auth-e2e:
+    if: github.event_name == 'pull_request' && github.base_ref == 'feat/buyer-seller-draft-test-20261219'
+    name: Buyer/seller Auth E2E (local Supabase)
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Node
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '22'
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.7.0 action
+        with:
+          version: '3.7.0'
+      - name: Install PostgreSQL client and Playwright
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+          npm install --no-save --package-lock=false @playwright/test@1.66.1
+          npx playwright install --with-deps chromium
+      - name: Start isolated local Supabase and apply schema
+        run: bash tests/e2e/start-local-supabase.sh
+      - name: Export only local client endpoints
+        shell: bash
+        run: |
+          env_file="$RUNNER_TEMP/fia-co-supabase.env"
+          source "$env_file"
+          unset SECRET_KEY SERVICE_ROLE_KEY JWT_SECRET SUPABASE_SECRET_KEY SUPABASE_SERVICE_ROLE_KEY
+          if [[ "$API_URL" != "http://127.0.0.1:54321" || "$DB_URL" != *"127.0.0.1:54322"* || -z "$PUBLISHABLE_KEY" ]]; then
+            echo "E2E_ENDPOINT_GUARD_FAILED" >&2
+            exit 1
+          fi
+          {
+            echo "SUPABASE_URL=$API_URL"
+            echo "SUPABASE_PUBLISHABLE_KEY=$PUBLISHABLE_KEY"
+            echo "SUPABASE_DB_URL=$DB_URL"
+          } >> "$GITHUB_ENV"
+      - name: Verify E2E contract and JavaScript syntax
+        run: |
+          node tests/e2e/e2e-contract.test.mjs
+          node --test tests/e2e/serve.test.mjs
+          node --check tests/e2e/serve.test.mjs
+          node --check tests/e2e/playwright.config.mjs
+          node --check tests/e2e/buyer-seller-draft.spec.mjs
+      - name: Run buyer/seller two-session E2E
+        run: npx playwright test --config tests/e2e/playwright.config.mjs
+      - name: Stop local Supabase
+        if: always()
+        run: supabase stop --no-backup || true
