@@ -34,7 +34,7 @@ echo "Supabase local services started; credential output suppressed."
 restore_migrations
 trap - EXIT
 
-supabase status --env --output-format text > "$RUNNER_TEMP/fia-co-supabase.env"
+supabase status -o env > "$RUNNER_TEMP/fia-co-supabase.env"
 # shellcheck disable=SC1090
 source "$RUNNER_TEMP/fia-co-supabase.env"
 unset SECRET_KEY SERVICE_ROLE_KEY JWT_SECRET SUPABASE_SECRET_KEY SUPABASE_SERVICE_ROLE_KEY
