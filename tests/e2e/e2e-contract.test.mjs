@@ -52,6 +52,10 @@ assert.match(spec, /browser\.newContext\(\)/,
   'buyer and seller must use independent browser contexts');
 assert.match(spec, /waitForConfirmationEmail/,
   'signup confirmation must be consumed from local Mailpit');
+assert.match(spec, /data-access-request-form/);
+assert.match(spec, /request_pilot_access/);
+assert.match(spec, /Solicitud pendiente de revisión/,
+  'each authenticated user must have a confirmed pending pilot-access request before the two-session isolation test');
 assert.match(spec, /sellerCannotReadBuyerDraft/);
 assert.match(spec, /buyerCannotReadSellerDraft/);
 assert.match(spec, /operation_audit_timeline/);
