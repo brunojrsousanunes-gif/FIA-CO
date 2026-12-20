@@ -23,7 +23,7 @@ trap restore_migrations EXIT
 # Supabase starts its local services and automatically applies tracked migrations.
 # Temporarily hiding that directory lets us apply the repository's historical
 # baseline first, then its tracked migrations, in the same order as the PG CI job.
-start_log="\${RUNNER_TEMP:-/tmp}/fia-co-supabase-start.log"
+start_log="$RUNNER_TEMP/fia-co-supabase-start.log"
 if ! supabase start --exclude realtime,storage,functions,studio,pooler,analytics >"$start_log" 2>&1; then
   grep -viE '(^|[[:space:]])(anon|publishable|secret|service.role|jwt).*(key)?' "$start_log" | tail -n 80 >&2 || true
   echo "SUPABASE_LOCAL_START_FAILED; credential-bearing output suppressed" >&2
@@ -34,12 +34,12 @@ echo "Supabase local services started; credential output suppressed."
 restore_migrations
 trap - EXIT
 
-supabase status --env --output-format text > "\${RUNNER_TEMP:-/tmp}/fia-co-supabase.env"
+supabase status --env --output-format text > "$RUNNER_TEMP/fia-co-supabase.env"
 # shellcheck disable=SC1090
-source "\${RUNNER_TEMP:-/tmp}/fia-co-supabase.env"
+source "$RUNNER_TEMP/fia-co-supabase.env"
 unset SECRET_KEY SERVICE_ROLE_KEY JWT_SECRET SUPABASE_SECRET_KEY SUPABASE_SERVICE_ROLE_KEY
 
-if [[ "\${API_URL:-}" != "http://127.0.0.1:54321" || "\${DB_URL:-}" != *"127.0.0.1:54322"* ]]; then
+if [[ "$API_URL" != "http://127.0.0.1:54321" || "$DB_URL" != *"127.0.0.1:54322"* ]]; then
   echo "E2E_SUPABASE_ENDPOINTS_MUST_BE_LOCAL" >&2
   exit 1
 fi
