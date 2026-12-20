@@ -20,9 +20,13 @@ async function waitForConfirmationEmail(email) {
     if (!listResponse.ok) throw new Error('MAILPIT_LIST_FAILED_' + listResponse.status);
     const list = await listResponse.json();
     for (const message of list.messages || []) {
-      const recipients = (message.To || []).map(item => String(item.Address || '').toLowerCase());
+      const recipients = (Array.isArray(message.To) ? message.To : []).map(item =>
+        String(typeof item === 'string' ? item : item.Address || '').toLowerCase()
+      );
       if (!recipients.includes(email.toLowerCase())) continue;
-      const detailResponse = await fetch(mailpitUrl + '/api/v1/message/' + encodeURIComponent(message.ID));
+      const messageId = message.ID || message.id;
+      if (!messageId) continue;
+      const detailResponse = await fetch(mailpitUrl + '/api/v1/message/' + encodeURIComponent(messageId));
       if (!detailResponse.ok) continue;
       const detail = await detailResponse.json();
       const content = String(detail.HTML || '') + '\n' + String(detail.Text || '');
@@ -40,6 +44,7 @@ async function createAuthenticatedSession(browser, { email, demoCode, displayNam
   const page = await context.newPage();
   const password = randomBytes(32).toString('base64url') + 'Aa1!';
   await page.goto('/operation-center-private.html');
+  await page.locator('details:has([data-register-form]) > summary').click();
   await page.locator('[data-register-name]').fill(displayName);
   await page.locator('[data-register-email]').fill(email);
   await page.locator('[data-register-password]').fill(password);
