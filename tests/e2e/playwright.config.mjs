@@ -25,7 +25,7 @@ export default defineConfig({
     trace: 'retain-on-failure'
   },
   webServer: {
-    command: 'node tests/e2e/serve.mjs',
+    command: 'node serve.mjs',
     url: 'http://127.0.0.1:4173/operation-center-private.html',
     reuseExistingServer: !process.env.CI,
     timeout: 30_000
