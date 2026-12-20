@@ -117,7 +117,8 @@ jobs:
       - name: Verify E2E contract and JavaScript syntax
         run: |
           node tests/e2e/e2e-contract.test.mjs
-          node --check tests/e2e/serve.mjs
+          node --test tests/e2e/serve.test.mjs
+          node --check tests/e2e/serve.test.mjs
           node --check tests/e2e/playwright.config.mjs
           node --check tests/e2e/buyer-seller-draft.spec.mjs
       - name: Run buyer/seller two-session E2E
