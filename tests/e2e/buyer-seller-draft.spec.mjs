@@ -81,6 +81,36 @@ async function inspectPilotAccessRequests(accessToken) {
   };
 }
 
+function inspectPilotAccessRequestsInDatabase(email) {
+  const sql = `
+    select coalesce(
+      json_agg(json_build_object('id', r.id, 'status', r.status) order by r.created_at desc),
+      '[]'::json
+    )::text
+    from public.pilot_access_requests r
+    join auth.users u on u.id = r.user_id
+    where lower(u.email) = lower(:'target_email');
+  `;
+  try {
+    const raw = execFileSync('psql', [
+      '-h', '127.0.0.1', '-p', '54322', '-U', 'postgres', '-d', 'postgres',
+      '-v', 'ON_ERROR_STOP=1', '-v', 'target_email=' + email,
+      '-qAt', '-c', sql
+    ], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+      env: { ...process.env, PGPASSWORD: 'postgres' }
+    }).trim();
+    const rows = JSON.parse(raw || '[]');
+    return { ok: true, rows: rows.map(row => ({ id: row.id, status: row.status })) };
+  } catch (error) {
+    return {
+      ok: false,
+      error: String(error.stderr || error.message || 'LOCAL_DATABASE_QUERY_FAILED').slice(0, 300)
+    };
+  }
+}
+
 function localTargetGuard() {
   if (supabaseUrl !== 'http://127.0.0.1:54321') throw new Error('E2E_REMOTE_SUPABASE_FORBIDDEN');
   if (!process.env.SUPABASE_DB_URL?.includes('127.0.0.1:54322')) {
@@ -172,12 +202,20 @@ async function createAuthenticatedSession(browser, { email, demoCode, displayNam
     uiError = error.message.split('\n').slice(0, 8).join('\n');
   }
   const database = await inspectPilotAccessRequests(accessToken);
+  const persisted = inspectPilotAccessRequestsInDatabase(email);
   const network = await readAccessDiagnostics();
-  if (uiError || !database.ok || !database.rows?.some(row => row.status === 'pending')) {
+  if (
+    uiError ||
+    !database.ok ||
+    !database.rows?.some(row => row.status === 'pending') ||
+    !persisted.ok ||
+    !persisted.rows?.some(row => row.status === 'pending')
+  ) {
     throw new Error('PILOT_ACCESS_DIAGNOSTIC ' + JSON.stringify({
       uiState: (await accessState.textContent().catch(() => '')).trim(),
       uiError,
       database,
+      persisted,
       network
     }));
   }
