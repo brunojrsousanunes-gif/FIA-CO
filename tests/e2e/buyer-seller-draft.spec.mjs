@@ -64,7 +64,21 @@ async function createAuthenticatedSession(browser, { email, demoCode, displayNam
   );
   await page.locator('[data-login-form] button[type="submit"]').click();
   await expect(page.locator('[data-private-app]')).toBeVisible();
-  await expect(page.locator('[data-access-state]')).toContainText('Solicitud pendiente de revisión');
+  const accessState = page.locator('[data-access-state]');
+  const pendingState = accessState.getByText('Solicitud pendiente de revisión');
+  if (!(await pendingState.isVisible().catch(() => false))) {
+    const requestForm = page.locator('[data-access-request-form]');
+    await expect(requestForm).toBeVisible();
+    await page.locator('[data-access-name]').fill(displayName);
+    await page.locator('[data-access-company]').selectOption(demoCode);
+    const requestResponse = page.waitForResponse(response =>
+      response.url().includes('/rest/v1/rpc/request_pilot_access') && response.ok(),
+      { timeout: 10_000 }
+    );
+    await requestForm.locator('button[type="submit"]').click();
+    await requestResponse;
+  }
+  await expect(accessState).toContainText('Solicitud pendiente de revisión');
 
   const authPayload = await (await accessTokenResponse).json();
   if (!authPayload.access_token) throw new Error('AUTH_ACCESS_TOKEN_NOT_CAPTURED');
