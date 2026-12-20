@@ -169,7 +169,7 @@ async function createAuthenticatedSession(browser, { email, demoCode, displayNam
   try {
     await expect(accessState).toContainText('Solicitud pendiente de revisión', { timeout: 5_000 });
   } catch (error) {
-    uiError = error.message.split('\\n').slice(0, 8).join('\\n');
+    uiError = error.message.split('\n').slice(0, 8).join('\n');
   }
   const database = await inspectPilotAccessRequests(accessToken);
   const network = await readAccessDiagnostics();
