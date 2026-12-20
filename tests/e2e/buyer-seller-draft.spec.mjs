@@ -189,8 +189,9 @@ async function createAuthenticatedSession(browser, { email, demoCode, displayNam
     if (!requestResponse.ok()) {
       const diagnostics = await readAccessDiagnostics();
       const database = await inspectPilotAccessRequests(accessToken);
+      const persisted = inspectPilotAccessRequestsInDatabase(email);
       throw new Error('PILOT_ACCESS_RPC_HTTP_FAILURE ' + JSON.stringify({
-        requestStatus: requestResponse.status(), database, network: diagnostics
+        requestStatus: requestResponse.status(), database, persisted, network: diagnostics
       }));
     }
   }
