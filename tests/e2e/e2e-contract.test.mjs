@@ -34,6 +34,8 @@ assert.match(server, /SUPABASE_PUBLISHABLE_KEY/);
 assert.match(server, /E2E_CSP_CONNECT_SRC_NOT_FOUND/);
 assert.doesNotMatch(server, /SERVICE_ROLE_KEY|SECRET_KEY/);
 assert.match(playwright, /E2E_DATABASE_URL_MUST_BE_LOCAL/);
+assert.match(playwright, /command: 'node serve\.mjs'/);
+assert.doesNotMatch(playwright, /node tests\/e2e\/serve\.mjs/);
 
 assert.match(spec, /browser\.newContext\(\)/,
   'buyer and seller must use independent browser contexts');
