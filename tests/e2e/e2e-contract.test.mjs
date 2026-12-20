@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 const config = readFileSync('supabase/config.toml', 'utf8');
 const bootstrap = readFileSync('tests/e2e/start-local-supabase.sh', 'utf8');
 const server = readFileSync('tests/e2e/serve.mjs', 'utf8');
+const serverTest = readFileSync('tests/e2e/serve.test.mjs', 'utf8');
 const playwright = readFileSync('tests/e2e/playwright.config.mjs', 'utf8');
 const spec = readFileSync('tests/e2e/buyer-seller-draft.spec.mjs', 'utf8');
 const approvals = readFileSync('tests/e2e/approve-pilot-users.sql', 'utf8');
@@ -33,6 +34,16 @@ assert.match(server, /supabaseUrl !== 'http:\/\/127\.0\.0\.1:54321'/);
 assert.match(server, /SUPABASE_PUBLISHABLE_KEY/);
 assert.match(server, /E2E_CSP_CONNECT_SRC_NOT_FOUND/);
 assert.doesNotMatch(server, /SERVICE_ROLE_KEY|SECRET_KEY/);
+assert.match(server, /pathname === '\/js\/supabase-browser-client\.js'/);
+assert.match(server, /source\.split\(originalValidation\)\.length !== 2/,
+  'server adapter must fail closed if the shared validator changes');
+assert.match(server, /parsed\.origin==='http:\/\/127\.0\.0\.1:54321'/);
+assert.match(server, /!parsed\.username&&!parsed\.password/,
+  'the local exception must reject URL userinfo');
+assert.match(serverTest, /http:\/\/127\.0\.0\.1:54321/);
+assert.match(serverTest, /http:\/\/127\.0\.0\.1:54322/);
+assert.match(serverTest, /http:\/\/localhost:54321/);
+assert.match(serverTest, /https:\/\/fia-co-test\.supabase\.co/);
 assert.match(playwright, /E2E_DATABASE_URL_MUST_BE_LOCAL/);
 assert.match(playwright, /command: 'node serve\.mjs'/);
 assert.doesNotMatch(playwright, /node tests\/e2e\/serve\.mjs/);
