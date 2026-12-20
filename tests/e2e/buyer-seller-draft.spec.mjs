@@ -6,6 +6,81 @@ const supabaseUrl = process.env.SUPABASE_URL;
 const publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY;
 const mailpitUrl = 'http://127.0.0.1:54324';
 
+const accessDiagnosticPaths = new Set([
+  '/rest/v1/rpc/request_pilot_access',
+  '/rest/v1/operations',
+  '/rest/v1/organization_members',
+  '/rest/v1/pilot_access_requests',
+  '/rest/v1/organizations'
+]);
+
+function captureAccessDiagnostics(page) {
+  const pending = [];
+  page.on('response', response => {
+    let pathname;
+    try {
+      pathname = new URL(response.url()).pathname;
+    } catch {
+      return;
+    }
+    if (!accessDiagnosticPaths.has(pathname)) return;
+    pending.push((async () => {
+      const raw = await response.text().catch(() => '');
+      let body = null;
+      try { body = raw ? JSON.parse(raw) : null; } catch { body = null; }
+      const result = { path: pathname, status: response.status(), ok: response.ok() };
+      if (pathname.endsWith('/rpc/request_pilot_access')) {
+        const row = Array.isArray(body) ? body[0] : body;
+        result.rpcResult = row && typeof row === 'object'
+          ? { id: row.id || null, status: row.status || null }
+          : { responseType: body === null ? 'empty-or-non-json' : typeof body };
+      } else if (!response.ok()) {
+        result.error = {
+          code: body?.code || body?.error_code || null,
+          message: body?.message || body?.error_description || raw.slice(0, 300) || null
+        };
+      } else if (Array.isArray(body)) {
+        result.rowCount = body.length;
+      }
+      return result;
+    })());
+  });
+  return async () => Promise.all(pending);
+}
+
+async function inspectPilotAccessRequests(accessToken) {
+  const url = new URL(supabaseUrl + '/rest/v1/pilot_access_requests');
+  url.searchParams.set('select', 'id,status,created_at,updated_at,organization_id');
+  url.searchParams.set('order', 'created_at.desc');
+  url.searchParams.set('limit', '5');
+  const response = await fetch(url, {
+    headers: {
+      apikey: publishableKey,
+      Authorization: 'Bearer ' + accessToken,
+      Accept: 'application/json'
+    }
+  });
+  const raw = await response.text();
+  let body = null;
+  try { body = raw ? JSON.parse(raw) : null; } catch { body = null; }
+  if (!response.ok) {
+    return {
+      status: response.status,
+      ok: false,
+      error: {
+        code: body?.code || body?.error_code || null,
+        message: body?.message || body?.error_description || raw.slice(0, 300) || null
+      }
+    };
+  }
+  return {
+    status: response.status,
+    ok: true,
+    rows: Array.isArray(body) ? body.map(row => ({ id: row.id, status: row.status })) : null,
+    responseType: Array.isArray(body) ? 'array' : typeof body
+  };
+}
+
 function localTargetGuard() {
   if (supabaseUrl !== 'http://127.0.0.1:54321') throw new Error('E2E_REMOTE_SUPABASE_FORBIDDEN');
   if (!process.env.SUPABASE_DB_URL?.includes('127.0.0.1:54322')) {
@@ -42,6 +117,7 @@ async function waitForConfirmationEmail(email) {
 async function createAuthenticatedSession(browser, { email, demoCode, displayName }) {
   const context = await browser.newContext();
   const page = await context.newPage();
+  const readAccessDiagnostics = captureAccessDiagnostics(page);
   const password = randomBytes(32).toString('base64url') + 'Aa1!';
   await page.goto('/operation-center-private.html');
   await page.locator('details:has([data-register-form]) > summary').click();
@@ -64,6 +140,9 @@ async function createAuthenticatedSession(browser, { email, demoCode, displayNam
   );
   await page.locator('[data-login-form] button[type="submit"]').click();
   await expect(page.locator('[data-private-app]')).toBeVisible();
+  const authPayload = await (await accessTokenResponse).json();
+  if (!authPayload.access_token) throw new Error('AUTH_ACCESS_TOKEN_NOT_CAPTURED');
+  const accessToken = authPayload.access_token;
   const accessState = page.locator('[data-access-state]');
   const pendingState = accessState.getByText('Solicitud pendiente de revisión');
   if (!(await pendingState.isVisible().catch(() => false))) {
@@ -71,18 +150,37 @@ async function createAuthenticatedSession(browser, { email, demoCode, displayNam
     await expect(requestForm).toBeVisible();
     await page.locator('[data-access-name]').fill(displayName);
     await page.locator('[data-access-company]').selectOption(demoCode);
-    const requestResponse = page.waitForResponse(response =>
-      response.url().includes('/rest/v1/rpc/request_pilot_access') && response.ok(),
+    const requestResponsePromise = page.waitForResponse(response =>
+      response.url().includes('/rest/v1/rpc/request_pilot_access'),
       { timeout: 10_000 }
     );
     await requestForm.locator('button[type="submit"]').click();
-    await requestResponse;
+    const requestResponse = await requestResponsePromise;
+    if (!requestResponse.ok()) {
+      const diagnostics = await readAccessDiagnostics();
+      const database = await inspectPilotAccessRequests(accessToken);
+      throw new Error('PILOT_ACCESS_RPC_HTTP_FAILURE ' + JSON.stringify({
+        requestStatus: requestResponse.status(), database, network: diagnostics
+      }));
+    }
   }
-  await expect(accessState).toContainText('Solicitud pendiente de revisión');
 
-  const authPayload = await (await accessTokenResponse).json();
-  if (!authPayload.access_token) throw new Error('AUTH_ACCESS_TOKEN_NOT_CAPTURED');
-  const accessToken = authPayload.access_token;
+  let uiError = null;
+  try {
+    await expect(accessState).toContainText('Solicitud pendiente de revisión', { timeout: 5_000 });
+  } catch (error) {
+    uiError = error.message.split('\\n').slice(0, 8).join('\\n');
+  }
+  const database = await inspectPilotAccessRequests(accessToken);
+  const network = await readAccessDiagnostics();
+  if (uiError || !database.ok || !database.rows?.some(row => row.status === 'pending')) {
+    throw new Error('PILOT_ACCESS_DIAGNOSTIC ' + JSON.stringify({
+      uiState: (await accessState.textContent().catch(() => '')).trim(),
+      uiError,
+      database,
+      network
+    }));
+  }
   return { context, page, email, password, accessToken };
 }
 
