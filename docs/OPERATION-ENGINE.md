@@ -1,5 +1,8 @@
 # Motor de Operaciones FIA&CO v1
 
+> **Nota de precedencia (19-12-2026):** este documento conserva una máquina de estados histórica y contiene hitos que presuponen transportista y una instrucción de liberación. Para el flujo comprador-vendedor vigente prevalece [el modelo operativo aprobado](assistant/FIA-CO-OPERATING-MODEL.md): la compraventa empieza con comprador y vendedor; el transportista es opcional; el expediente nace como BORRADOR tras los requisitos mínimos y la confirmación expresa. No implementar una liberación de fondos ni atribuir a FIA&CO custodia, financiación, transferencia o garantía de dinero a partir de este documento. La correspondencia entre esta máquina histórica y el nuevo flujo queda pendiente de rediseño.
+
+
 ## Objetivo
 Unificar compraventa, logística, aceptación, incidencias y liberación condicionada bajo una máquina de estados controlada. El navegador muestra la experiencia; en producción la autoridad será exclusivamente el backend.
 

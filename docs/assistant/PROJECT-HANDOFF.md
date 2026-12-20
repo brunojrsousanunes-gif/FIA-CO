@@ -1,5 +1,8 @@
 # FIA&CO — traspaso operativo entre asistentes
 
+> **Actualización verificada: 19-12-2026.** El flujo comprador-vendedor se trabaja en `feat/buyer-seller-draft-test-20261219`, sobre Supabase TEST (`fsqekjbjmewzdozwvqgt`). Las migraciones de creación comprador-vendedor, visibilidad diferida e índice de contraparte están aplicadas en TEST. La última incidencia de CI se debía a que la cadena versionada no reconstruía el subsistema privado de autorizaciones piloto requerido por la prueba SQL: faltaban las tablas de grants/scopes/eventos, `approval_source` y sus funciones. Se añadió la reconciliación `20261219004350_reconcile_pilot_access_grants_and_scopes` y la corrección `20261219004658_reconcile_pilot_scope_allowlist_by_demo_code`, ambas aplicadas en TEST. La definición de la migración inicial se hace portable usando los `demo_code` sintéticos (`SYN-NARINO`, `SYN-RECALVO`, `SYN-AGRICOLA-MORENO`) en lugar de UUID de entorno; la segunda elimina la restricción antigua basada en UUID. El SQL histórico original no estaba versionado y no se presenta como recuperado literalmente: la reconciliación se reconstruyó a partir de estructura, funciones y permisos inspeccionados en TEST. La prueba SQL transaccional comprador-vendedor se ejecutó después de la corrección y pasó para inicio por comprador/vendedor, idempotencia, validaciones, autorización y denegación de acceso a la contraparte antes del envío. Las tablas privadas mantienen RLS y no conceden privilegios de tabla a roles cliente. Se elimina el disparador `push` redundante de esta rama; se conserva `pull_request` hacia `main`, para evitar dos ejecuciones del mismo workflow por cada actualización de la PR. La validación CI del nuevo commit queda pendiente. PR #224 sigue en borrador; no hay merge ni despliegue. El recorrido E2E con dos sesiones Supabase Auth aún no está verificado. Consulta [modelo operativo](FIA-CO-OPERATING-MODEL.md) y [reglas operativas](../../skills/fia-co-project/references/operating-rules.md) antes de continuar. El resto de los apartados de este traspaso conservan el corte histórico indicado y requieren revalidación.
+
+
 **Corte:** 14-11-2026.  
 **Repositorio:** `brunojrsousanunes-gif/FIA-CO`.  
 **Rama de integración:** `integration/fia-co-verified-snapshot-2026-11-14`.  
@@ -19,7 +22,7 @@ El [registro de decisiones](DECISION-LOG.md) es solo una referencia interna opci
 
 ## 2. Objetivo del producto
 
-FIA&CO es una plataforma B2B para coordinar y dejar evidencia de operaciones entre empresas: vendedor, transportista y comprador. Flujo de referencia: acuerdo → preparación → seguimiento → entrega → incidencia (si existe) → revisión → cierre.
+FIA&CO es una plataforma B2B para coordinar y dejar evidencia de una compraventa entre comprador y vendedor. El transportista es opcional y solo se incorpora si hace falta. El expediente único nace como BORRADOR al cumplirse las condiciones del [modelo operativo](FIA-CO-OPERATING-MODEL.md); la contraparte no accede hasta recibir una propuesta enviada.
 
 El producto gestiona estados, confirmaciones, evidencias, responsabilidades, costes y trazabilidad. No describir FIA&CO como prestamista, entidad financiera, custodio o garante de dinero. Pagos reales y proveedores regulados solo se consideran disponibles cuando exista integración, controles y revisión legal verificables.
 

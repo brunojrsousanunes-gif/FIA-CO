@@ -5,19 +5,21 @@ description: Continue, review, secure, test, or present the FIA&CO platform and 
 
 # FIA&CO Project
 
-Treat FIA&CO as a security-sensitive B2B platform for coordinating and evidencing transactions among seller, buyer, and carrier organizations.
+Treat FIA&CO as a security-sensitive B2B platform for coordinating and evidencing a transaction between buyer and seller organizations. Carrier/logistics participation is optional and is added only when the parties need it.
 
 Before acting, establish the current source of truth from the repository, deployed environment, database, or user-provided artifact. Do not present remembered plans as implemented functionality.
 
 ## Operating modes
 
 - For product, code, database, deployment, testing, or security work, read [references/operating-rules.md](references/operating-rules.md).
+- Before any work on the buyer/seller transaction workflow, read [the operating model](../../docs/assistant/FIA-CO-OPERATING-MODEL.md) and treat it as the product source of truth.
 - For company presentations, investor preparation, study material, pitches, or objections, read [references/presentation-study.md](references/presentation-study.md).
 - When a request spans both modes, read both references and keep technical facts traceable to current project evidence.
 
 ## Shared invariants
 
 - Label every material capability as **live**, **in testing**, **prototype**, or **planned**.
+- A transaction starts with buyer and seller only. Never require a carrier to create a draft. The draft is created only after authentication, an authorized initiating organization, an identified active counterparty, product, quantity, initial location, and explicit confirmation. The counterparty receives no access until the proposal is completed and sent.
 - Never use real DNI/NIE, IBAN, payment credentials, contracts, shipping documents, biometrics, or other sensitive data in development or demonstrations.
 - Do not imply that FIA&CO holds, finances, transfers, or guarantees money unless a regulated provider and the applicable legal structure have actually been integrated and verified.
 - Preserve authorization boundaries: analysis does not authorize deployment, merging, outreach, invitations, purchases, or production data changes.

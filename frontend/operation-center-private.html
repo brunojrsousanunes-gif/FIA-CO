@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#071018">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src https://etttredbkbcgqwciipls.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src https://fsqekjbjmewzdozwvqgt.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'">
 <title>FIA&CO — Acceso privado</title>
 <link rel="stylesheet" href="css/operation-center-private.css?v=2">
 <link rel="stylesheet" href="css/pilot-access.css?v=1">
@@ -20,8 +20,8 @@
 <p>Utiliza exclusivamente las credenciales ficticias asignadas. No introduzcas DNI, IBAN, documentos, fotografías ni datos reales.</p>
 <aside class="scenario" aria-label="Plantilla sintética autorizada">
 <strong>Plantilla sintética · compra de maquinaria</strong>
-<div class="participants"><span><b>Vendedor</b> Recalvo</span><span><b>Logística</b> Agrícola Moreno</span><span><b>Comprador</b> Nariño</span></div>
-<p>Si falla una pieza antes de finalizar, el tractor queda bloqueado y se abre una suboperación: Fran o Infa expiden la pieza; GSM o Agrícola Moreno organizan su transporte. Solo después se recupera el expediente principal.</p>
+<div class="participants"><span><b>Vendedor</b> Recalvo</span><span><b>Comprador</b> Nariño</span></div>
+<p>La compraventa empieza entre dos empresas. El expediente se crea como borrador al confirmar el inicio y completar producto, cantidad y ubicación. El transporte se incorpora solo si las partes lo necesitan.</p>
 <small>Entidades ficticias para pruebas. No representan ni implican relación con empresas reales.</small>
 </aside>
 <form data-login-form>
@@ -55,6 +55,21 @@
 <button type="submit">Enviar solicitud</button>
 </form>
 </section>
+<section class="create-operation-panel" data-create-operation hidden>
+<h2>Iniciar una compraventa</h2>
+<p>El expediente nace automáticamente como BORRADOR al completar los datos mínimos y confirmar el inicio. Esto no significa que la contraparte haya aceptado las condiciones ni obliga a contratar transporte.</p>
+<form data-create-operation-form>
+<label>Mi organización<select data-draft-owner required></select></label>
+<label>Mi papel en esta operación<select data-draft-role required><option value="buyer">Comprador</option><option value="seller">Vendedor</option></select></label>
+<label>Contraparte<select data-draft-counterparty required></select></label>
+<label>Producto o mercancía<input type="text" data-draft-item minlength="2" maxlength="240" required></label>
+<label>Cantidad<input type="number" data-draft-quantity min="0.001" step="0.001" required></label>
+<label>Unidad<input type="text" data-draft-unit maxlength="16" placeholder="kg, toneladas, unidades…" required></label>
+<label>Ubicación inicial<input type="text" data-draft-location minlength="2" maxlength="240" required></label>
+<label class="confirm-start"><input type="checkbox" data-draft-confirm required> Confirmo expresamente que quiero iniciar la gestión y crear el expediente.</label>
+<button type="submit" data-draft-submit>Crear expediente borrador</button>
+</form>
+</section>
 <section class="inventory-panel" data-inventory hidden>
 <h2>Inventario de empresa</h2>
 <p>Solo para responsables autorizados. Las existencias se actualizan con movimientos confirmados; una reserva no descuenta stock hasta su cumplimiento.</p>
@@ -68,6 +83,7 @@
 <ul data-operation-list></ul>
 <section class="operation-detail" data-operation-detail hidden>
 <div class="detail-head"><div><small>Expediente compartido</small><h2 data-operation-title></h2></div><span class="status" data-operation-status></span></div>
+<p class="operation-basics" data-operation-basics></p>
 <div class="metrics"><span><small>Presupuesto total</small><b data-total></b></span><span><small>Costes + logística</small><b data-costs></b></span><span><small>Margen calculado</small><b data-margin></b></span></div>
 <div class="detail-grid">
 <article><h3>Participantes y responsabilidad</h3><div data-participants></div></article>
