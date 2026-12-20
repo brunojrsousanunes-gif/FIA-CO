@@ -44,6 +44,14 @@ const server = http.createServer(async (request, response) => {
         'export const SUPABASE_URL = ' + JSON.stringify(supabaseUrl) + ';\n' +
         'export const SUPABASE_PUBLISHABLE_KEY = ' + JSON.stringify(publishableKey) + ';\n'
       );
+    } else if (pathname === '/js/supabase-browser-client.js') {
+      const source = body.toString('utf8');
+      const originalValidation = "if(parsed.protocol!=='https:'||!parsed.hostname.endsWith('.supabase.co'))throw new Error('SUPABASE_URL_INVALID');";
+      const localE2EValidation = "if(!((parsed.protocol==='https:'&&parsed.hostname.endsWith('.supabase.co'))||(parsed.protocol==='http:'&&parsed.origin==='http://127.0.0.1:54321'&&!parsed.username&&!parsed.password)))throw new Error('SUPABASE_URL_INVALID');";
+      if (source.split(originalValidation).length !== 2) {
+        throw new Error('E2E_BROWSER_CLIENT_VALIDATION_SHAPE_UNEXPECTED');
+      }
+      body = Buffer.from(source.replace(originalValidation, localE2EValidation));
     } else if (pathname === '/operation-center-private.html') {
       const html = body.toString('utf8');
       const rewritten = html.replace(
