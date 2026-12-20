@@ -56,6 +56,7 @@ assert.match(spec, /data-access-request-form/);
 assert.match(spec, /request_pilot_access/);
 assert.match(spec, /captureAccessDiagnostics/);
 assert.match(spec, /inspectPilotAccessRequests/);
+assert.match(spec, /inspectPilotAccessRequestsInDatabase/);
 assert.match(spec, /PILOT_ACCESS_DIAGNOSTIC/);
 assert.match(spec, /rpcResult/);
 assert.match(spec, /Solicitud pendiente de revisión/,
