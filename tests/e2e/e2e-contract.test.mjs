@@ -11,6 +11,8 @@ const approvals = readFileSync('tests/e2e/approve-pilot-users.sql', 'utf8');
 assert.match(config, /project_id = "fia-co-buyer-seller-e2e-local"/);
 assert.match(config, /\[local_smtp\][\s\S]*enabled = true[\s\S]*port = 54324/,
   'Auth email must be captured by the local SMTP/Mailpit service');
+assert.match(config, /^\[auth\.email\]\s*\n\s*enabled = true/m,
+  'the current Supabase CLI Auth email provider key must be used');
 assert.match(config, /enable_confirmations = true/,
   'the E2E must exercise the real email-confirmation flow');
 assert.doesNotMatch(config, /https:\/\/[^\s"]+\.supabase\.co/i,
@@ -21,6 +23,8 @@ assert.match(bootstrap, /for baseline in supabase\/baseline\/\*\.sql/);
 assert.match(bootstrap, /for migration in supabase\/migrations\/\*\.sql/);
 assert.match(bootstrap, /127\.0\.0\.1/);
 assert.match(bootstrap, /credential output suppressed/);
+assert.match(bootstrap, /start_log="\$RUNNER_TEMP/);
+assert.doesNotMatch(bootstrap, /\\\$\{RUNNER_TEMP/);
 assert.match(bootstrap, /unset SECRET_KEY SERVICE_ROLE_KEY JWT_SECRET/);
 
 assert.match(server, /supabaseUrl !== 'http:\/\/127\.0\.0\.1:54321'/);
