@@ -24,4 +24,10 @@ ok(!html.includes('Cartera &amp;'),'homepage must not expose demo wallet surface
 ok(!/L[0-4]_(?:DEMO|ISOLATED|VERIFIED|SHARED|ADVANCED)/.test(html),'homepage must not expose internal trust codes');
 ok(!html.includes('images.pexels.com'),'homepage must not load third-party hero imagery');
 ok(html.includes('legal-center.html'),'homepage must link public legal information');
+ok(/<a href="gestiones\\.html">Centro de Operaciones<\\/a>/.test(html),'primary Centro de Operaciones navigation must open the Supabase pilot app');
+ok(/<a href="gestiones\\.html"><b>◎<\\/b><span>Operación<\\/span><\\/a>/.test(html),'quick dock operation entry must open the Supabase pilot app');
+ok(/<a class="board-open" href="gestiones\\.html">ABRIR CENTRO DE OPERACIONES/.test(html),'hero operation board entry must open the Supabase pilot app');
+ok(/<a href="gestiones\\.html">ABRIR CENTRO DE OPERACIONES/.test(html),'value section operation entry must open the Supabase pilot app');
+ok(/href="operation-center\\.html">PROBAR LA SIMULACIÓN/.test(html),'explicit simulation CTA must remain on the synthetic demo');
+ok(/href="operation-center\\.html">PROBAR EL FLUJO FICTICIO/.test(html),'explicit fictional-flow CTA must remain on the synthetic demo');
 console.log('PASS homepage need-to-know public surface');
