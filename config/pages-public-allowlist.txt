@@ -48,6 +48,7 @@ css/account-access.css
 css/gestiones-app.css
 js/account-access.js
 js/supabase-public-config.js
+js/supabase-test-config.js
 js/supabase-browser-client.js
 js/gestiones-app.js
 
