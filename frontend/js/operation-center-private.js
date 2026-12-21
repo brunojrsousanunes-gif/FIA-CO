@@ -34,7 +34,7 @@ api(`/rest/v1/operation_financials?select=amount_cents,total_cost_cents,margin_f
 
 async function loadPilotOrganizations(){
   state.pilotOrganizations=[];
-  const activeMemberships=state.memberships.filter(item=>item.status==='active');
+  const activeMemberships=state.memberships.filter(item=>item.status==='active'&&item.member_role==='member');
   if(!activeMemberships.length||!ui.createPanel)return;
   try{
     const orgs=await api('/rest/v1/organizations?select=id,name,demo_code,is_synthetic,status&is_synthetic=eq.true&status=eq.active&order=name');
