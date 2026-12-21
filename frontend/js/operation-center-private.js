@@ -39,7 +39,8 @@ async function loadPilotOrganizations(){
   try{
     const orgs=await api('/rest/v1/organizations?select=id,name,demo_code,is_synthetic,status&is_synthetic=eq.true&status=eq.active&order=name');
     const memberIds=new Set(activeMemberships.map(item=>item.organization_id));
-    state.pilotOrganizations=orgs;
+    const enabledPilotCodes=new Set(['SYN-AGRICOLA-MORENO','SYN-NARINO','SYN-RECALVO']);
+    state.pilotOrganizations=orgs.filter(org=>enabledPilotCodes.has(org.demo_code));
     const own=state.pilotOrganizations.filter(org=>memberIds.has(org.id));
     ui.createPanel.hidden=own.length===0;
     setSelectOptions(ui.createOwner,own,'Selecciona tu empresa');
