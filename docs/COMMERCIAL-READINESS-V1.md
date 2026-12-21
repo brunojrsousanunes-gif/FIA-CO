@@ -4,6 +4,8 @@ Estado: `PRECOMMERCIAL / FOUNDING_DEMONSTRATOR_PENDING`.
 
 Este documento define cómo presentar FIA antes de promoción abierta. La estrategia actual es B2B local, con varias puertas de entrada reutilizando un único núcleo de seguridad, operaciones, permisos, auditoría y medición.
 
+> **Precedencia comercial:** este documento es material de preparación y queda subordinado a [PRODUCT-COMMERCIAL-CORE.md](PRODUCT-COMMERCIAL-CORE.md). Trust Transaction, Document Flow y Partner Coordination son capacidades de soporte; Quote Recovery/FIA Recover no es una puerta de entrada equivalente ni la tesis principal de ingresos. La captación debe conducir a una gestión de intermediación iniciada por comprador o vendedor, aceptación de la contraparte y comisión según condiciones aprobadas.
+
 ## 1. Propuesta comercial actual
 
 ### Cliente inicial
