@@ -35,10 +35,10 @@
 <label>Nombre visible<input type="text" data-register-name autocomplete="name" required minlength="2" maxlength="120"></label>
 <label>Correo electrónico<input type="email" data-register-email autocomplete="email" required></label>
 <label>Contraseña<input type="password" data-register-password autocomplete="new-password" required minlength="16"></label>
-<label>Empresa ficticia solicitada<select data-register-company required><option value="SYN-NARINO">Nariño · comprador</option><option value="SYN-RECALVO">Recalvo · vendedor</option><option value="SYN-AGRICOLA-MORENO">Agrícola Moreno · logística</option><option value="SYN-FRAN">Fran · piezas</option><option value="SYN-GSM">GSM · transporte</option><option value="SYN-INFA">Infa · piezas</option></select></label>
+<label>Empresa ficticia solicitada<select data-register-company required><option value="SYN-NARINO">Nariño · comprador</option><option value="SYN-RECALVO">Recalvo · vendedor</option><option value="SYN-AGRICOLA-MORENO">Agrícola Moreno · logística</option></select></label>
 <button type="submit">Crear cuenta y solicitar acceso</button>
 </form>
-<small>Usa una contraseña única y aleatoria de al menos 16 caracteres. Crear la cuenta no concede acceso operativo: la empresa y los permisos necesitan aprobación de FIA&CO.</small>
+<small>Usa una contraseña única y aleatoria de al menos 16 caracteres. Solo puedes solicitar las tres empresas habilitadas en este piloto. Crear la cuenta no concede acceso operativo: la empresa y los permisos necesitan aprobación de FIA&CO.</small>
 </details>
 <p class="notice">La sesión se mantiene únicamente en memoria y se elimina al recargar o cerrar esta pestaña.</p>
 </section>
@@ -51,7 +51,7 @@
 <p>Tu cuenta todavía no pertenece a ninguna empresa. Puedes solicitar una entidad ficticia; FIA&CO revisará la petición antes de habilitar operaciones.</p>
 <form data-access-request-form>
 <label>Nombre visible<input type="text" data-access-name required minlength="2" maxlength="120"></label>
-<label>Empresa ficticia<select data-access-company required><option value="SYN-NARINO">Nariño · comprador</option><option value="SYN-RECALVO">Recalvo · vendedor</option><option value="SYN-AGRICOLA-MORENO">Agrícola Moreno · logística</option><option value="SYN-FRAN">Fran · piezas</option><option value="SYN-GSM">GSM · transporte</option><option value="SYN-INFA">Infa · piezas</option></select></label>
+<label>Empresa ficticia<select data-access-company required><option value="SYN-NARINO">Nariño · comprador</option><option value="SYN-RECALVO">Recalvo · vendedor</option><option value="SYN-AGRICOLA-MORENO">Agrícola Moreno · logística</option></select></label>
 <button type="submit">Enviar solicitud</button>
 </form>
 </section>
@@ -63,6 +63,23 @@
 <form data-inventory-movement-form><h3>Registrar movimiento</h3><label>Artículo<select data-inventory-item name="item" required></select></label><label>Tipo<select data-inventory-movement name="movement"><option value="in">Entrada</option><option value="out">Salida</option></select></label><label>Cantidad<input data-inventory-quantity name="quantity" type="number" min="0.001" step="0.001" required></label><label>Motivo<input data-inventory-note name="note" required minlength="3" maxlength="500"></label><button type="submit">Registrar movimiento</button></form>
 <form data-inventory-reservation-form><h3>Reservar para operación</h3><label>Artículo<select data-reservation-item name="item" required></select></label><label>Operación autorizada<select data-reservation-operation name="operation" required></select></label><label>Cantidad<input data-reservation-quantity name="quantity" type="number" min="0.001" step="0.001" required></label><button type="submit">Crear reserva</button></form>
 </div><h3>Existencias disponibles</h3><div data-inventory-stock></div><h3>Reservas activas</h3><div data-inventory-reservations></div></section>
+<section class="create-operation-panel" data-create-operation hidden>
+<h2>Nueva gestión</h2>
+<p>Crea un expediente de prueba con vendedor, comprador y transportista. La invitación no implica aceptación comercial ni cobro.</p>
+<form data-create-operation-form>
+<label>Empresa que inicia<select data-create-owner required></select></label>
+<label>Rol de quien inicia<select data-create-owner-role required><option value="seller">Vendedor</option><option value="buyer">Comprador</option></select></label>
+<label>Tipo de operación<select data-create-type required><option value="standard">Operación general</option><option value="machinery_purchase">Compra de maquinaria</option><option value="goods_delivery">Entrega de mercancía</option><option value="repair_part_delivery">Entrega de pieza / reparación</option></select></label>
+<label>Descripción de la gestión<input data-create-title required minlength="3" maxlength="180" placeholder="Ej. Compraventa de maquinaria"></label>
+<div class="create-participants">
+<label>Vendedor<select data-create-seller required></select></label>
+<label>Transportista<select data-create-carrier required></select></label>
+<label>Comprador<select data-create-buyer required></select></label>
+</div>
+<button type="submit">Crear gestión e invitar participantes</button>
+<small>Solo aparecen organizaciones ficticias activas disponibles en el entorno piloto. Los permisos se validan también en el servidor.</small>
+</form>
+</section>
 <h1>Operaciones autorizadas</h1>
 <p>Solo aparecen operaciones permitidas por las políticas RLS de tu empresa y rol.</p>
 <ul data-operation-list></ul>

@@ -3,8 +3,8 @@ import { createSupabaseBrowserClient } from './supabase-browser-client.js';
 
 const $=(selector,root=document)=>root.querySelector(selector);
 const $$=(selector,root=document)=>[...root.querySelectorAll(selector)];
-const state={accessToken:'',user:null,operations:[],selected:null,detail:null,memberships:[],accessRequests:[]};
-const ui={auth:$('[data-auth]'),app:$('[data-private-app]'),form:$('[data-login-form]'),email:$('[data-email]'),password:$('[data-password]'),registerForm:$('[data-register-form]'),registerName:$('[data-register-name]'),registerEmail:$('[data-register-email]'),registerPassword:$('[data-register-password]'),registerCompany:$('[data-register-company]'),accessRequest:$('[data-access-request]'),accessRequestForm:$('[data-access-request-form]'),accessName:$('[data-access-name]'),accessCompany:$('[data-access-company]'),accessState:$('[data-access-state]'),message:$('[data-private-message]'),identity:$('[data-identity]'),list:$('[data-operation-list]'),refresh:$('[data-refresh]'),logout:$('[data-logout]'),detail:$('[data-operation-detail]')};
+const state={accessToken:'',user:null,operations:[],selected:null,detail:null,memberships:[],accessRequests:[],pilotOrganizations:[]};
+const ui={auth:$('[data-auth]'),app:$('[data-private-app]'),form:$('[data-login-form]'),email:$('[data-email]'),password:$('[data-password]'),registerForm:$('[data-register-form]'),registerName:$('[data-register-name]'),registerEmail:$('[data-register-email]'),registerPassword:$('[data-register-password]'),registerCompany:$('[data-register-company]'),accessRequest:$('[data-access-request]'),accessRequestForm:$('[data-access-request-form]'),accessName:$('[data-access-name]'),accessCompany:$('[data-access-company]'),accessState:$('[data-access-state]'),message:$('[data-private-message]'),identity:$('[data-identity]'),list:$('[data-operation-list]'),refresh:$('[data-refresh]'),logout:$('[data-logout]'),detail:$('[data-operation-detail]'),createPanel:$('[data-create-operation]'),createForm:$('[data-create-operation-form]'),createOwner:$('[data-create-owner]'),createOwnerRole:$('[data-create-owner-role]'),createType:$('[data-create-type]'),createTitle:$('[data-create-title]'),createSeller:$('[data-create-seller]'),createCarrier:$('[data-create-carrier]'),createBuyer:$('[data-create-buyer]')};
 const supabase=createSupabaseBrowserClient({url:SUPABASE_URL,publishableKey:SUPABASE_PUBLISHABLE_KEY,getAccessToken:()=>state.accessToken});
 
 function setMessage(text,type=''){ui.message.textContent=text;ui.message.className=type;}
@@ -19,7 +19,7 @@ function renderOperations(){ui.list.replaceChildren();if(!state.operations.lengt
 function renderAccessState(){ui.accessState.replaceChildren();const active=state.memberships.some(item=>item.status==='active'),latest=state.accessRequests[0];ui.accessRequest.hidden=active||latest?.status==='pending';if(active){ui.accessState.append(line('Acceso empresarial activo','Las operaciones quedan limitadas por RLS y por el rol de tu empresa.'));return;}if(latest?.status==='pending'){ui.accessState.append(line('Solicitud pendiente de revisión',`${latest.organizations?.name||'Empresa piloto'} · no concede acceso hasta su aprobación.`));return;}if(latest?.status==='rejected')ui.accessState.append(line('Solicitud no aprobada','Puedes enviar una nueva solicitud con los datos correctos.'));}
 function render(){const signedIn=Boolean(state.accessToken&&state.user);ui.auth.hidden=signedIn;ui.app.hidden=!signedIn;ui.identity.textContent=signedIn?state.user.email||state.user.id:'';if(!signedIn){ui.detail.hidden=true;ui.accessRequest.hidden=true;}else renderAccessState();renderOperations();}
 
-async function loadOperations(){setMessage('Actualizando operaciones…');try{const [operations,memberships,accessRequests]=await Promise.all([api('/rest/v1/operations?select=id,reference,title,status,version,operation_type,parent_operation_id,item_description,updated_at&order=updated_at.desc&limit=50'),api('/rest/v1/organization_members?select=organization_id,status,member_role&order=created_at.desc'),api('/rest/v1/pilot_access_requests?select=id,status,created_at,updated_at,organizations(name,demo_code)&order=created_at.desc&limit=5')]);state.operations=operations;state.memberships=memberships;state.accessRequests=accessRequests;render();const inventoryLoaded=await loadInventory();setMessage(inventoryLoaded?'Acceso, operaciones e inventario sincronizados.':'Operaciones cargadas; el inventario no se pudo actualizar.',inventoryLoaded?'success':'error');if(state.selected){const updated=state.operations.find(item=>item.id===state.selected.id);if(updated)await loadDetail(updated);}}catch(error){if(error.status===401)clearSession();setMessage('No se pudieron cargar las operaciones. Revisa la sesión.','error');}}
+async function loadOperations(){setMessage('Actualizando operaciones…');try{const [operations,memberships,accessRequests]=await Promise.all([api('/rest/v1/operations?select=id,reference,title,status,version,operation_type,parent_operation_id,item_description,updated_at&order=updated_at.desc&limit=50'),api('/rest/v1/organization_members?select=organization_id,status,member_role&order=created_at.desc'),api('/rest/v1/pilot_access_requests?select=id,status,created_at,updated_at,organizations(name,demo_code)&order=created_at.desc&limit=5')]);state.operations=operations;state.memberships=memberships;state.accessRequests=accessRequests;await loadPilotOrganizations();render();const inventoryLoaded=await loadInventory();setMessage(inventoryLoaded?'Acceso, operaciones e inventario sincronizados.':'Operaciones cargadas; el inventario no se pudo actualizar.',inventoryLoaded?'success':'error');if(state.selected){const updated=state.operations.find(item=>item.id===state.selected.id);if(updated)await loadDetail(updated);}}catch(error){if(error.status===401)clearSession();setMessage('No se pudieron cargar las operaciones. Revisa la sesión.','error');}}
 
 async function loadDetail(operation){state.selected=operation;setMessage(`Abriendo ${operation.reference}…`);try{const encoded=encodeURIComponent(operation.id);const [participants,quotes,costs,incidents,audit,recoveries,memberships,financials]=await Promise.all([
 api(`/rest/v1/operation_participants?select=id,organization_id,participant_role,status,responsibility,organizations(name,is_synthetic)&operation_id=eq.${encoded}&order=participant_role`),
@@ -32,6 +32,55 @@ api('/rest/v1/organization_members?select=organization_id,status,member_role&sta
 api(`/rest/v1/operation_financials?select=amount_cents,total_cost_cents,margin_floor_cents,calculated_margin_cents,margin_status,updated_at&operation_id=eq.${encoded}`)
 ]);state.memberships=memberships;state.detail={participants,quotes,costs,incidents,audit,recoveries,financials};renderDetail();setMessage('Expediente sincronizado.','success');}catch(error){setMessage(`No se pudo abrir el expediente (${error.code}).`,'error');}}
 
+async function loadPilotOrganizations(){
+  state.pilotOrganizations=[];
+  const activeMemberships=state.memberships.filter(item=>item.status==='active'&&item.member_role==='member');
+  if(!activeMemberships.length||!ui.createPanel)return;
+  try{
+    const orgs=await api('/rest/v1/organizations?select=id,name,demo_code,is_synthetic,status&is_synthetic=eq.true&status=eq.active&order=name');
+    const memberIds=new Set(activeMemberships.map(item=>item.organization_id));
+    const enabledPilotCodes=new Set(['SYN-AGRICOLA-MORENO','SYN-NARINO','SYN-RECALVO']);
+    state.pilotOrganizations=orgs.filter(org=>enabledPilotCodes.has(org.demo_code));
+    const own=state.pilotOrganizations.filter(org=>memberIds.has(org.id));
+    ui.createPanel.hidden=own.length===0;
+    setSelectOptions(ui.createOwner,own,'Selecciona tu empresa');
+    for(const node of [ui.createSeller,ui.createCarrier,ui.createBuyer])setSelectOptions(node,state.pilotOrganizations,'Selecciona organización');
+    syncInitiatorParticipant();
+  }catch(error){ui.createPanel.hidden=true;setMessage('No se pudo preparar la creación de gestiones: '+(error.message||error.code),'error');}
+}
+function setSelectOptions(node,items,placeholder){
+  node.replaceChildren();const empty=document.createElement('option');empty.value='';empty.textContent=placeholder;node.append(empty);
+  items.forEach(item=>{const option=document.createElement('option');option.value=item.id;option.textContent=item.name+(item.demo_code?' · '+item.demo_code:'');node.append(option);});
+}
+function syncInitiatorParticipant(){
+  const ownerId=ui.createOwner.value,role=ui.createOwnerRole.value;
+  const target=role==='seller'?ui.createSeller:ui.createBuyer;
+  if(ownerId)target.value=ownerId;
+  for(const node of [ui.createSeller,ui.createCarrier,ui.createBuyer]){
+    for(const option of node.options){if(!option.value)continue;option.disabled=[ui.createSeller,ui.createCarrier,ui.createBuyer].some(other=>other!==node&&other.value===option.value);}
+  }
+}
+async function createOperation(event){
+  event.preventDefault();
+  const owner=ui.createOwner.value,role=ui.createOwnerRole.value,seller=ui.createSeller.value,carrier=ui.createCarrier.value,buyer=ui.createBuyer.value,title=ui.createTitle.value.trim();
+  if(!owner||!seller||!carrier||!buyer||new Set([seller,carrier,buyer]).size!==3)return setMessage('Selecciona tres organizaciones distintas y una empresa iniciadora válida.','error');
+  if(![seller,buyer].includes(owner))return setMessage('La empresa iniciadora debe ser el vendedor o el comprador.','error');
+  if((role==='seller'&&seller!==owner)||(role==='buyer'&&buyer!==owner))return setMessage('El rol de inicio no coincide con la empresa iniciadora.','error');
+  if(title.length<3||title.length>180)return setMessage('La descripción debe tener entre 3 y 180 caracteres.','error');
+  const organizations=new Map(state.pilotOrganizations.map(item=>[item.id,item]));
+  if([seller,carrier,buyer].some(id=>!organizations.get(id)?.is_synthetic))return setMessage('Esta pantalla solo permite organizaciones sintéticas del piloto.','error');
+  const button=ui.createForm.querySelector('button[type="submit"]');button.disabled=true;
+  setMessage('Creando gestión y registrando participantes…');
+  try{
+    const result=await api('/rest/v1/rpc/create_synthetic_operation_draft',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({target_title:title,target_operation_type:ui.createType.value,target_owner_organization:owner,target_seller_organization:seller,target_carrier_organization:carrier,target_buyer_organization:buyer,request_key:crypto.randomUUID()})});
+    ui.createTitle.value='';await loadOperations();
+    const operationId=typeof result==='string'?result:result?.id||result;
+    const created=state.operations.find(item=>item.id===operationId);
+    if(created)await loadDetail(created);
+    setMessage(created?'Gestión '+created.reference+' creada. Los tres participantes están invitados y pendientes de aceptación.':'La gestión se creó en el servidor, pero no apareció en la lista al actualizar. Pulsa Actualizar para comprobarla.','success');
+  }catch(error){setMessage('No se pudo crear la gestión: '+(error.message||error.code||'Error desconocido')+'. No se ha confirmado ningún alta.','error');}
+  finally{button.disabled=false;}
+}
 function fill(container,items,empty,renderer){container.replaceChildren();if(!items.length){container.append(line(empty));return;}items.forEach(item=>container.append(renderer(item)));}
 function renderDetail(){const op=state.selected,d=state.detail;if(!op||!d)return;ui.detail.hidden=false;$('[data-operation-title]').textContent=`${op.reference} · ${op.title}`;$('[data-operation-status]').textContent=op.status;const finance=d.financials[0];$('[data-total]').textContent=finance?money(finance.amount_cents):'Solo visible para la empresa titular';$('[data-costs]').textContent=finance?money(finance.total_cost_cents):'Solo visible para la empresa titular';$('[data-margin]').textContent=finance?`${money(finance.calculated_margin_cents)} · ${finance.margin_status}`:'Solo visible para la empresa titular';
 fill($('[data-participants]'),d.participants,'Sin participantes',item=>line(`${({seller:'Vendedor',carrier:'Transportista',buyer:'Comprador'})[item.participant_role]} · ${item.organizations?.name||'Organización'}`,`${item.responsibility} · ${item.status}`));
@@ -68,6 +117,7 @@ async function createInventoryItem(event){event.preventDefault();const data=new 
 async function recordInventoryMovement(event){event.preventDefault();const data=new FormData(event.currentTarget);try{await api('/rest/v1/rpc/record_inventory_movement',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({target_item:data.get('item'),movement:data.get('movement'),amount:Number(data.get('quantity')),explanation:String(data.get('note')).trim(),p_request_key:crypto.randomUUID(),linked_operation:null})});event.currentTarget.reset();inventoryMessage('Movimiento registrado.','success');await loadInventory();}catch(error){inventoryMessage('Movimiento rechazado: '+(error.message||error.code),'error');}}
 async function reserveInventory(event){event.preventDefault();const data=new FormData(event.currentTarget);try{await api('/rest/v1/rpc/reserve_inventory_item',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({target_item:data.get('item'),target_operation:data.get('operation'),amount:Number(data.get('quantity')),p_request_key:crypto.randomUUID()})});event.currentTarget.reset();inventoryMessage('Reserva creada. El stock físico no se ha descontado.','success');await loadInventory();}catch(error){inventoryMessage('No se pudo reservar: '+(error.message||error.code),'error');}}
 async function closeInventoryReservation(id,status){const question=status==='fulfilled'?'Se registrará una salida real del stock. ¿Confirmas el cumplimiento?':'¿Liberar esta reserva?';if(!window.confirm(question))return;try{await api('/rest/v1/rpc/release_inventory_reservation',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({target_reservation:id,final_status:status})});inventoryMessage(status==='fulfilled'?'Reserva cumplida y salida descontada.':'Reserva liberada.','success');await loadInventory();}catch(error){inventoryMessage('No se pudo cerrar la reserva: '+(error.message||error.code),'error');}}
+ui.createForm?.addEventListener('submit',createOperation);ui.createOwner?.addEventListener('change',syncInitiatorParticipant);ui.createOwnerRole?.addEventListener('change',syncInitiatorParticipant);
 $('[data-inventory-item-form]')?.addEventListener('submit',createInventoryItem);
 $('[data-inventory-movement-form]')?.addEventListener('submit',recordInventoryMovement);
 $('[data-inventory-reservation-form]')?.addEventListener('submit',reserveInventory);
