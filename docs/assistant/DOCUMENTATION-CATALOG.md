@@ -21,6 +21,7 @@ No confundir: pantalla con capacidad operativa; JSON con función activa; CI con
 |---|---|
 | Estado actual y continuidad entre IAs | [PROJECT-HANDOFF.md](PROJECT-HANDOFF.md) |
 | Mapa de todas las áreas y rutas | [PROJECT-MAP.md](PROJECT-MAP.md) |
+| Modelo comercial y de producto prioritario | [Núcleo comercial y de producto](../PRODUCT-COMMERCIAL-CORE.md) |
 | Reglas maestras de FIA&CO | [Skill de proyecto](../../skills/fia-co-project/SKILL.md) |
 | Reglas operativas | [operating-rules.md](../../skills/fia-co-project/references/operating-rules.md) |
 | Seguridad y revisión de código | [Skill de seguridad](../../skills/fia-co-security-review/SKILL.md) |
