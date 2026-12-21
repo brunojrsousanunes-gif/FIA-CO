@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "fia-co-browser-mcp",
+  "main": "src/index.ts",
+  "workers_dev": true,
+  "compatibility_date": "2026-12-21",
+  "compatibility_flags": ["nodejs_compat"],
+  "browser": { "binding": "BROWSER" },
+  "vars": {
+    "BROWSER_ALLOWED_HOSTS": "fia-co.pages.dev,github.com"
+  }
+}
