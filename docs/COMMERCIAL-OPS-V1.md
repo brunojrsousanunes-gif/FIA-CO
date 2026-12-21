@@ -1,5 +1,7 @@
 # FIA&CO — Commercial Ops v1
 
+> **Nota de vigencia:** este documento define controles comerciales y unit economics, no sustituye el modelo central de intermediación de [PRODUCT-COMMERCIAL-CORE.md](PRODUCT-COMMERCIAL-CORE.md). Los estados de funnel y las tarifas Base/Plus no deben interpretarse como el flujo de aceptación/cierre ni como comisión aprobada. Cualquier pricing heredado queda en hipótesis hasta ratificación expresa y validación legal/fiscal/económica.
+
 ## Objetivo
 Convertir Commercial Readiness en reglas ejecutables sin activar todavía dinero, clientes ni datos reales.
 

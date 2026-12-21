@@ -1,5 +1,7 @@
 # FIA&CO — Validación de pricing piloto
 
+> **Alcance y precedencia:** las cifras de este documento son hipótesis históricas de tarifa y no una decisión vigente sobre la comisión de intermediación. La comisión central se rige por [PRODUCT-COMMERCIAL-CORE.md](PRODUCT-COMMERCIAL-CORE.md); pagador, base, tarifa, devengo, vencimiento, fiscalidad y reembolsos siguen pendientes de aprobación/validación. No trasladar automáticamente estos tramos al modelo central.
+
 Estado: preparación completa para validación; no autoriza cobro real.
 
 ## Hipótesis a validar

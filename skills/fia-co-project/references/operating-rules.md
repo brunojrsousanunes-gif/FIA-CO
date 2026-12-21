@@ -12,6 +12,10 @@ The private Operations Centre should enforce role separation, state transitions,
 
 Treat the GitHub repository `brunojrsousanunes-gif/FIA-CO` as the versioned code source. Confirm the active branch, deployment target, and current checks before changing or describing behavior.
 
+## Commercial product invariant
+
+Read [the commercial product core](../../../docs/PRODUCT-COMMERCIAL-CORE.md) before changing product flows or commercial logic. Either buyer or seller can open a management/transaction; the counterparty accepts or rejects; acceptance closes the commercial agreement. Commission accrual, invoicing, actual collection, delivery, and operational completion are distinct events. Do not make delivery a universal prerequisite for commercial closure. FIA Recover is an auxiliary capability, not the primary business model. Unknown commission terms remain pending and must not be inferred. The commercial intention does not authorize real-money processing or override the NON_CUSTODIAL boundary.
+
 ## Security and data rules
 
 - Use synthetic organizations, users, operations, documents, amounts, and identifiers for demonstrations.
