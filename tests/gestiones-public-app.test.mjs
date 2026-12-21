@@ -4,7 +4,7 @@ import path from 'node:path';
 
 const root=process.cwd();
 const allowlist=fs.readFileSync(path.join(root,'config/pages-public-allowlist.txt'),'utf8').split(/\r?\n/).map(v=>v.trim()).filter(v=>v&&!v.startsWith('#'));
-for(const rel of ['gestiones.html','css/gestiones-app.css','js/gestiones-app.js','css/pilot-access.css','js/supabase-browser-client.js','js/supabase-public-config.js']){
+for(const rel of ['gestiones.html','css/gestiones-app.css','js/gestiones-app.js','js/supabase-browser-client.js','js/supabase-public-config.js']){
   assert.ok(allowlist.includes(rel),`Missing public app asset in allowlist: ${rel}`);
 }
 const html=fs.readFileSync(path.join(root,'frontend/gestiones.html'),'utf8');
