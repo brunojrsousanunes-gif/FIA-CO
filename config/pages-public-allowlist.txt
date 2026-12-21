@@ -47,9 +47,3 @@ css/account-access.css
 js/account-access.js
 js/supabase-public-config.js
 
-# Authenticated pilot operations center (static shell; data remains behind Supabase Auth/RLS)
-operation-center-private.html
-css/operation-center-private.css
-css/pilot-access.css
-js/operation-center-private.js
-js/supabase-browser-client.js
