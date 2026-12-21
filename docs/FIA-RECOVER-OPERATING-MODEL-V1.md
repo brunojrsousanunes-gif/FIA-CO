@@ -1,5 +1,7 @@
 # FIA&CO — FIA Recover Operating Model v1
 
+> **Estado de posicionamiento:** este documento conserva el diseño del módulo FIA Recover, pero su tesis inicial de “vía inicial de ingresos recurrentes” queda **supersedida** por [PRODUCT-COMMERCIAL-CORE.md](PRODUCT-COMMERCIAL-CORE.md). Recover es auxiliar/complementario y no sustituye la intermediación comprador-vendedor ni la comisión de FIA&CO. No borrar este documento: conservar su diseño útil y revisar sus prioridades antes de ejecutar.
+
 Estado: `DESIGN_AUTHORIZED` — autorización del fundador para trabajar los bloques A–N.
 
 ## 0. Tesis
