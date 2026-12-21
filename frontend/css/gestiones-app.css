@@ -2,3 +2,11 @@
 
 .inventory-panel{margin:1.5rem 0;padding:1.2rem;border:1px solid var(--gold);border-radius:14px;background:#d9ab5208}.inventory-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}.inventory-grid form{max-width:none;padding:1rem;border:1px solid var(--line);border-radius:12px;background:#09131c}.inventory-grid h3{color:var(--gold)}.inventory-panel [data-inventory-stock],.inventory-panel [data-inventory-reservations]{display:grid;gap:.5rem;margin-bottom:1rem}.inventory-panel [data-inventory-stock]>p,.inventory-panel [data-inventory-reservations] p{padding:.65rem;border:1px solid var(--line);border-radius:9px}@media(max-width:850px){.inventory-grid{grid-template-columns:1fr}}
 .create-operation-panel{margin:1.5rem 0;padding:1.2rem;border:1px solid var(--gold);border-radius:14px;background:#d9ab5208}.create-operation-panel form{max-width:none}.create-operation-panel select{width:100%;padding:.85rem 1rem;border:1px solid var(--line);border-radius:10px;background:#071018;color:var(--text)}.create-operation-panel small{color:var(--muted)}.create-participants{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}@media(max-width:700px){.create-participants{grid-template-columns:1fr}}
+
+/* Shared styles for the public pilot access and authenticated app entry. */
+select{width:100%;padding:.9rem 1rem;border:1px solid var(--line);border-radius:10px;background:#071018;color:var(--text)}
+.registration,.access-request,.access-state{margin:1.2rem 0;padding:1rem;border:1px solid var(--line);border-radius:12px;background:#09131c}
+.registration summary{cursor:pointer;color:var(--gold);font-weight:800}
+.registration form{margin-top:1rem}
+.registration small{display:block;margin-top:.8rem;color:var(--muted)}
+.access-state:empty{display:none}
