@@ -9,6 +9,8 @@ for(const rel of ['gestiones.html','css/gestiones-app.css','js/gestiones-app.js'
 }
 const html=fs.readFileSync(path.join(root,'frontend/gestiones.html'),'utf8');
 assert.match(html,/<form data-login-form>/);
+assert.doesNotMatch(html,/<aside class="scenario"/);
+assert.doesNotMatch(html,/Plantilla sintética|compra de maquinaria|tractor queda bloqueado/);
 assert.match(html,/<form data-register-form>/);
 assert.match(html,/<section class="create-operation-panel" data-create-operation hidden>/);
 assert.match(html,/<ul data-operation-list><\/ul>/);
