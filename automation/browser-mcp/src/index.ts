@@ -60,7 +60,7 @@ function createServer(env: Env) {
         actions: z.array(z.discriminatedUnion("type", [
           z.object({ type: z.literal("click"), role: z.enum(["button", "link", "tab"]), name: z.string().min(1).max(120) }),
           z.object({ type: z.literal("fill"), label: z.string().min(1).max(120), value: z.string().max(1000) }),
-          z.object({ type: z.literal("press"), key: z.enum(["Enter", "Escape", "Tab", "ArrowDown", "ArrowUp"]) })
+          z.object({ type: z.literal("press"), key: z.enum(["Escape", "Tab", "ArrowDown", "ArrowUp"]) })
         ])).min(1).max(8)
       },
       outputSchema: { title: z.string(), url: z.string(), text: z.string() }
