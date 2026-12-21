@@ -9,6 +9,10 @@ Treat FIA&CO as a security-sensitive B2B platform for coordinating and evidencin
 
 Before acting, establish the current source of truth from the repository, deployed environment, database, or user-provided artifact. Do not present remembered plans as implemented functionality.
 
+## Commercial product source of truth
+
+Before any product, commercial, architecture, code, or presentation work, read [the commercial product core](../../docs/PRODUCT-COMMERCIAL-CORE.md). It governs the business model: either buyer or seller may open a transaction; the counterparty may accept/reject; acceptance closes the commercial agreement; FIA&CO's intermediary commission follows the expressly approved terms. Keep commercial closure, commission accrual/payment, and operational delivery as separate events. FIA Recover is auxiliary and must not replace the core intermediation model. Do not invent the commission payer, rate, accrual trigger, tax treatment, or payment implementation.
+
 ## Operating modes
 
 - For product, code, database, deployment, testing, or security work, read [references/operating-rules.md](references/operating-rules.md).
