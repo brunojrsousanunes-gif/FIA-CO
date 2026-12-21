@@ -45,10 +45,10 @@ assets/fia-role-buyer.webp
 access.html
 gestiones.html
 css/account-access.css
-css/pilot-access.css
 css/gestiones-app.css
 js/account-access.js
 js/supabase-public-config.js
 js/supabase-browser-client.js
 js/gestiones-app.js
+
 
