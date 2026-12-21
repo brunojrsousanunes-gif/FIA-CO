@@ -1,5 +1,7 @@
 # Motor de Operaciones FIA&CO v1
 
+> **Límite de dominio:** la máquina de estados descrita aquí cubre la ejecución y el cumplimiento operativo. No debe utilizarse como única máquina de estados comercial. Según [PRODUCT-COMMERCIAL-CORE.md](PRODUCT-COMMERCIAL-CORE.md), la aceptación de la contraparte cierra el acuerdo comercial; devengo/cobro de comisión y entrega/recepción son eventos separados. El estado `ACCEPTED` posterior a `DELIVERED` no puede representar por sí solo la aceptación comercial.
+
 ## Objetivo
 Unificar compraventa, logística, aceptación, incidencias y liberación condicionada bajo una máquina de estados controlada. El navegador muestra la experiencia; en producción la autoridad será exclusivamente el backend.
 
