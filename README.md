@@ -2,6 +2,10 @@
 
 Plataforma B2B para coordinar y dejar evidencia de operaciones entre empresas (vendedor, comprador y transportista), con control de permisos, seguimiento, entregas, incidencias, documentos y gestión económica por operación.
 
+## Directriz comercial prioritaria
+
+[Modelo central de producto e intermediación](docs/PRODUCT-COMMERCIAL-CORE.md) es la fuente de verdad para el flujo comprador/vendedor, aceptación, cierre comercial y comisión. Los módulos Recover, Trust y logística se interpretan como capacidades auxiliares o de soporte dentro de ese modelo.
+
 ## Por dónde empezar
 
 1. [Mapa maestro del proyecto](docs/assistant/PROJECT-MAP.md): dónde está cada materia y cómo se relaciona.
