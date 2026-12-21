@@ -75,9 +75,9 @@ async function createOperation(event){
     const result=await api('/rest/v1/rpc/create_synthetic_operation_draft',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({target_title:title,target_operation_type:ui.createType.value,target_owner_organization:owner,target_seller_organization:seller,target_carrier_organization:carrier,target_buyer_organization:buyer,request_key:crypto.randomUUID()})});
     ui.createTitle.value='';await loadOperations();
     const operationId=typeof result==='string'?result:result?.id||result;
-    const created=state.operations.find(item=>item.id===operationId)||state.operations[0];
+    const created=state.operations.find(item=>item.id===operationId);
     if(created)await loadDetail(created);
-    setMessage(created?'Gestión '+created.reference+' creada. Los tres participantes están invitados y pendientes de aceptación.':'Gestión creada; actualiza la lista si todavía no aparece.','success');
+    setMessage(created?'Gestión '+created.reference+' creada. Los tres participantes están invitados y pendientes de aceptación.':'La gestión se creó en el servidor, pero no apareció en la lista al actualizar. Pulsa Actualizar para comprobarla.','success');
   }catch(error){setMessage('No se pudo crear la gestión: '+(error.message||error.code||'Error desconocido')+'. No se ha confirmado ningún alta.','error');}
   finally{button.disabled=false;}
 }
