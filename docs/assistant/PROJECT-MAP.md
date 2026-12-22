@@ -2,16 +2,24 @@
 
 - **Función:** índice de navegación para personas y asistentes IA.
 - **Alcance:** documentación, producto, código, base de datos, seguridad, pruebas y operación.
-- **Revisión de estructura:** 2026-11-14.
-- **Rama inspeccionada:** `integration/fia-co-verified-snapshot-2026-11-14`.
+- **Revisión de estructura:** 2026-12-11.
+- **Rama de referencia del inventario:** `work/fia-co-business-access-tripartite-integration` (`e82b486c5909c4d55812d7fbd118ac31d7d9c4e8`).
+- **Nota de continuidad:** la estructura y los enlaces existentes se conservan; el inventario de diciembre añade el primer corte actualizado sin borrar el histórico.
 - **Nota:** el mapa describe rutas encontradas en el repositorio. No certifica que cada capacidad esté desplegada o lista para uso real.
 
-## 1. Cómo orientarse en menos de dos minutos
+## 1. Entrada obligatoria para asistentes y colaboradores
+
+Empieza siempre por [START-HERE.md](START-HERE.md). Ese documento fija el orden de lectura, las etiquetas de evidencia, las reglas de seguridad y el siguiente paso. No uses este mapa como sustituto del estado actual del código o del entorno.
+
+## 2. Cómo orientarse en menos de dos minutos
 
 | Necesidad | Empieza aquí |
 |---|---|
 | Entender el proyecto y sus reglas | [README](../../README.md) → [Skills del proyecto](../../skills/fia-co-project/SKILL.md) |
 | Saber qué está hecho y qué falta | [Traspaso de trabajo](PROJECT-HANDOFF.md) |
+| Consultar el inventario comprobado del repositorio | [Inventario 2026-12-11](REPOSITORY-INVENTORY-2026-12-11.md) |
+| Entender el flujo empresarial y las dos superficies Supabase | [Mapa de arquitectura y flujo](ARCHITECTURE-AND-FLOW-MAP.md) |
+| Revisar posibles duplicidades sin borrar nada | [Registro de limpieza](CLEANUP-CANDIDATES.md) |
 | Encontrar el documento correcto | Este mapa → [Catálogo documental](DOCUMENTATION-CATALOG.md) |
 | Retomar una tarea técnica | [Registro de trabajo interno](WORK-REGISTER.md) → código y pruebas relacionadas |
 | Resolver una cuestión de seguridad | [Skill de seguridad](../../skills/fia-co-security-review/SKILL.md) → [arquitectura y límites](../FIA-CO-ARCHITECTURE-BOUNDARIES.md) |
@@ -24,7 +32,7 @@
 | Contratos y compraventas | `docs/legal/`; conservar los documentos aunque no estén en el MVP |
 | Proveedores e integraciones | `core/marketplace/`, adaptadores de `frontend/js/`, `config/provider-*.json`, `docs/architecture/` |
 
-## 2. Mapa de alto nivel: cómo se relacionan las piezas
+## 3. Mapa de alto nivel: cómo se relacionan las piezas
 
 ```text
 README.md
@@ -61,7 +69,7 @@ docs/     ← especificaciones, decisiones de producto, legal, comercial y evide
 
 **Regla de lectura:** la interfaz puede mostrar una capacidad, pero la implementación real se comprueba siguiendo su llamada hacia `core/` o Supabase y su prueba en `tests/`. Una pantalla, un adaptador demo o un JSON de configuración por sí solos no prueban que el flujo productivo esté operativo.
 
-## 3. Documentación: índice por materia
+## 4. Documentación: índice por materia
 
 ### A. Arquitectura, estado y consolidación
 - [Límites de arquitectura y publicación](../FIA-CO-ARCHITECTURE-BOUNDARIES.md)
